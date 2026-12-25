@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from backend import main, sign_meaning
 from backend import spoken_lines as lines
-from backend.danger import is_danger
+from backend.danger import danger_line, is_danger
 from backend.sarvam.document_reader import Block
 from backend.sarvam.word_suggester import load_word_list
 from backend.sign_meaning import Kind, find_meaning
@@ -50,6 +50,39 @@ def test_only_real_danger_words_on_the_everyday_word_list_are_found() -> None:
     assert found == {"அபாயம்", "எச்சரிக்கை", "மின்சாரம்"}
 
 
+@pytest.mark.parametrize(
+    "sign",
+    [
+        "மின்சாரம் பாயும் கம்பி", "உயர் மின்னழுத்தம்", "எலி விஷம்", "தொடாதீர்", "மின்மாற்றி அருகே செல்லாதீர்கள்",
+        "அமிலம்", "High Voltage", "POISON",
+        # Nothing says what kind of danger it is, so the stronger line is used.
+        "அபாயம்", "எச்சரிக்கை", "ஆபத்து", "DANGER", "DANGER 440 VOLTS", "ஆபத்து தொழிற்சாலை",
+        # A place, but also electricity, poison, gas or "don't touch"
+        "ஆபத்தான பள்ளம்\nமின்சாரம்", "எச்சரிக்கை\nசாலை பணி\nமின்சார வாரியம்", "ஆபத்து ஆழமான பகுதி தொடாதீர்",
+        "எச்சரிக்கை பள்ளம்\n11 KV", "எச்சரிக்கை குழி\nஎரிவாயு குழாய்",
+    ],
+)
+def test_electricity_poison_touch_and_unsure_signs_say_do_not_touch(sign: str) -> None:
+    assert danger_line(sign) == lines.DANGER
+
+
+@pytest.mark.parametrize(
+    "sign",
+    [
+        "எச்சரிக்கை\nஆழமான பகுதி\nகுளிக்க வேண்டாம்", "ஆபத்தான வளைவு\nமெதுவாக செல்லவும்", "ஆபத்தான பள்ளம்",
+        "எச்சரிக்கை நாய்கள் உள்ளன", "அபாயம் வழுக்கும் பாறை", "விபத்து பகுதி எச்சரிக்கை", "DANGER Deep Water",
+        "WARNING sharp bend",
+    ],
+)
+def test_dangerous_places_say_be_careful(sign: str) -> None:
+    assert danger_line(sign) == lines.DANGER_PLACE
+
+
+@pytest.mark.parametrize("sign", ["ஆழமான கிணறு", "சாலை பணி நடக்கிறது", "Deep Water", "நாய் வளர்ப்பு"])
+def test_a_place_word_alone_is_not_a_danger_sign(sign: str) -> None:
+    assert danger_line(sign) is None
+
+
 def read(monkeypatch: pytest.MonkeyPatch, text: str) -> dict:
     monkeypatch.setattr(main, "read_photo", lambda *_: [Block(text, None)])
     return api.post("/api/photo", content=JPEG).json()
@@ -59,6 +92,18 @@ def test_the_warning_comes_right_after_the_sign(monkeypatch: pytest.MonkeyPatch)
     body = read(monkeypatch, "அபாயம்\nதொடாதீர்")
     assert body["danger"] is True
     assert [speech["text"] for speech in body["say"]] == ["அபாயம்", "தொடாதீர்", lines.DANGER]
+
+
+@pytest.mark.parametrize("setting", ["", "off", "on"])
+def test_the_warning_does_not_depend_on_the_setting(monkeypatch: pytest.MonkeyPatch, setting: str) -> None:
+    monkeypatch.setenv("SIGN_MEANINGS", setting)
+    body = read(monkeypatch, "ஆபத்தான வளைவு")
+    assert body["say"][-1]["text"] == lines.DANGER_PLACE
+
+
+def test_a_danger_sign_gives_no_words_for_a_lesson(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Both the learner's screens and the helper's build a lesson from these words.
+    assert read(monkeypatch, "ஆபத்தான வளைவு\nமெதுவாக செல்லவும்")["words"] == []
 
 
 def test_an_english_danger_sign_still_gives_the_warning(monkeypatch: pytest.MonkeyPatch) -> None:

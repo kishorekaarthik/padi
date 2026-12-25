@@ -5,7 +5,7 @@
  */
 import type { ProblemKind, Reading } from "./api";
 
-export type ProblemKey = ProblemKind | "noneLeft" | "checkMic";
+export type ProblemKey = ProblemKind | "danger" | "noneLeft" | "checkMic";
 
 export type Wording = {
   photoTitle: string;
@@ -86,6 +86,7 @@ export const TAMIL: Wording = {
   again: "மறுபடியும்",
 
   problems: {
+    danger: "இது ஆபத்து பத்தின போர்டு, அதனால இதுல பாடம் இல்ல. ஜாக்கிரதையா இருங்க. வேற போர்டை படம் எடுங்க.",
     noTamil: "இந்த படத்துல தமிழ் வார்த்தை எதுவும் கிடைக்கல. போர்டு கிட்ட போய் இன்னொரு படம் எடுங்க.",
     badPhoto: "இந்த படத்தை திறக்க முடியல. வேற படம் எடுத்து பாருங்க.",
     camera: "கேமரா திறக்கல. மறுபடியும் முயற்சி பண்ணுங்க, இல்லன்னா ஃபோன்ல இருக்கற படத்த எடுங்க.",
@@ -142,6 +143,7 @@ export const ENGLISH: Wording = {
   again: "Try again",
 
   problems: {
+    danger: "This is a danger sign, so there is no lesson from it. Please be careful, and try another sign.",
     noTamil: "No Tamil words found in this photo. Go closer to the sign and take another.",
     badPhoto: "This photo can't be opened. Please try another.",
     camera: "The camera didn't open. Try again, or choose a photo from the phone.",

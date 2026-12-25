@@ -10,8 +10,8 @@ The learner uses Padi alone. The screens have no buttons to read, and Padi speak
 
 1. **Take a photo of a sign.** Document AI reads the text, and Padi keeps the Tamil words.
 2. **Hear it.** Bulbul reads the whole sign aloud, and each line lights up. This helps right away, for example to catch a bus.
-3. **Ask what it means, if you want.** Tapping the picture of the conductor with a question mark gives one everyday sentence about the sign, written by Sarvam 105B. See the limits below.
-4. **Try it.** Padi offers a short lesson of up to 3 words from the sign, in a new order. The learner's own photo of the sign stays above each word.
+3. **Get a warning, if it is a danger sign.** Padi says so right away, and gives no lesson. See "Danger signs" below.
+4. **Try it.** For other signs, Padi offers a short lesson of up to 3 words from the sign, in a new order. The learner's own photo of the sign stays above each word.
 5. **Read aloud.** Saaras listens, and plain Python code compares what it heard with the printed word. A language model never decides if the reading was right.
 6. **Get help.** After a second miss, Padi says the word slowly and in parts.
 
@@ -38,19 +38,25 @@ These checks are only for lessons. The sign is read aloud just as Document AI re
 
 ## Danger signs
 
-If a sign has a word such as அபாயம் (danger), மின்சாரம் (electricity), விஷம் (poison), தொடாதீர் (do not touch) or DANGER, Padi warns the learner right after reading it: it is dangerous, don't touch it and don't go near. That sign gets no lesson. A word list in code decides this, not a language model. It can miss a danger sign that uses other words, or that Document AI misreads.
+If a sign has a word such as அபாயம் (danger), எச்சரிக்கை (warning), மின்சாரம் (electricity), விஷம் (poison), தொடாதீர் (do not touch) or DANGER, Padi warns the learner right after reading it:
 
-## What does this sign mean?
+- **Electricity, poison and "do not touch" signs:** "இது ஆபத்து, தொடாதீங்க, கிட்ட போகாதீங்க" (this is dangerous, don't touch it, don't go near). Padi also says this when it isn't clear what the danger is.
+- **Dangerous places, such as deep water or a road bend:** "இது ஆபத்தான இடம், ஜாக்கிரதையா இருங்க" (this is a dangerous place, be careful).
 
-This is the only place where a language model writes something Padi says. It has strict limits:
+No lesson can be made from a danger sign, on the learner's screens or the helper's. Word lists in code decide all of this, not a language model. They can miss a danger sign that uses other words, or that Document AI misreads.
 
-- **Medicine, money and legal signs are never explained.** Padi reads the exact text again and says to check with someone. A word list in code finds these signs, and sarvam-prism is asked as well.
-- **Place names, shop names and bus boards** get a fixed line, without asking 105B.
-- **Code rejects** an answer that is too long, isn't in Tamil, isn't respectful, mostly repeats the sign, or has a number that isn't on the sign.
-- **sarvam-prism rejects** an answer that seems to change the meaning.
-- If two answers are rejected, Padi just reads the sign again.
+## What does this sign mean? (off by default)
 
-A wrong sentence can still get through. In a small test with typed signs, Prism rejected 16 of 19 wrong sentences and kept 21 of 21 good ones. We chose the limits on those same sentences, so expect worse on new signs. To see the answers for ten signs that were not used for this, run `.venv\Scripts\python scripts/evaluate_sign_meanings.py new`, which uses a few credits.
+We built a button that explains a sign in one everyday sentence, written by Sarvam 105B. **It is turned off, because some of its sentences are still wrong.** In our last run on ten new typed signs, 105B explained four, and two of those lost part of the meaning. For example, "do not travel on the footboard" of a bus became "do not go on the steps". A learner who can't read the sign can't notice such a mistake.
+
+The code is still here, with these limits:
+
+- Medicine, money and legal signs are never explained. Padi reads the exact text again and says to check with someone.
+- Place names, shop names and bus boards get a fixed line, without asking 105B.
+- Code rejects an answer that is too long, isn't in Tamil, isn't respectful, mostly repeats the sign, or has a number that isn't on the sign.
+- sarvam-prism rejects an answer that seems to change the meaning. In a small test with typed signs, it rejected 16 of 19 wrong sentences and kept 21 of 21 good ones. We chose the limits on those same sentences, so expect worse on new signs.
+
+To try it, put `SIGN_MEANINGS=on` in `.env` and restart the backend. To see the answers for the ten signs, run `.venv\Scripts\python scripts/evaluate_sign_meanings.py new`, which uses a few credits. The danger warnings don't depend on this setting.
 
 ## Run it on your computer
 
@@ -109,7 +115,7 @@ So some misspelt words still get through. Prism gives each word a score from 0 t
 
 ## Privacy
 
-Recordings and photos are sent to Sarvam to be turned into text. The text of a sign is also sent to Sarvam to be spoken, checked and explained. Padi's own server keeps recordings, photos and whole lines of a sign in memory only and never saves them. It does keep the computer voice's audio of single words, so the same word isn't paid for twice.
+Recordings and photos are sent to Sarvam to be turned into text. The text of a sign is also sent to Sarvam to be spoken and checked, and to be explained if that setting is on. Padi's own server keeps recordings, photos and whole lines of a sign in memory only and never saves them. It does keep the computer voice's audio of single words, so the same word isn't paid for twice.
 
 ## Credits
 

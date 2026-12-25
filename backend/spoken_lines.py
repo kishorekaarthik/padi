@@ -29,6 +29,7 @@ NO_LESSON = "பரவாயில்ல, அடுத்த தடவை பா
 ONLY_A_NAME = "இது ஊர் இல்லன்னா கடை பேரு"
 ASK_SOMEONE = "இத யாராவது ஒருத்தர்கிட்ட கேட்டு உறுதி பண்ணிக்கோங்க"
 DANGER = "இது ஆபத்து, தொடாதீங்க, கிட்ட போகாதீங்க"
+DANGER_PLACE = "இது ஆபத்தான இடம், ஜாக்கிரதையா இருங்க"
 ASK_MEANING = "இதுக்கு என்ன அர்த்தம்னு கேக்க, அக்கா படத்த அழுத்துங்க"
 GOODBYE_BUTTONS = "மறுபடியும் படிக்க ஆரஞ்சு பட்டன அழுத்துங்க, வேற போர்ட பாக்க கேமரா பட்டன அழுத்துங்க"
 
@@ -65,6 +66,7 @@ ALL_LINES = frozenset(
         ONLY_A_NAME,
         ASK_SOMEONE,
         DANGER,
+        DANGER_PLACE,
         ASK_MEANING,
         GOODBYE_BUTTONS,
         *SUMMARY.values(),

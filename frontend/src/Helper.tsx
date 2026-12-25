@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { problemKind, readSign } from "./api";
+import { problemKind, readPhoto as readSign } from "./api";
 import "./helper.css";
 import { HelperHeader } from "./HelperHeader";
 import type { ProblemKey } from "./helperText";
@@ -31,8 +31,9 @@ export function Helper() {
     try {
       const found = await readSign(photo);
       setPhoto(null); // it has been read, so free the memory
-      if (found.length === 0) return setProblem("noTamil");
-      setWords(toChoices(found));
+      if (found.danger) return setProblem("danger"); // no lesson from a danger sign
+      if (found.words.length === 0) return setProblem("noTamil");
+      setWords(toChoices(found.words));
       setStep("pick");
     } catch (error) {
       const kind = problemKind(error);

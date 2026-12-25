@@ -1,5 +1,8 @@
 """What Padi says when the learner asks what a sign means.
 
+Off unless .env has SIGN_MEANINGS=on, because some sentences from 105B are still wrong.
+Danger warnings don't depend on this: /api/photo adds them for every sign.
+
 0. Danger signs: the fixed warning, see backend/danger.py.
 1. Medicine, money, the law, or anything else that could hurt: Padi doesn't explain. She
    reads the sign again and says to check with someone.
@@ -14,15 +17,18 @@
      get through.
 """
 
+import os
 import re
 import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
 
+from dotenv import load_dotenv
+
 from backend import spoken_lines as lines
 from backend.checker import normalise
-from backend.danger import is_danger
+from backend.danger import danger_line
 from backend.lesson import Speech, read_sign
 from backend.sarvam.client import SarvamError
 from backend.sarvam.prism import chances
@@ -146,6 +152,11 @@ class Meaning:
     say: tuple[Speech, ...]
 
 
+def meanings_are_on() -> bool:
+    load_dotenv()
+    return os.getenv("SIGN_MEANINGS", "").strip().lower() == "on"
+
+
 def needs_care(text: str) -> bool:
     """Whether the sign has a word about medicine, poison, electricity, money or the law."""
     text = unicodedata.normalize("NFC", text)
@@ -228,8 +239,8 @@ def explain(sign_lines: Sequence[str]) -> str | None:
 def find_meaning(sign_lines: Sequence[str], careful: bool = False) -> Meaning:
     """careful is True if a safety word was found in text that Padi doesn't read out."""
     sign = "\n".join(sign_lines)
-    if is_danger(sign):
-        return Meaning(Kind.DANGER, read_sign(sign_lines, danger=True))
+    if warning := danger_line(sign):
+        return Meaning(Kind.DANGER, read_sign(sign_lines, warning))
     read_again = read_sign(sign_lines)
     ask_someone = Meaning(Kind.ASK_SOMEONE, (*read_again, Speech(lines.ASK_SOMEONE)))
     if careful or needs_care(sign):

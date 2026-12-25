@@ -12,7 +12,7 @@ from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from backend import lesson
 from backend.checker import Verdict, check
-from backend.danger import is_danger
+from backend.danger import danger_line
 from backend.helper_check import MOST_TRIES, check_reading
 from backend.sarvam.client import SarvamError
 from backend.sarvam.document_reader import (
@@ -24,7 +24,7 @@ from backend.sarvam.document_reader import (
 )
 from backend.sarvam.speech_to_text import transcribe
 from backend.sarvam.text_to_speech import NORMAL_PACE, SLOWEST_PACE, speak
-from backend.sign_meaning import find_meaning, needs_care
+from backend.sign_meaning import find_meaning, meanings_are_on, needs_care
 from backend.splitter import split_word
 from backend.spoken_lines import ALL_LINES, NO_INTERNET, OTHER_ERROR
 from backend.word_checks import MOST_TO_CHECK, choose_words
@@ -92,10 +92,10 @@ async def photo_words(request: Request) -> dict[str, object]:
     """Return the Tamil on a sign. The photo is kept in memory and never saved.
 
     words is each word once. lines is the whole sign, with the part of the photo each
-    line is in, and say is how Padi reads it aloud. danger means Padi warns
-    the learner right away and offers no lesson. careful means it is about medicine, money
+    line is in, and say is how Padi reads it aloud. danger means that say ends with a
+    warning, and that words is empty, so no lesson can be made from it. careful means it is about medicine, money
     or the law, so it must not be explained. Both count English words too, even though
-    Padi doesn't read those out.
+    Padi doesn't read those out. can_explain is the SIGN_MEANINGS setting.
     """
     photo = await read_body(request, MAX_PHOTO_BYTES, "The photo is too big.")
     kind = next((name for start, name in PHOTO_TYPES.items() if photo.startswith(start)), None)
@@ -107,13 +107,14 @@ async def photo_words(request: Request) -> dict[str, object]:
         raise HTTPException(502, str(error)) from None
     lines = tamil_lines(blocks)
     text = "\n".join(block.text for block in blocks)
-    danger = is_danger(text)
+    warning = danger_line(text)
     return {
-        "words": tamil_words(text),
+        "words": [] if warning else tamil_words(text),
         "lines": [asdict(line) for line in lines],
-        "say": as_json(lesson.read_sign([line.text for line in lines], danger)),
-        "danger": danger,
+        "say": as_json(lesson.read_sign([line.text for line in lines], warning)),
+        "danger": warning is not None,
         "careful": needs_care(text),
+        "can_explain": meanings_are_on(),
     }
 
 
@@ -127,6 +128,8 @@ class SignText(BaseModel):
 @app.post("/api/sign-meaning")
 def sign_meaning(sign: SignText) -> dict[str, object]:
     """What Padi says if the learner asks what the sign means. Nothing is saved."""
+    if not meanings_are_on():
+        raise HTTPException(404, "Sign meanings are turned off.")
     return {"say": as_json(find_meaning(sign.lines, sign.careful).say)}
 
 

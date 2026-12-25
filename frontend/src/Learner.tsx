@@ -144,7 +144,7 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
     });
     void prepareSounds(found.say, () => undefined).catch(() => undefined);
     // For a danger sign, she only reads it and warns again. No model is asked.
-    meaning.current = found.danger ? Promise.resolve(found.say) : prepareMeaning(found);
+    if (found.can_explain) meaning.current = found.danger ? Promise.resolve(found.say) : prepareMeaning(found);
     const cut = await cutOut(taken, around(found.lines.map((line) => line.box))).catch(() => taken);
     await looking;
     if (!current()) return;
@@ -163,7 +163,7 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
     if (!current()) return;
     setStage(enough ? "offer" : "after");
     if (found.danger) return; // the warning is the last thing they should hear
-    if (sayAgain("askMeaning", TIMES_TO_EXPLAIN_BUTTON)) await speak(guide?.ask_meaning);
+    if (found.can_explain && sayAgain("askMeaning", TIMES_TO_EXPLAIN_BUTTON)) await speak(guide?.ask_meaning);
     if (!current()) return; // they have already tapped something
     void speak(enough ? guide?.offer : guide?.no_lesson);
   }
@@ -314,7 +314,7 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
               <button className={stage === "reading" ? "hear-again on" : "hear-again"} disabled={busy} onClick={() => void hearAgain()}>
                 <SpeakerIcon />
               </button>
-              {stage !== "reading" && (
+              {sign.can_explain && stage !== "reading" && (
                 <button className={`hear-again${stage === "explaining" ? " on" : ""}${showingAsk ? " here" : ""}`} disabled={busy} onClick={() => void explain()}>
                   <AskAkka />
                 </button>

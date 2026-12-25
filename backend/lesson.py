@@ -80,7 +80,7 @@ def photo_guide() -> dict[str, tuple[Speech, ...]]:
         "looking": (Speech(lines.LOOKING),),
         "no_words": (Speech(lines.NO_WORDS, at_button=True),),
         "sign_says": (Speech(lines.SIGN_SAYS),),
-        "danger": (Speech(lines.DANGER),),
+        "danger": (Speech(lines.DANGER), Speech(lines.DANGER_PLACE)),
         "ask_meaning": (Speech(lines.ASK_MEANING),),
         "offer": (Speech(lines.OFFER, at_button=True),),
         "no_lesson": (Speech(lines.NO_LESSON),),
@@ -90,8 +90,8 @@ def photo_guide() -> dict[str, tuple[Speech, ...]]:
     }
 
 
-def read_sign(sign_lines: Sequence[str], danger: bool = False) -> tuple[Speech, ...]:
-    """Every line of the sign, in order, then the warning if it is a danger sign.
+def read_sign(sign_lines: Sequence[str], warning: str | None = None) -> tuple[Speech, ...]:
+    """Every line of the sign, in order, then the warning if there is one.
 
     part says which line to light up.
     """
@@ -99,7 +99,7 @@ def read_sign(sign_lines: Sequence[str], danger: bool = False) -> tuple[Speech, 
         Speech(line, part=number, pause_after=PAUSE_BETWEEN_LINES)
         for number, line in enumerate(sign_lines)
     )
-    return (*read, Speech(lines.DANGER)) if danger else read
+    return (*read, Speech(warning)) if warning else read
 
 
 def next_word() -> tuple[Speech, ...]:

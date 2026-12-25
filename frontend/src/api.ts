@@ -83,12 +83,11 @@ export type Sign = {
   danger: boolean;
   /** The sign has a word about medicine, money or the law, so it must not be explained. */
   careful: boolean;
+  /** Whether to show the "what does this sign mean?" button. A setting on the server. */
+  can_explain: boolean;
 };
 
 export const readPhoto = (photo: Blob): Promise<Sign> => call("/api/photo", send(photo));
-
-/** The Tamil words on a sign, for the helper. */
-export const readSign = async (photo: Blob): Promise<string[]> => (await readPhoto(photo)).words;
 
 /** What Padi says if the learner asks what the sign means. */
 export async function getMeaning({ lines, careful }: Sign): Promise<Speech[]> {
