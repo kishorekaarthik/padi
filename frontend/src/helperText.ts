@@ -40,13 +40,14 @@ export const TEXT = {
 
   // Now you read each word aloud
   readTitle: "இப்போ நீங்க சத்தமா படிங்க",
-  // This checks whether Padi can hear the word properly. Hold the button and read
-  readHint: "இந்த வார்த்தை படிக்கு சரியா கேக்குதான்னு பாக்கலாம். பட்டன அழுத்திட்டே படிங்க.",
+  // Hold the button and read this word. Let's see if it is heard properly.
+  // Don't write படிக்கு for "to Padi": it looks like a misspelt படிங்க.
+  readHint: "பட்டன அழுத்திட்டே இந்த வார்த்தைய படிங்க. சரியா கேக்குதான்னு பாக்கலாம்.",
   readResult: {
     works: "நல்லா கேட்டுச்சு", // Heard it well
     "try again": "சரியா புரியல. இன்னொரு தடவை படிங்க", // Didn't catch that. Read it once more
-    // This word isn't clear to Padi. It's not your mistake. Let's leave it out today
-    "leave out": "இந்த வார்த்தை படிக்கு சரியா புரியல. உங்க மேல தப்பு இல்ல. இன்னைக்கு இத விட்டுடலாம்.",
+    // This word isn't coming through clearly. It's not your mistake. Let's leave it out today
+    "leave out": "இந்த வார்த்தை சரியா புரியல. உங்க மேல தப்பு இல்ல. இன்னைக்கு இத விட்டுடலாம்.",
     "not heard": "சரியா கேக்கல, கொஞ்சம் சத்தமா சொல்லுங்க", // Couldn't hear. Say it a little louder
   },
   // Some words were left out. Please pick others
@@ -65,8 +66,8 @@ export const TEXT = {
 
   // On the learner's screen
   start: "தொடங்கலாம்", // Let's start
-  // For the helper: Padi can't hear. Please check the mic
-  checkMic: "உதவி பண்றவங்களுக்கு: படிக்கு சத்தம் கேக்கல. மைக்கை பாருங்க.",
+  // For the helper: no sound is heard. Please check the mic
+  checkMic: "உதவி பண்றவங்களுக்கு: சத்தம் கேக்கல. மைக்கை பாருங்க.",
 };
 
 export const PROBLEMS: Record<ProblemKind, string> = {
