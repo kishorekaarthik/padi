@@ -1,0 +1,5 @@
+#!/bin/sh
+# Runs before every push. Any non-zero exit stops the push.
+# Turn on once per clone: git config core.hooksPath .githooks
+cd "$(git rev-parse --show-toplevel)" || exit 2
+exec python scripts/check_private_words.py

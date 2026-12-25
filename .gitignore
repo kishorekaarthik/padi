@@ -1,0 +1,42 @@
+# Secrets and private notes
+.env
+.env.*
+!.env.example
+CLAUDE.md
+CLAUDE.local.md
+private_words*
+
+# Audio (recordings and generated speech)
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.ogg
+*.oga
+*.opus
+*.flac
+*.weba
+*.webm
+*.amr
+*.3gp
+*.mp4
+*.pcm
+*.wma
+*.aiff
+*.aif
+*.caf
+
+# Photos
+*.jpg
+*.jpeg
+*.jfif
+*.png
+*.webp
+*.heic
+*.heif
+*.avif
+*.gif
+*.bmp
+*.tif
+*.tiff
+*.dng
