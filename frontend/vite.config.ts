@@ -8,6 +8,9 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     // The browser only talks to this server, which passes API calls to FastAPI.
-    proxy: { "/api": "http://127.0.0.1:8000" },
+    proxy: { "/api": process.env.PADI_BACKEND ?? "http://127.0.0.1:8000" },
+    // Wait until a changed file is fully written. Without this, the server
+    // sometimes read a half-saved file and showed a blank page.
+    watch: { awaitWriteFinish: { stabilityThreshold: 200, pollInterval: 50 } },
   },
 });

@@ -7,6 +7,24 @@ export type ClipStats = {
   averageDb: number;
 };
 
+// Saaras can guess a word from an empty clip: a nearly silent one (-47 dB) came
+// back as ஆமாம். In our clips real words peaked at -21 dB or louder, and background
+// noise sat near -42 dB. The limit is close to the noise, so that soft speakers
+// are not turned away.
+const SHORTEST_CLIP_SECONDS = 0.8;
+const QUIETEST_PEAK_DB = -38;
+
+/**
+ * False if the clip is too short or too quiet to hold a word. That counts as
+ * "couldn't hear", never as a miss, and is not sent to Saaras. The recorder runs
+ * for at least 1.2 seconds, so a quickly spoken word is never too short.
+ */
+export function mayHoldAWord(clip: Blob, stats: ClipStats | null): boolean {
+  if (clip.size === 0) return false;
+  if (stats === null) return true; // could not measure it, so let Saaras decide
+  return stats.seconds >= SHORTEST_CLIP_SECONDS && stats.peakDb >= QUIETEST_PEAK_DB;
+}
+
 const toDb = (level: number) => 20 * Math.log10(Math.max(level, 0.00001));
 
 export async function measure(clip: Blob): Promise<ClipStats> {

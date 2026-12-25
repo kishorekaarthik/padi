@@ -1,0 +1,73 @@
+"""The lesson routes, with Saaras and Bulbul replaced by stand-ins."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from backend import main
+from backend.sarvam.client import SarvamError
+
+api = TestClient(main.app)
+WEBM = {"content-type": "audio/webm;codecs=opus"}
+
+
+def attempt(content: bytes = b"sound", **query: object) -> dict:
+    response = api.post(
+        "/api/attempt", params={"word": "சேலம்", **query}, content=content, headers=WEBM
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+@pytest.mark.parametrize(
+    ("heard", "before", "outcome", "misses", "not_heard"),
+    [
+        ("சேலம்.", {}, "read", 0, 0),
+        ("சேல", {}, "try again", 1, 0),
+        ("சேல", {"misses": 1}, "try again", 2, 0),
+        ("சேல", {"misses": 2}, "hard", 3, 0),
+        ("", {"misses": 1}, "try again", 1, 1),
+        ("", {"not_heard": 2}, "check mic", 0, 3),
+        ("சேல", {"not_heard": 2}, "try again", 1, 0),
+    ],
+)
+def test_each_result(
+    monkeypatch: pytest.MonkeyPatch,
+    heard: str, before: dict, outcome: str, misses: int, not_heard: int,
+) -> None:
+    monkeypatch.setattr(main, "transcribe", lambda *_: heard)
+    result = attempt(**before)
+    assert (result["outcome"], result["misses"], result["not_heard"]) == (outcome, misses, not_heard)
+    assert result["say"]
+
+
+def test_a_clip_with_no_word_is_not_sent_to_saaras(monkeypatch: pytest.MonkeyPatch) -> None:
+    def must_not_run(*_: object) -> str:
+        raise AssertionError("Saaras was called")
+
+    monkeypatch.setattr(main, "transcribe", must_not_run)
+    result = attempt(content=b"", misses=1)
+    assert (result["outcome"], result["misses"], result["not_heard"]) == ("try again", 1, 1)
+
+
+def test_a_failed_saaras_call_is_an_error_not_a_miss(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(*_: object) -> str:
+        raise SarvamError("Saaras: no answer from Sarvam (ReadTimeout).")
+
+    monkeypatch.setattr(main, "transcribe", fail)
+    response = api.post("/api/attempt", params={"word": "சேலம்"}, content=b"x", headers=WEBM)
+    assert response.status_code == 502
+
+
+def test_word_start_gives_parts_and_audio_to_load() -> None:
+    body = api.get("/api/word", params={"word": "சேலம்"}).json()
+    assert body["parts"] == ["சே", "லம்"]
+    assert body["say"] and len(body["load"]) > 5
+
+
+def test_speech_only_says_lines_and_tamil_words(monkeypatch: pytest.MonkeyPatch) -> None:
+    paces: list[float] = []
+    monkeypatch.setattr(main, "speak", lambda _text, pace: paces.append(pace) or b"mp3")
+    assert api.get("/api/speech", params={"text": "சேலம்", "slow": True}).content == b"mp3"
+    assert api.get("/api/speech", params={"text": "சூப்பர், சரியா படிச்சீங்க"}).content == b"mp3"
+    assert api.get("/api/speech", params={"text": "Hello, say this"}).status_code == 422
+    assert paces == [0.5, 1.0]

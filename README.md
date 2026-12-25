@@ -6,9 +6,13 @@ Built for the Sarvam Year End Hackathon, December 2026.
 
 ## Status
 
-Early work in progress. Today the app can record one word in the browser and show the text that Sarvam's Saaras model heard. The word checker, the word splitter and small modules for Bulbul, Document AI and Sarvam 105B are written, but the screen doesn't use them yet.
+Early work in progress. Today the app teaches one word, சேலம், from start to end. Padi asks the learner to read it, Saaras listens, and plain Python code compares it with the printed word. After a second miss, Padi says the word slowly and in parts.
 
-Next: one word from start to end, then a lesson made from a photo of a sign.
+Modules for Document AI and Sarvam 105B are written, but the screen doesn't use them yet.
+
+Next: a lesson made from a photo of a sign.
+
+For testing, open `/#debug` to see what Saaras heard, or `/#test` to check a recording.
 
 ## Run it on your computer
 

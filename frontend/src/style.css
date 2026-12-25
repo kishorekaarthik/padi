@@ -67,3 +67,20 @@ small {
   min-height: 3rem;
   white-space: nowrap;
 }
+
+.word {
+  font-size: 4.5rem;
+  margin: 3rem 0;
+}
+
+.word.read {
+  color: #0b6e4f;
+}
+
+.well-done {
+  font-size: 3rem;
+}
+
+.word .lit {
+  color: #b45309;
+}

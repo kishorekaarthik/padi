@@ -6,13 +6,18 @@ const FORMATS = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
 // People often let go as they finish the word, so keep listening a little longer.
 const TAIL_MS = 300;
 
+// Record at least this long, however quickly the button is released. A fluent
+// reader can say a short word such as கடை in under half a second, and must not
+// be turned away for having a short clip.
+const SHORTEST_RECORDING_MS = 1200;
+
 // How often the recorder hands over sound. Short, so we know quickly that it works.
 const CHUNK_MS = 50;
 
 export type MicOptions = { noiseSuppression: boolean; autoGainControl: boolean };
 
 export type Recording = {
-  /** Keeps recording for TAIL_MS, then returns the clip. */
+  /** Keeps recording for TAIL_MS, or longer for a quick press, then returns the clip. */
   stop: () => Promise<Blob>;
 };
 
@@ -32,10 +37,14 @@ export function startRecording(microphone: MediaStream, onStarted: () => void): 
   const mimeType = FORMATS.find((format) => MediaRecorder.isTypeSupported(format));
   const recorder = new MediaRecorder(microphone, mimeType ? { mimeType } : {});
   const chunks: Blob[] = [];
+  let startedAt: number | null = null;
   recorder.ondataavailable = (event) => {
     if (event.data.size === 0) return;
     chunks.push(event.data);
-    if (chunks.length === 1) onStarted();
+    if (startedAt === null) {
+      startedAt = performance.now();
+      onStarted();
+    }
   };
   const finished = new Promise<Blob>((resolve) => {
     recorder.onstop = () => resolve(new Blob(chunks, { type: recorder.mimeType }));
@@ -44,9 +53,10 @@ export function startRecording(microphone: MediaStream, onStarted: () => void): 
 
   return {
     stop: () => {
+      const recorded = startedAt === null ? 0 : performance.now() - startedAt;
       setTimeout(() => {
         if (recorder.state !== "inactive") recorder.stop();
-      }, TAIL_MS);
+      }, Math.max(TAIL_MS, SHORTEST_RECORDING_MS - recorded));
       return finished;
     },
   };

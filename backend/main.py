@@ -1,41 +1,107 @@
 """Padi's web API."""
 
-from fastapi import FastAPI, HTTPException, Request
+import re
+from dataclasses import asdict
+from typing import Annotated
+
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 
+from backend import lesson
+from backend.checker import Verdict, check
 from backend.sarvam.client import SarvamError
 from backend.sarvam.speech_to_text import transcribe
+from backend.sarvam.text_to_speech import NORMAL_PACE, SLOWEST_PACE, speak
+from backend.splitter import split_word
+from backend.spoken_lines import ALL_LINES
 
 MAX_AUDIO_BYTES = 2_000_000  # far more than one spoken word needs
 
 # Formats browsers record in, and the file ending Saaras expects for each.
 AUDIO_TYPES = {"audio/webm": "webm", "audio/mp4": "mp4", "audio/ogg": "ogg"}
 
+TAMIL_WORD = r"^[\u0b80-\u0bff][\u0b80-\u0bff ]*$"
+Word = Annotated[str, Query(max_length=40, pattern=TAMIL_WORD)]
+
 app = FastAPI(title="Padi")
 
 
-@app.post("/api/listen")
-async def listen(request: Request) -> dict[str, str]:
-    """Take one recording as the raw request body and return what Saaras heard.
-
-    The audio is held in memory only. It is never written to disk.
-    """
-    content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
-    if content_type not in AUDIO_TYPES:
-        raise HTTPException(415, "Unsupported audio format.")
-
+async def read_audio(request: Request) -> bytes:
+    """Read the raw request body into memory. It is never written to disk."""
     audio = bytearray()
     async for chunk in request.stream():
         audio.extend(chunk)
         if len(audio) > MAX_AUDIO_BYTES:
             raise HTTPException(413, "The recording is too long.")
-    if not audio:
-        raise HTTPException(400, "The recording is empty.")
+    return bytes(audio)
 
-    filename = f"recording.{AUDIO_TYPES[content_type]}"
+
+async def hear(request: Request, audio: bytes) -> str:
+    """Return what Saaras heard."""
+    content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if content_type not in AUDIO_TYPES:
+        raise HTTPException(415, "Unsupported audio format.")
     try:
         # The SDK call blocks, so it runs in a worker thread.
-        heard = await run_in_threadpool(transcribe, bytes(audio), filename, content_type)
+        return await run_in_threadpool(
+            transcribe, audio, f"recording.{AUDIO_TYPES[content_type]}", content_type
+        )
     except SarvamError as error:
         raise HTTPException(502, str(error)) from None
-    return {"heard": heard}
+
+
+@app.post("/api/listen")
+async def listen(request: Request) -> dict[str, str]:
+    """For the recording test page: return what Saaras heard, with no checking."""
+    audio = await read_audio(request)
+    if not audio:
+        raise HTTPException(400, "The recording is empty.")
+    return {"heard": await hear(request, audio)}
+
+
+@app.get("/api/word")
+def start_word(word: Word, first_time: bool = False) -> dict[str, object]:
+    """Everything the screen needs to show one word."""
+    return {
+        "parts": split_word(word),
+        "say": [asdict(speech) for speech in lesson.opening(first_time)],
+        "load": [asdict(speech) for speech in lesson.everything_for(word)],
+    }
+
+
+@app.post("/api/attempt")
+async def attempt(
+    request: Request,
+    word: Word,
+    misses: Annotated[int, Query(ge=0, lt=lesson.MOST_MISSES)] = 0,
+    not_heard: Annotated[int, Query(ge=0, lt=lesson.MOST_NOT_HEARD)] = 0,
+) -> dict[str, object]:
+    """Check one try at a word and say what happens next.
+
+    An empty body means the browser found the clip too short or too quiet. That
+    is "couldn't hear", and Saaras is not called.
+    """
+    audio = await read_audio(request)
+    heard = await hear(request, audio) if audio else ""
+    verdict = check(heard, word) if heard else Verdict.NOT_HEARD
+    turn = lesson.take_turn(word, verdict, lesson.Progress(misses, not_heard))
+    return {
+        "heard": heard,
+        "misses": turn.progress.misses,
+        "not_heard": turn.progress.not_heard,
+        "outcome": turn.outcome.value,
+        "say": [asdict(speech) for speech in turn.say],
+    }
+
+
+@app.get("/api/speech")
+def speech(text: Annotated[str, Query(max_length=200)], slow: bool = False) -> Response:
+    """Audio for one of Padi's lines, or for one short Tamil word."""
+    is_word = len(text) <= 40 and re.match(TAMIL_WORD, text)
+    if text not in ALL_LINES and not is_word:
+        raise HTTPException(422, "Padi can only say its own lines and Tamil words.")
+    try:
+        audio = speak(text, SLOWEST_PACE if slow else NORMAL_PACE)
+    except SarvamError as error:
+        raise HTTPException(502, str(error)) from None
+    return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "max-age=86400"})

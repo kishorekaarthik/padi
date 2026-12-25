@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import os
+import uuid
 from pathlib import Path
 
 from backend.sarvam.client import SarvamError, call_with_retry, get_client, options
@@ -45,7 +46,11 @@ def speak(text: str, pace: float = NORMAL_PACE) -> bytes:
 
     CACHE_FOLDER.mkdir(parents=True, exist_ok=True)
     # Write then rename, so a crash can't leave half a file in the cache.
-    unfinished = cached.with_suffix(f".{os.getpid()}.part")
+    unfinished = cached.with_suffix(f".{uuid.uuid4().hex}.part")
     unfinished.write_bytes(audio)
-    unfinished.replace(cached)
+    try:
+        unfinished.replace(cached)
+    except PermissionError:
+        # Windows refuses if another request is reading the same finished file.
+        unfinished.unlink(missing_ok=True)
     return audio
