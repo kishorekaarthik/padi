@@ -58,10 +58,10 @@ def test_the_sample_lesson_needs_no_credits_except_for_the_voice(monkeypatch: py
 
     speeches = [*sample["say"], *api.get("/api/lesson", params={"words": words}).json()["load"]]
     clip = {"content": b"x", "headers": {"Content-Type": "audio/webm"}}
-    right = api.post("/api/attempt", params={"word": "சேலம்", "checked": False}, **clip).json()
-    first = api.post("/api/attempt", params={"word": "மதுரை", "checked": False}, **clip).json()
-    second = api.post("/api/attempt", params={"word": "மதுரை", "checked": False, "misses": 1}, **clip).json()
-    silent = api.post("/api/attempt", params={"word": "மதுரை", "checked": False}).json()
+    right = api.post("/api/attempt", params={"word": "சேலம்"}, **clip).json()
+    first = api.post("/api/attempt", params={"word": "மதுரை"}, **clip).json()
+    second = api.post("/api/attempt", params={"word": "மதுரை", "misses": 1}, **clip).json()
+    silent = api.post("/api/attempt", params={"word": "மதுரை"}).json()
     assert [turn["outcome"] for turn in (right, first, second, silent)] == ["read", "try again", "unsure", "try again"]
     assert any(speech["slow"] for speech in second["say"])  # slow help comes after the second miss
     for turn in (right, first, second, silent):

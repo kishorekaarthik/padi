@@ -28,8 +28,7 @@ function angleTo(drawing: SVGSVGElement, atButton: boolean, button: string): num
   const target = atButton
     ? document.querySelector(button)
     : document.querySelector(".lit") ??
-    document.querySelector(".board-face") ??
-    document.querySelector(".small-board"); // on the helper's reading screen
+    document.querySelector(".board-face");
   const toScreen = drawing.getScreenCTM();
   if (!target || !toScreen) return 0;
   const elbow = new DOMPoint(...POINTING_ELBOW).matrixTransform(toScreen);
@@ -65,7 +64,7 @@ type Props = {
   button?: string;
 };
 
-/** The bus conductor who guides the lesson and the helper. She only shows what is happening. */
+/** The bus conductor who guides the learner. She only shows what is happening. */
 export function Conductor({ pose, speaking = false, litPart = null, button = ".main-button" }: Props) {
   const drawing = useRef<SVGSVGElement>(null);
   const [aim, setAim] = useState(0);

@@ -1,7 +1,5 @@
 """Every path through one word."""
 
-import pytest
-
 from backend import spoken_lines as lines
 from backend.checker import Verdict
 from backend.lesson import (
@@ -68,38 +66,19 @@ def test_first_miss_asks_again() -> None:
     assert spoken(turn) == [lines.FIRST_MISS]
 
 
-def test_second_miss_gives_slow_help() -> None:
+def test_second_miss_gives_slow_help_and_moves_on() -> None:
     turn = play(MISS, MISS)
-    assert turn.outcome is Outcome.TRY_AGAIN
-    assert spoken(turn) == [lines.SLOW_HELP, WORD, "சே", "லம்", WORD, lines.THEIR_TURN]
-    assert [s.slow for s in turn.say] == [False, True, False, False, False, False]
-    assert [s.part for s in turn.say] == [None, None, 0, 1, None, None]
+    assert turn.outcome is Outcome.UNSURE
+    assert spoken(turn) == [lines.SLOW_HELP, WORD, "சே", "லம்", WORD]
+    assert [s.slow for s in turn.say] == [False, True, False, False, False]
+    assert [s.part for s in turn.say] == [None, None, 0, 1, None]
     assert [s.pause_after for s in turn.say if s.part is not None] == [0.5, 0.5]
 
 
-def test_third_miss_moves_on_and_marks_the_word_hard() -> None:
-    turn = play(MISS, MISS, MISS)
-    assert turn.outcome is Outcome.HARD
-    assert spoken(turn) == [lines.THIRD_MISS, WORD]
-
-
-@pytest.mark.parametrize("misses", [1, 2])
-def test_correct_after_misses_still_counts_as_read(misses: int) -> None:
-    turn = play(*[MISS] * misses, CORRECT)
+def test_correct_after_a_miss_still_counts_as_read() -> None:
+    turn = play(MISS, CORRECT)
     assert turn.outcome is Outcome.READ
-    assert turn.progress.misses == misses  # so the summary knows it wasn't the first try
-
-
-def test_skipped_word_gets_slow_help_and_moves_on_after_the_second_miss() -> None:
-    first = take_turn(WORD, MISS, Progress(), checked=False)
-    assert first == take_turn(WORD, MISS, Progress())
-    second = take_turn(WORD, MISS, first.progress, checked=False)
-    assert second.outcome is Outcome.UNSURE  # not hard
-    assert spoken(second) == [lines.SLOW_HELP, WORD, "சே", "லம்", WORD]  # no "your turn"
-
-
-def test_skipped_word_can_still_be_read_correctly() -> None:
-    assert take_turn(WORD, CORRECT, Progress(misses=1), checked=False).outcome is Outcome.READ
+    assert turn.progress.misses == 1  # so the summary knows it wasn't the first try
 
 
 def test_only_the_mic_button_line_points_at_the_button() -> None:
@@ -114,7 +93,7 @@ def test_not_heard_is_never_a_miss() -> None:
     assert turn.progress == Progress(misses=0, not_heard=2)
 
 
-def test_not_heard_three_times_moves_on_without_marking_the_word_hard() -> None:
+def test_not_heard_three_times_moves_on_and_is_not_a_miss() -> None:
     turn = play(NOT_HEARD, NOT_HEARD, NOT_HEARD)
     assert turn.outcome is Outcome.CHECK_MIC
     assert spoken(turn) == [lines.THIRD_MISS]
@@ -126,13 +105,14 @@ def test_not_heard_count_is_only_for_tries_in_a_row() -> None:
 
 
 def test_misses_are_kept_when_padi_cannot_hear() -> None:
-    assert play(MISS, NOT_HEARD, MISS, NOT_HEARD, MISS).outcome is Outcome.HARD
+    assert play(MISS, NOT_HEARD, MISS).outcome is Outcome.UNSURE
 
 
 def test_everything_padi_might_say_is_loaded_early() -> None:
     words = [WORD, "கடலூர்", "மதுரை"]
     loaded = {(s.text, s.slow) for s in everything_for(words)}
-    turns = [play(CORRECT), play(MISS), play(MISS, MISS), play(MISS, MISS, MISS), play(NOT_HEARD)]
+    turns = [play(CORRECT), play(MISS), play(MISS, MISS), play(NOT_HEARD)]
+    turns.append(play(NOT_HEARD, NOT_HEARD, NOT_HEARD))
     assert {(s.text, s.slow) for turn in turns for s in turn.say} <= loaded
     others = [*opening(True), *next_word(), *reminder(), *ending([], False)]
     others += [Speech(lines.NO_INTERNET), Speech(lines.OTHER_ERROR)]

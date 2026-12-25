@@ -23,9 +23,7 @@ def attempt(content: bytes = b"sound", **query: object) -> dict:
     [
         ("சேலம்.", {}, "read", 0, 0),
         ("சேல", {}, "try again", 1, 0),
-        ("சேல", {"misses": 1}, "try again", 2, 0),
-        ("சேல", {"misses": 2}, "hard", 3, 0),
-        ("சேல", {"misses": 1, "checked": False}, "unsure", 2, 0),
+        ("சேல", {"misses": 1}, "unsure", 2, 0),
         ("", {"misses": 1}, "try again", 1, 1),
         ("", {"not_heard": 2}, "check mic", 0, 3),
         ("சேல", {"not_heard": 2}, "try again", 1, 0),

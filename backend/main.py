@@ -17,7 +17,6 @@ from backend import lesson
 from backend.audio_length import webm_seconds
 from backend.checker import Verdict, check
 from backend.danger import danger_line
-from backend.helper_check import MOST_TRIES, check_reading
 from backend.sample import SAMPLE_BLOCKS, SAMPLE_WORDS
 from backend.sarvam.document_reader import (
     LONGEST_LINE,
@@ -143,9 +142,9 @@ def about_sign(blocks: list[Block]) -> dict[str, object]:
 
     words is each word once. lines is the whole sign, with the part of the photo each
     line is in, and say is how Padi reads it aloud. danger means that say ends with a
-    warning, and that words is empty, so no lesson can be made from it. careful means it is about medicine,
-    money or the law, so it must not be explained. Both count English words too, even though
-    Padi doesn't read those out. can_explain is the SIGN_MEANINGS setting.
+    warning, and that words is empty, so no lesson can be made from it. careful means it
+    is about medicine, money or the law, so it must not be explained. Both count English
+    words too, even though Padi doesn't read those out. can_explain is the SIGN_MEANINGS setting.
     """
     lines = tamil_lines(blocks)
     text = "\n".join(block.text for block in blocks)
@@ -185,19 +184,8 @@ def photo_guide() -> dict[str, list[dict[str, object]]]:
 def choose_lesson_words(
     words: Annotated[list[TamilWord], Query(min_length=1, max_length=MOST_TO_CHECK)],
 ) -> dict[str, list[dict[str, str | None]]]:
-    """Pick words for a lesson without a helper. An empty list means no lesson."""
+    """Pick words for a lesson. An empty list means no lesson."""
     return {"words": [asdict(word) for word in choose_words(words)]}
-
-
-@app.post("/api/helper-check")
-async def helper_check(
-    request: Request, word: Word, misses: Annotated[int, Query(ge=0, lt=MOST_TRIES)] = 0
-) -> dict[str, object]:
-    """Check one reading by the helper. An empty body means nothing could be heard."""
-    audio = await read_audio(request)
-    heard = await hear(request, audio) if audio else ""
-    misses, result = check_reading(check(heard, word), misses)
-    return {"misses": misses, "result": result.value}
 
 
 @app.post("/api/listen")
@@ -255,20 +243,19 @@ async def attempt(
     word: Word,
     misses: Annotated[int, Query(ge=0, lt=lesson.MOST_MISSES)] = 0,
     not_heard: Annotated[int, Query(ge=0, lt=lesson.MOST_NOT_HEARD)] = 0,
-    checked: bool = True,
     also: Word | None = None,
 ) -> dict[str, object]:
     """Check one try at a word and say what happens next.
 
     An empty body means the browser found the clip too short or too quiet. That
-    is "couldn't hear", and Saaras is not called. checked is false for a word the
-    helper skipped. also is what Saaras hears when Bulbul says this word, if that is
-    not the printed form. It comes from choose_words, never from the learner's reading.
+    is "couldn't hear", and Saaras is not called. also is what Saaras
+    hears when Bulbul says this word, if that is not the printed form. It comes from
+    choose_words, never from the learner's reading.
     """
     audio = await read_audio(request)
     heard = await hear(request, audio) if audio else ""
     verdict = check(heard, word, [also] if also else []) if heard else Verdict.NOT_HEARD
-    turn = lesson.take_turn(word, verdict, lesson.Progress(misses, not_heard), checked)
+    turn = lesson.take_turn(word, verdict, lesson.Progress(misses, not_heard))
     return {
         "heard": heard,
         "misses": turn.progress.misses,

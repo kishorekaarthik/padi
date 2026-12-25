@@ -1,4 +1,4 @@
-"""Choose lesson words from a sign when there is no helper to check the spelling.
+"""Choose lesson words from a sign. Nobody checks the spelling by hand.
 
 Document AI can misread a sign, so each word goes through two checks:
 1. Spelling: Sarvam Prism says how likely it is that the word is spelt correctly.

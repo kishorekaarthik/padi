@@ -13,11 +13,11 @@ The learner uses Padi alone. The screens have no buttons to read, and Padi speak
 3. **Get a warning, if it is a danger sign.** Padi says so right away, and gives no lesson. See "Danger signs" below.
 4. **Try it.** For other signs, Padi offers a short lesson of up to 3 words from the sign, in a new order. The learner's own photo of the sign stays above each word.
 5. **Read aloud.** Saaras listens, and plain Python code compares what it heard with the printed word. A language model never decides if the reading was right.
-6. **Get help.** After a second miss, Padi says the word slowly and in parts.
+6. **Get help.** After a second miss, Padi says the word slowly and in parts, then moves on.
 
 **No Tamil sign near you?** Tap "Try a sample sign" on the first screen. Padi reads our own drawn sign (சேலம், கடலூர், மதுரை) and gives the same lesson. All its sounds are built in, so only your recordings use credits.
 
-A family member can open the helper screens with the small gear button, to fix spellings and pick the words themselves.
+The first version needed a helper to check the words before each lesson. I changed that, because a learner can't look for a helper every time they see a sign.
 
 ## Status
 
@@ -25,7 +25,7 @@ Work in progress. The steps above work in a laptop browser at phone size. The ca
 
 Not built yet: saving progress, and a return lesson with old and new words.
 
-While developing, `/#lesson` runs a lesson without a photo, `/#lesson-debug` also shows what Saaras heard, `/#test` checks a recording and `/#record` makes test clips. The built app doesn't contain these pages.
+While developing, `/#lesson` goes straight to the sample sign's lesson, `/#lesson-debug` also shows what Saaras heard, `/#test` checks a recording and `/#record` makes test clips. The built app doesn't contain these pages.
 
 ## Padi can misread a sign
 
@@ -45,7 +45,7 @@ If a sign has a word such as அபாயம் (danger), எச்சரிக�
 - **Electricity, poison and "do not touch" signs:** "இது ஆபத்து, தொடாதீங்க, கிட்ட போகாதீங்க" (this is dangerous, don't touch it, don't go near). Padi also says this when it isn't clear what the danger is.
 - **Dangerous places, such as deep water or a road bend:** "இது ஆபத்தான இடம், ஜாக்கிரதையா இருங்க" (this is a dangerous place, be careful).
 
-No lesson can be made from a danger sign, on the learner's screens or the helper's. Word lists in code decide all of this, not a language model. They can miss a danger sign that uses other words, or that Document AI misreads.
+No lesson can be made from a danger sign. Word lists in code decide all of this, not a language model. They can miss a danger sign that uses other words, or that Document AI misreads.
 
 ## What does this sign mean? (off by default)
 

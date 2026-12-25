@@ -23,7 +23,7 @@ export type Attempt = {
   heard: string;
   misses: number;
   not_heard: number;
-  outcome: "try again" | "read" | "hard" | "unsure" | "check mic";
+  outcome: "try again" | "read" | "unsure" | "check mic";
   say: Speech[];
 };
 
@@ -31,12 +31,21 @@ export type Attempt = {
 export type LimitKind = "limitToday" | "limitHour";
 
 export type ProblemKind =
-  | LimitKind | "noTamil" | "badPhoto" | "camera" | "cameraBlocked" | "offline" | "service" | "mic" | "voice";
+  | LimitKind | "badPhoto" | "camera" | "cameraBlocked" | "offline" | "service" | "mic" | "voice";
+
+/** Why the microphone could not be opened, as far as the browser tells us. */
+export type MicReason = "blocked" | "phone" | "unanswered" | "noAccess" | "busy" | "missing";
 
 /** Something went wrong, in one of the few ways the screens can explain. */
 export class Problem extends Error {
   constructor(readonly kind: ProblemKind, message: string = kind) {
     super(message);
+  }
+}
+
+export class MicProblem extends Problem {
+  constructor(readonly reason: MicReason) {
+    super("mic");
   }
 }
 
@@ -115,7 +124,7 @@ const MOST_TO_CHECK = 8; // the same limit as word_checks.py
 /** also is what Saaras hears for this word, if that is not quite the printed form. */
 export type ChosenWord = { text: string; also: string | null };
 
-/** Words that passed the checks, for a lesson without a helper. Empty if there are too few. */
+/** Words that passed the checks, for a lesson. Empty if there are too few. */
 export async function chooseWords(words: string[]): Promise<ChosenWord[]> {
   if (words.length === 0) return [];
   const query = new URLSearchParams();
@@ -131,14 +140,6 @@ type GuideLine =
 export type PhotoGuide = Record<GuideLine, Speech[]>;
 
 export const getPhotoGuide = (): Promise<PhotoGuide> => call("/api/photo-guide");
-
-export type Reading = { misses: number; result: "works" | "try again" | "leave out" | "not heard" };
-
-/** The helper reads a word aloud. Pass null if the clip was too short or too quiet. */
-export function checkReading(word: string, clip: Blob | null, misses: number): Promise<Reading> {
-  const query = new URLSearchParams({ word, misses: String(misses) });
-  return call(`/api/helper-check?${query}`, clip ? send(clip) : { method: "POST" });
-}
 
 /** For the recording test page: just the text Saaras heard. */
 export async function listen(clip: Blob): Promise<string> {
@@ -160,22 +161,19 @@ export async function endLesson(firstTry: string[], anyRead: boolean): Promise<S
 
 /**
  * Pass null for the clip if it was too short or too quiet to hold a word.
- * checked is false if the helper skipped this word. also is a heard form that counts
- * as correct for this word too.
+ * also is a heard form that counts as correct for this word too.
  */
 export function tryWord(
   word: string,
   clip: Blob | null,
   misses: number,
   notHeard: number,
-  checked: boolean,
   also: string | null = null,
 ): Promise<Attempt> {
   const query = new URLSearchParams({
     word,
     misses: String(misses),
     not_heard: String(notHeard),
-    checked: String(checked),
   });
   if (also) query.set("also", also);
   return call(`/api/attempt?${query}`, clip ? send(clip) : { method: "POST" });

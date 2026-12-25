@@ -1,14 +1,23 @@
+import { useState } from "react";
+import { Lesson } from "./Lesson";
 import RecordClips from "./RecordClips";
-import { LessonRun } from "./LessonRun";
 import { RecordingTest } from "./RecordingTest";
+import { loadSampleSign } from "./sampleSign";
+import { prepareSignLesson, type SignLesson } from "./signLesson";
 import { useWordRecorder } from "./useWordRecorder";
 
-const PRACTICE_WORDS = ["சேலம்", "கடலூர்", "சிதம்பரம்"];
-
-/** A lesson without a photo, for testing. */
+/** The sample sign's lesson, without hearing the sign first. Browsers need the tap to allow sound. */
 function PracticeLesson() {
   const recorder = useWordRecorder();
-  return <LessonRun words={PRACTICE_WORDS} unchecked={[]} recorder={recorder} onExit={() => window.location.reload()} />;
+  const [lesson, setLesson] = useState<SignLesson | null>(null);
+
+  async function start() {
+    const { sign, chosen, picture } = await loadSampleSign();
+    setLesson(await prepareSignLesson(chosen, sign, picture));
+  }
+
+  if (!lesson) return <main><button className="main-button" onClick={() => void start()}>Start</button></main>;
+  return <Lesson {...lesson} recorder={recorder} onExit={() => window.location.reload()} />;
 }
 
 /**

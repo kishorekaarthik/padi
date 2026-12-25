@@ -131,7 +131,7 @@ def tamil_lines(blocks: list[Block]) -> list[Line]:
 
 
 def tamil_words(text: str) -> list[str]:
-    """List each Tamil word once, in reading order, for the helper to check.
+    """List each Tamil word once, in reading order.
 
     English, numbers and Markdown marks are dropped. Tamil words in a heading are
     kept, because the biggest word on a sign often comes back as a heading.

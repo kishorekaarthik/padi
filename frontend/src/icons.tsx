@@ -87,14 +87,6 @@ export const NoPhotoIcon = () => (
   </Icon>
 );
 
-/** The way to the helper's tools. */
-export const GearIcon = () => (
-  <Icon label="For a helper">
-    <circle className="line" cx="50" cy="50" r="17" />
-    <path className="line" d="M50 14v13M50 73v13M14 50h13M73 50h13M25 25l9 9M66 66l9 9M75 25l-9 9M34 66l-9 9" />
-  </Icon>
-);
-
 export const BackIcon = () => (
   <Icon label="">
     <path className="line" d="M58 22L30 50l28 28" />
@@ -111,12 +103,6 @@ export const NoIcon = () => (
   </Icon>
 );
 
-export const PencilIcon = () => (
-  <Icon label="">
-    <path className="line" d="M18 82l5-22 43-43 17 17-43 43ZM57 26l17 17" />
-  </Icon>
-);
-
 export const TickIcon = () => (
   <Icon label="">
     <path className="line" d="M16 52l24 24 44-50" />
@@ -127,16 +113,5 @@ export const TickIcon = () => (
 export const StepsMark = () => (
   <svg className="steps-mark" viewBox="0 0 30 24" aria-hidden="true">
     <path d="M2 22v-6h9V9h9V2h8v20Z" />
-  </svg>
-);
-
-/** A phone passed from one hand to another. */
-export const HandOverPicture = () => (
-  <svg className="hand-over" viewBox="0 0 120 90" aria-hidden="true">
-    <rect x="44" y="8" width="32" height="56" rx="6" fill="#0f5c4a" />
-    <rect x="48" y="14" width="24" height="40" rx="2" fill="#eaf4f1" />
-    <path d="M4 66h26q10 0 18-8l6-6q5-4 8 0t-1 8L46 76q-6 6-14 6H4Z" fill="#b47a52" />
-    <path d="M116 40H96q-8 0-14-6l-6-5q-5-4-8 1t2 9l14 14q5 5 12 5h20Z" fill="#8a5a3a" />
-    <path d="M4 62h14v24H4ZM102 36h14v26h-14Z" fill="#e8622c" />
   </svg>
 );

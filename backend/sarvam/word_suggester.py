@@ -2,7 +2,7 @@
 
 Python finds the listed words that share letters with the lesson. Sarvam 105B
 then picks the most useful ones. It can't add words: left to write its own in our
-tests, it made some up. The helper still approves every word.
+tests, it made some up. The app doesn't use this yet.
 """
 
 import re

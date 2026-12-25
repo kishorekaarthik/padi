@@ -1,4 +1,5 @@
 /** Opens the microphone and records one clip at a time. */
+import { MicProblem, type MicReason } from "./api";
 
 // Chrome and Android record WebM. Safari records MP4.
 const FORMATS = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
@@ -21,8 +22,23 @@ export type Recording = {
   stop: () => Promise<Blob>;
 };
 
-export function openMicrophone(options: MicOptions): Promise<MediaStream> {
-  return navigator.mediaDevices.getUserMedia({ audio: { ...options } });
+export async function openMicrophone(options: MicOptions): Promise<MediaStream> {
+  // Some browsers inside other apps have no microphone access at all.
+  if (!navigator.mediaDevices?.getUserMedia) throw new MicProblem("noAccess");
+  try {
+    return await navigator.mediaDevices.getUserMedia({ audio: { ...options } });
+  } catch (error) {
+    throw new MicProblem(await whyNot(error));
+  }
+}
+
+async function whyNot(error: unknown): Promise<MicReason> {
+  const { name, message } = error instanceof DOMException ? error : { name: "", message: "" };
+  if (name === "NotFoundError") return "missing";
+  if (name !== "NotAllowedError") return "busy";
+  if (/system/i.test(message)) return "phone"; // Chrome: "Permission denied by system"
+  const asked = await navigator.permissions?.query({ name: "microphone" as PermissionName }).catch(() => null);
+  return asked?.state === "prompt" ? "unanswered" : "blocked";
 }
 
 export function closeMicrophone(microphone: MediaStream | null): void {

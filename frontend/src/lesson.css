@@ -8,7 +8,7 @@
   unicode-range: U+0964-0965, U+0B82-0BFA, U+200C-200D, U+20B9, U+25CC;
 }
 
-:is(.lesson, .helper) {
+.lesson {
   --sky: #eaf4f1;
   --hill: #bfd9cc;
   --road: #6b7a78;
@@ -286,7 +286,7 @@ body:has(.lesson) {
   align-items: center;
 }
 
-:is(.lesson, .helper) .main-button {
+.lesson .main-button {
   grid-column: 2;
   box-sizing: border-box;
   width: var(--button);
@@ -319,8 +319,7 @@ body:has(.lesson) {
 
 .goodbye { display: flex; justify-content: center; gap: 1.75rem; }
 .lesson .goodbye .main-button { width: 8.5rem; height: 8.5rem; }
-.lesson .goodbye .give-back { color: var(--board); background: #e4f0ec; box-shadow: none; }
-.goodbye .hand-over { width: 6.25rem; margin: 0; }
+.lesson .goodbye .other-sign { color: var(--board); background: #e4f0ec; box-shadow: none; }
 
 /* A small picture of what went wrong. Padi says it too. */
 .trouble {
@@ -335,13 +334,13 @@ body:has(.lesson) {
   background: #fff3dc;
 }
 
-:is(.lesson, .helper) .main-button.recording {
+.lesson .main-button.recording {
   background: var(--listening);
   box-shadow: 0 0 0 0.7rem #1f8a5b2e, 0 0.6rem 1.4rem #1f8a5b59;
 }
 
-:is(.lesson, .helper) .main-button.talking,
-:is(.lesson, .helper) .main-button.checking {
+.lesson .main-button.talking,
+.lesson .main-button.checking {
   background: #e4edea;
   color: #6b7a78;
   box-shadow: none;

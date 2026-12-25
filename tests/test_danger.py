@@ -102,7 +102,7 @@ def test_the_warning_does_not_depend_on_the_setting(monkeypatch: pytest.MonkeyPa
 
 
 def test_a_danger_sign_gives_no_words_for_a_lesson(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Both the learner's screens and the helper's build a lesson from these words.
+    # Every lesson is built from these words.
     assert read(monkeypatch, "ஆபத்தான வளைவு\nமெதுவாக செல்லவும்")["words"] == []
 
 

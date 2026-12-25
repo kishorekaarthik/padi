@@ -4,7 +4,7 @@ import { CameraStep } from "./CameraStep";
 import { AskAkka } from "./AskAkka";
 import { Conductor, type Pose } from "./Conductor";
 import { isFirstTime, markHeard, sayAgain } from "./firstTime";
-import { AgainIcon, CameraIcon, GearIcon, NoIcon, NoInternetIcon, NoPhotoIcon, PictureIcon, SpeakerIcon, StepsMark, TickIcon, WaitIcon } from "./icons";
+import { AgainIcon, CameraIcon, NoIcon, NoInternetIcon, NoPhotoIcon, PictureIcon, SpeakerIcon, StepsMark, TickIcon, WaitIcon } from "./icons";
 import { Lesson } from "./Lesson";
 import "./lesson.css";
 import "./learner.css";
@@ -37,7 +37,7 @@ type Stage =
  * The whole visit for someone on their own: photo, hearing the sign, then a lesson.
  * No writing is needed to use it. The only words on screen are the ones on the sign.
  */
-export function Learner({ onHelper }: { onHelper: () => void }) {
+export function Learner() {
   const recorder = useWordRecorder();
   const [stage, setStage] = useState<Stage>("start");
   const [guide, setGuide] = useState<PhotoGuide | null>(null);
@@ -318,8 +318,6 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
     return (
       <Lesson
         plan={lesson.plan}
-        // Nobody read these words aloud first, so Padi is gentle with all of them.
-        unchecked={lesson.plan.words.map((word) => word.text)}
         pictures={lesson.pictures}
         also={lesson.also}
         lastWords={guide?.goodbye_buttons}
@@ -352,11 +350,6 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
         <span className="logo">
           <StepsMark />
         </span>
-        {!busy && (
-          <button className="helper-tools" onClick={onHelper}>
-            <GearIcon />
-          </button>
-        )}
       </header>
       <div className="scene">
         <Scene />

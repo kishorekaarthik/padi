@@ -1,4 +1,4 @@
-"""Choosing lesson words from a sign without a helper."""
+"""Choosing lesson words from a sign."""
 
 import pytest
 from fastapi.testclient import TestClient

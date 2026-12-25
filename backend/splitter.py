@@ -18,7 +18,7 @@ def letters(word: str) -> list[str]:
 
 
 def split_word(text: str) -> list[str]:
-    """Split into spoken parts. The helper can change the result.
+    """Split into spoken parts.
 
     A consonant with pulli has no vowel of its own, so it joins the part before
     it. At the start of a word, as in ஸ்ரீ, it joins the part after it.

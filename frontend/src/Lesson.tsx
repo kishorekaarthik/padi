@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { endLesson, limitKind, problemKind, tryWord, type Attempt, type LessonPlan, type LimitKind } from "./api";
+import { endLesson, limitKind, MicProblem, problemKind, tryWord, type Attempt, type LessonPlan, type LimitKind, type MicReason } from "./api";
 import { Conductor, type Pose } from "./Conductor";
 import {
   AgainIcon,
   CameraIcon,
-  HandOverPicture,
   MicIcon,
   NoInternetIcon,
   NoMicIcon,
@@ -15,6 +14,7 @@ import {
 } from "./icons";
 import { isFirstTime, markHeard } from "./firstTime";
 import { LimitNote } from "./LimitNote";
+import { MicNote } from "./MicNote";
 import "./lesson.css";
 import "./learner.css";
 import { RecordButton } from "./RecordButton";
@@ -38,29 +38,22 @@ function poseFor(status: Status, holding: boolean, last: Attempt | null, saying:
   if (status === "ending" || status === "finished") return anyRead ? "happy" : "speaking";
   if (holding || status === "checking") return "listening";
   if (last?.outcome === "read") return "happy";
-  // While Padi gives slow help, she points at the word instead.
-  const slowHelp = status === "talking" && last?.misses === 2 && last.not_heard === 0;
-  if (last?.outcome === "try again" && !slowHelp) return "again";
+  if (last?.outcome === "try again") return "again";
   return "speaking";
 }
 
 type Props = {
   plan: LessonPlan;
-  /** Words the helper didn't read aloud first. */
-  unchecked: string[];
-  /**
-   * For a lesson from the learner's own photo: where each word was on the sign. The
-   * learner is alone and has already said yes, so the lesson starts by itself.
-   */
-  pictures?: Record<string, string>;
+  /** Where each word was on the sign, cut out of the learner's own photo. */
+  pictures: Record<string, string>;
   /** For some words, a heard form that counts as correct too. */
-  also?: Record<string, string | null>;
+  also: Record<string, string | null>;
   /** What the two goodbye buttons do, said while they are on the screen. */
   lastWords?: Speech[];
   /** For the sample sign: a small English note about what to try. */
   showTips?: boolean;
   recorder: WordRecorder;
-  onExit: (micTrouble: boolean) => void;
+  onExit: () => void;
 };
 
 /**
@@ -68,7 +61,7 @@ type Props = {
  * The only writing on this screen is the word being taught, because the learner may
  * not be able to read anything else. Padi says the rest, and Kala akka shows it.
  */
-export function Lesson({ plan, unchecked, pictures, also, lastWords, showTips, recorder, onExit }: Props) {
+export function Lesson({ plan, pictures, also, lastWords, showTips, recorder, onExit }: Props) {
   const [status, setStatus] = useState<Status>("setup");
   /** The last attempt at each finished word, in order. */
   const [results, setResults] = useState<Attempt[]>([]);
@@ -77,6 +70,7 @@ export function Lesson({ plan, unchecked, pictures, also, lastWords, showTips, r
   const [last, setLast] = useState<Attempt | null>(null);
   const [trouble, setTrouble] = useState<"mic" | "offline" | null>(null); // shown as a picture
   const [limit, setLimit] = useState<LimitKind | null>(null); // the Sarvam credits for now are used up
+  const [micReason, setMicReason] = useState<MicReason | null>(null); // why it could not be opened
   const [instruction, setInstruction] = useState<Speech | null>(null);
   const [sway, setSway] = useState(0);
   const word = plan.words[shown];
@@ -86,9 +80,10 @@ export function Lesson({ plan, unchecked, pictures, also, lastWords, showTips, r
 
   useScreenOn(status, holding, saying);
 
+  // The learner has already said yes, so the lesson starts by itself.
   const started = useRef(false);
   useEffect(() => {
-    if (!pictures || started.current) return;
+    if (started.current) return;
     started.current = true;
     void start();
   }, []);
@@ -98,6 +93,7 @@ export function Lesson({ plan, unchecked, pictures, also, lastWords, showTips, r
     const kind = problemKind(error);
     const stopped = limitKind(error);
     setLimit(stopped);
+    setMicReason(error instanceof MicProblem ? error.reason : null);
     setTrouble(kind === "mic" || kind === "offline" ? kind : null);
     setStatus("talking");
     let lines = kind === "offline" ? plan.errors.offline : plan.errors.other;
@@ -123,6 +119,7 @@ export function Lesson({ plan, unchecked, pictures, also, lastWords, showTips, r
     setSaying(null);
     setTrouble(null);
     setLimit(null);
+    setMicReason(null);
     try {
       await recorder.open();
     } catch (error) {
@@ -151,13 +148,16 @@ export function Lesson({ plan, unchecked, pictures, also, lastWords, showTips, r
       setSaying(null);
     }
     setTrouble(null);
+    setMicReason(null);
     try {
       recorder.press(() => void release());
     } catch (error) {
       // Ask for the mic again while Padi says what happened.
-      const opened = recorder.open().then(() => true, () => false);
+      const failed = recorder.open().then(() => null, (reason: unknown) => reason);
       await tell(error);
-      if (await opened) setTrouble(null);
+      const still = await failed;
+      setTrouble(still ? "mic" : null);
+      setMicReason(still instanceof MicProblem ? still.reason : null);
       setStatus("ready");
     }
   }
@@ -168,8 +168,7 @@ export function Lesson({ plan, unchecked, pictures, also, lastWords, showTips, r
     let result: Attempt;
     try {
       const clip = await recorder.release();
-      const checked = !unchecked.includes(word.text);
-      result = await tryWord(word.text, clip, last?.misses ?? 0, last?.not_heard ?? 0, checked, also?.[word.text]);
+      result = await tryWord(word.text, clip, last?.misses ?? 0, last?.not_heard ?? 0, also[word.text]);
     } catch (error) {
       // A failed call is not the learner's mistake, so no count changes.
       await tell(error);
@@ -234,9 +233,9 @@ export function Lesson({ plan, unchecked, pictures, also, lastWords, showTips, r
           ))}
         </span>
       </header>
-      <div className={pictures ? "scene with-photo" : "scene"}>
+      <div className="scene with-photo">
         <Scene />
-        {pictures && <img className="sign-photo" src={pictures[word.text]} alt="" />}
+        <img className="sign-photo" src={pictures[word.text]} alt="" />
         <SignWord
           parts={word.parts}
           litPart={litPart}
@@ -251,11 +250,16 @@ export function Lesson({ plan, unchecked, pictures, also, lastWords, showTips, r
       </div>
       <div className="panel">
         {limit && <LimitNote kind={limit} />}
-        {showTips && !ended && !limit && <ThingsToTry />}
+        {micReason && <MicNote reason={micReason} />}
+        {showTips && !ended && !limit && !micReason && <ThingsToTry />}
         {status === "setup" && (
-          <button className="main-button pulse" onClick={() => void start()}>
-            <TapIcon />
-          </button>
+          <div className="choices">
+            <button className="main-button pulse" onClick={() => void start()}>
+              <TapIcon />
+            </button>
+            {/* Without this, someone whose mic is blocked can't tell what is wrong. */}
+            {trouble && <span className="trouble">{trouble === "mic" ? <NoMicIcon /> : <NoInternetIcon />}</span>}
+          </div>
         )}
         {status === "finished" && (
           <div className="goodbye">
@@ -263,11 +267,11 @@ export function Lesson({ plan, unchecked, pictures, also, lastWords, showTips, r
               <AgainIcon />
             </button>
             <button
-              className="main-button give-back"
-              aria-label={pictures ? "Finish and take another photo" : "Finish and give the phone back"}
-              onClick={() => onExit(results.some((result) => result.outcome === "check mic"))}
+              className="main-button other-sign"
+              aria-label="Finish and take another photo"
+              onClick={onExit}
             >
-              {pictures ? <CameraIcon /> : <HandOverPicture />}
+              <CameraIcon />
             </button>
           </div>
         )}

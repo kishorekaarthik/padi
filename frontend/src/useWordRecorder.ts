@@ -25,12 +25,7 @@ export function useWordRecorder() {
     if (microphone.current?.active) return Promise.resolve();
     // One question at a time, even if two screens ask together.
     opening.current ??= openMicrophone({ noiseSuppression: true, autoGainControl: true })
-      .then(
-        (stream) => void (microphone.current = stream),
-        () => {
-          throw new Problem("mic");
-        },
-      )
+      .then((stream) => void (microphone.current = stream))
       .finally(() => (opening.current = null));
     return opening.current;
   }

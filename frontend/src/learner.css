@@ -1,6 +1,5 @@
 /* The learner's own screens before a lesson: camera, reading the sign, and the offer. */
 
-.helper-tools { width: 2.75rem; height: 2.75rem; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; color: var(--board); background: #ffffffa6; }
 
 /* The start screen: a sign seen through a camera */
 .viewfinder { width: 78%; height: 78%; overflow: visible; }
@@ -40,9 +39,10 @@
 .lesson .choices:has(.plain) .main-button { width: 7rem; height: 7rem; }
 .lesson .main-button.plain { color: var(--board); background: #e4f0ec; box-shadow: none; }
 
-/* The only writing besides the sign: a visitor needs to know why Padi stopped. */
+/* The only writing besides the sign: a visitor needs to know why Padi stopped, or needs the mic. */
 .panel:has(.limit-note) { flex-direction: column; gap: 0.7rem; }
 .limit-note { margin: 0; max-width: 22rem; font: 600 0.95rem/1.35 system-ui, sans-serif; text-align: center; color: #8a3d0c; }
+.limit-note small { display: block; margin-top: 0.25rem; font-weight: 400; color: #4a5a56; }
 
 /* The sample sign, for visitors without a sign. The camera stays the main button. */
 .try-sample { position: relative; z-index: 1; min-height: 0; margin-top: 0.9rem; padding: 0; display: grid; justify-items: center; gap: 0.2rem; border: 0; font: 600 0.8rem/1.2 system-ui, sans-serif; color: var(--board); background: none; }
@@ -71,3 +71,44 @@
   .lesson .with-photo { --face: 33cqw; --stand: min(66cqw, 100cqh - 17cqw - 9.5rem); }
   .sign-lines li { padding: 0.3rem 0.8rem 0.1rem; font-size: 1.15rem; }
 }
+
+/* The camera, over the whole screen */
+
+.camera { position: fixed; z-index: 5; inset: 0; display: grid; place-items: center; background: #101816; }
+/* "contain" shows exactly what the photo will hold, with nothing cut off */
+.camera video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.camera > .icon { width: 5rem; color: #ffffff; }
+
+.camera-back {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  width: 3.5rem;
+  height: 3.5rem;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: #ffffff;
+  background: #101816b3;
+}
+
+.shutter {
+  position: absolute;
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
+  left: 50%;
+  width: 6rem;
+  height: 6rem;
+  translate: -50%;
+  border: 0.4rem solid #ffffff;
+  border-radius: 50%;
+  background: var(--orange);
+  background-clip: content-box;
+  padding: 0.35rem;
+  box-shadow: 0 0 0 0.2rem #10181680;
+}
+
+.shutter:disabled { opacity: 0.4; }
+.shutter:enabled { animation: shutter 1.6s ease-out infinite; }
+@keyframes shutter { from { box-shadow: 0 0 0 0 #ffffffb3; } to { box-shadow: 0 0 0 1.4rem #ffffff00; } }
