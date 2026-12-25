@@ -41,6 +41,26 @@ Run the tests with `.venv\Scripts\python -m pytest`. To check the real Sarvam co
 
 `scripts/evaluate_saaras.py` measures how many reading mistakes are caught and how many correct words are wrongly marked. Its notes explain the CSV it needs.
 
+## Test results
+
+Tested on one speaker (me), on 25 December 2026. I recorded 30 single words with the app's own recorder: 20 place names read correctly, and 10 read wrong on purpose.
+
+| | Result | Target |
+|---|---|---|
+| Reading mistakes caught | 7 of 10 | At least 7 in 10 |
+| Correct words wrongly marked | 1 of 20 | At most 2 in 10 |
+| Middle time for a Saaras call | 0.29 seconds | |
+
+What this does not show:
+
+- Older people, slow readers and noisy places are not tested yet.
+- Saaras sometimes hears a small mistake as the correct place name. When I said மதிரை, it heard மதுரை.
+- Padi can't reliably tell ல, ள and ழ apart, so it does not claim to teach the difference. Words with these letters are still used, because most real signs have them.
+
 ## Privacy
 
 Recordings and photos are sent to Sarvam to be turned into text. Padi's own server keeps them in memory only and never saves them.
+
+## Credits
+
+The sign lettering is [Baloo Thambi 2](https://github.com/EkType/Baloo2) by Ek Type, used under the [SIL Open Font License](frontend/src/fonts/OFL.txt). The icons and sign board design are our own.

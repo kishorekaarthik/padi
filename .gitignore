@@ -51,5 +51,6 @@ __pycache__/
 # Spoken audio made by Bulbul, kept to save credits
 .cache/
 
-# Voice recordings for the Saaras test
+# Voice recordings and sign photos for testing
 eval/clips/
+eval/photos/
