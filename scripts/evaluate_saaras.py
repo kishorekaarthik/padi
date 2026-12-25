@@ -97,8 +97,6 @@ def problems(rows: list[dict[str, str]], folder: Path) -> list[str]:
     for number, row in enumerate(rows, start=2):
         if not all((row.get(name) or "").strip() for name in ("file", "speaker", "printed", "said")):
             found.append(f"line {number}: file, speaker, printed and said must all be filled in")
-        elif not (folder / row["file"]).is_file():
-            found.append(f"line {number}: {row['file']} was not found")
         elif Path(row["file"]).suffix.lower() not in AUDIO_TYPES:
             found.append(f"line {number}: {row['file']} is not a supported audio type")
     return found
@@ -112,9 +110,14 @@ def main() -> int:
     with csv_path.open(encoding="utf-8-sig", newline="") as file:
         rows = list(csv.DictReader(file))
     found = problems(rows, csv_path.parent)
+    if not found:
+        missing = [row["file"] for row in rows if not (csv_path.parent / row["file"]).is_file()]
+        rows = [row for row in rows if row["file"] not in missing]
+        if missing:
+            print(f"SKIPPED, no recording yet ({len(missing)}): {', '.join(missing)}\n")
     if found or not rows:
-        print("Nothing was sent to Saaras. Fix the CSV first:")
-        print("\n".join(found) or "it has no rows")
+        print("Nothing was sent to Saaras:")
+        print("\n".join(found) or "none of its recordings were found")
         return 2
 
     with ThreadPoolExecutor(AT_ONCE) as pool:

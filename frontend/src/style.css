@@ -84,3 +84,24 @@ small {
 .word .lit {
   color: #b45309;
 }
+
+.tag {
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: #d8efe5;
+}
+
+.tag.mistake {
+  background: #fbdcb8;
+}
+
+.choices {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.choices button {
+  flex: 1;
+  min-height: 5rem;
+  font-size: 1.1rem;
+}

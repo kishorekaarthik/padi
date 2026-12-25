@@ -1,7 +1,19 @@
+import { lazy, Suspense } from "react";
 import { Lesson } from "./Lesson";
 import { RecordingTest } from "./RecordingTest";
 
-/** The lesson, or the recording test page at /#test. */
+// For local use only. The build removes this page, because DEV is false there.
+const RecordClips = import.meta.env.DEV ? lazy(() => import("./RecordClips")) : null;
+
+/** The lesson, or a test page: /#test to check a recording, /#record to make clips. */
 export function App() {
-  return window.location.hash === "#test" ? <RecordingTest /> : <Lesson />;
+  if (window.location.hash === "#test") return <RecordingTest />;
+  if (window.location.hash === "#record" && RecordClips) {
+    return (
+      <Suspense fallback={null}>
+        <RecordClips />
+      </Suspense>
+    );
+  }
+  return <Lesson />;
 }
