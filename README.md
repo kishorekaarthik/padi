@@ -10,14 +10,28 @@ The learner uses Padi alone. The lesson has no buttons to read, and Padi speaks 
 
 1. **Take a photo of a sign.** Document AI reads the text, and Padi keeps the Tamil words.
 2. **Hear it.** Bulbul reads the whole sign aloud, and each line lights up. This helps right away, for example to catch a bus.
-3. **Get a warning, if it is a danger sign.** Padi says so right away, and gives no lesson. See "Danger signs" below.
+3. **Get a warning, if it is a danger sign.** Padi says so before anything else, and gives no lesson. See "Danger signs" below.
 4. **Try it.** For other signs, Padi offers a short lesson of up to 3 words from the sign, in a new order. The learner's own photo of the sign stays above each word.
 5. **Read aloud.** Saaras listens, and plain Python code compares what it heard with the printed word. A language model never decides if the reading was right.
 6. **Get help.** After a second miss, Padi says the word slowly and in parts, then moves on.
 
 **No Tamil sign near you?** Tap "Try a sample sign" on the first screen. Padi reads our own drawn sign (சேலம், கடலூர், மதுரை) and gives the same lesson. All its sounds are built in, so only your recordings use credits.
 
-On a wide screen, an English panel explains Padi, and her own lines get English subtitles. On a phone, the same text is behind the small "i" button on the first screen.
+On a wide screen, an English panel explains Padi, and her own lines get English subtitles. Words from a sign show their sound, such as சேலம் (Selam), but only after the learner has tried them. On a phone, the same text is behind the small "i" button on the first screen.
+
+## Padi reads less as you learn
+
+- **A word is learned** when the learner reads it right on the first try on two different days. The start screen shows one marigold for each learned word.
+- **Padi goes quiet at learned words.** On a new sign she reads everything else, points at a learned word and waits. After one miss or 6 quiet seconds, she reads it herself. She never says that it was wrong.
+- **A learned word can go back to practice**, after it has been misread twice. Staying quiet doesn't count.
+- **A sign that comes back** is recognised by its words. Each time, the learner reads one word more than they read right last time. The words that passed the checks are not checked again, which saves credits.
+- **After "no" to a lesson**, two of its words are offered the next time Padi opens.
+- **Practice words** fill a lesson when there is room. Code finds words in our own checked list with letters the learner finds hard, and Sarvam 105B picks the most useful ones. Code rejects anything that isn't on the list.
+- **Danger signs** always start with the warning, and never wait for the learner.
+
+All of this is kept in the learner's own browser. If the browser blocks its storage, Padi works without it. The rules are in `frontend/src/progress.ts`.
+
+**Demo for visitors:** after the sample lesson, tap "Demo: see Padi on a later day". Padi acts as if the words on the first sign had been learned. Nothing from the sample lesson or the demo is saved.
 
 The first version needed a helper to check the words before each lesson. I changed that, because a learner can't look for a helper every time they see a sign.
 
@@ -25,9 +39,9 @@ The first version needed a helper to check the words before each lesson. I chang
 
 Work in progress. The steps above work in a laptop browser at phone size. The camera has been tried on a real phone (Redmi 8A Dual), but this full flow has not yet, and nobody who reads slowly has tried it.
 
-Not built yet: saving progress, and a return lesson with old and new words.
+"Padi reads less as you learn" was tested in a laptop browser with pretend days. One run used real Sarvam calls, one real sign photo and a computer voice as the learner. No real person has used it over several days yet.
 
-While developing, `/#lesson` goes straight to the sample sign's lesson, `/#lesson-debug` also shows what Saaras heard, `/#test` checks a recording and `/#record` makes test clips. The built app doesn't contain these pages.
+While developing, `/#lesson` goes straight to the sample sign's lesson, `/#lesson-debug` also shows what Saaras heard, `/#test` checks a recording and `/#record` makes test clips. To pretend it is another day, open `/?day=2026-12-27`. The built app doesn't contain these pages or the pretend day.
 
 ## Padi can misread a sign
 
@@ -48,7 +62,7 @@ If no answer has come after 3.5 seconds, Padi asks once more at 4 seconds. If th
 
 ## Danger signs
 
-If a sign has a word such as அபாயம் (danger), எச்சரிக்கை (warning), மின்சாரம் (electricity), விஷம் (poison), தொடாதீர் (do not touch) or DANGER, Padi warns the learner right after reading it:
+If a sign has a word such as அபாயம் (danger), எச்சரிக்கை (warning), மின்சாரம் (electricity), விஷம் (poison), தொடாதீர் (do not touch) or DANGER, Padi warns the learner before she reads the sign:
 
 - **Electricity, poison and "do not touch" signs:** "இது ஆபத்து, தொடாதீங்க, கிட்ட போகாதீங்க" (this is dangerous, don't touch it, don't go near). Padi also says this when it isn't clear what the danger is.
 - **Dangerous places, such as deep water or a road bend:** "இது ஆபத்தான இடம், ஜாக்கிரதையா இருங்க" (this is a dangerous place, be careful).
@@ -91,7 +105,7 @@ You need Python, Node.js and a [Sarvam](https://www.sarvam.ai) API key. I use Py
 
 4. Open http://127.0.0.1:5173.
 
-Run the tests with `.venv\Scripts\python -m pytest`. To check the real Sarvam connections, which uses a few credits, run `.venv\Scripts\python scripts/smoke_test.py --photo path/to/sign.jpg`.
+Run the backend tests with `.venv\Scripts\python -m pytest`, and the tests for what Padi remembers with `npm test` in the `frontend` folder. To check the real Sarvam connections, which uses a few credits, run `.venv\Scripts\python scripts/smoke_test.py --photo path/to/sign.jpg`.
 
 `scripts/evaluate_saaras.py` measures how many reading mistakes are caught and how many correct words are wrongly marked. Its notes explain the CSV it needs.
 
@@ -157,6 +171,8 @@ So some misspelt words still get through. Prism gives each word a score from 0 t
 ## Privacy
 
 Recordings and photos are sent to Sarvam to be turned into text. The text of a sign is also sent to Sarvam to be spoken and checked, and to be explained if that setting is on. Padi's own server keeps recordings, photos and whole lines of a sign in memory only and never saves them. It does keep the computer voice's audio of single words, so the same word isn't paid for twice. To count the hourly limit, it keeps each visitor's internet address in memory for up to an hour. The address is never saved or logged by Padi.
+
+What the learner has learned stays in their own browser: words, days, hard letters, and the words of signs they have seen. The words of a shop sign can include the owner's name. There are no photos, no recordings and no learner's name. To pick practice words, the browser sends up to 6 hard letters to Padi's server and on to Sarvam. The server doesn't save them.
 
 ## Credits
 
