@@ -14,7 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.stdout.reconfigure(encoding="utf-8")
 
 from backend.sarvam.client import SarvamError
-from backend.sarvam.document_reader import read_photo, tamil_words
+from backend.sarvam.document_reader import read_photo, tamil_lines
+from backend.sarvam.spelling import spelling_chances
 from backend.sarvam.speech_to_text import transcribe
 from backend.sarvam.text_to_speech import speak
 from backend.sarvam.word_suggester import suggest_words
@@ -42,12 +43,13 @@ def main() -> int:
         run("Bulbul", lambda: f"{len(speak(WORD))} bytes of audio for {WORD}"),
         # Saaras listens to Bulbul here. This tests the connection, not accuracy.
         run("Saaras", lambda: transcribe(speak(WORD), "word.mp3", "audio/mpeg")),
+        run("Sarvam Prism", lambda: spelling_chances(["சேலம்", "சேளம்"])),
         run("Sarvam 105B", lambda: suggest_words(["சேலம்", "கடலூர்", "சிதம்பரம்"])),
     ]
     if photo:
         kind = mimetypes.guess_type(photo.name)[0] or "image/jpeg"
         results.append(
-            run("Document AI", lambda: tamil_words(read_photo(photo.read_bytes(), photo.name, kind)))
+            run("Document AI", lambda: tamil_lines(read_photo(photo.read_bytes(), photo.name, kind)))
         )
     else:
         print("SKIPPED Document AI: add --photo to test it.")

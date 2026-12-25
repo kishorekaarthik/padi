@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { ProblemKind } from "./api";
 import { CameraStep } from "./CameraStep";
 import { Conductor } from "./Conductor";
 import { CameraIcon, NoPhotoIcon, PictureIcon, WaitIcon } from "./icons";
 import { useText } from "./language";
 import { shrinkPhoto } from "./photo";
+import { PhotoPreview } from "./PhotoPreview";
 
 type Props = {
   reading: boolean;
@@ -131,15 +132,4 @@ export function PhotoStep({ reading, problem, photo, onPhoto, onProblem, onRead 
       </footer>
     </>
   );
-}
-
-/** Shows the small photo, and lets go of it when this screen closes. */
-function PhotoPreview({ photo }: { photo: Blob }) {
-  const [address, setAddress] = useState("");
-  useEffect(() => {
-    const url = URL.createObjectURL(photo);
-    setAddress(url);
-    return () => URL.revokeObjectURL(url);
-  }, [photo]);
-  return address ? <img className="photo-preview" src={address} alt="" /> : null;
 }

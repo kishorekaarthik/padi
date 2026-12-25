@@ -1,5 +1,6 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Helper } from "./Helper";
+import { Learner } from "./Learner";
 import { LessonRun } from "./LessonRun";
 import { RecordingTest } from "./RecordingTest";
 import { useWordRecorder } from "./useWordRecorder";
@@ -13,6 +14,12 @@ const PRACTICE_WORDS = ["சேலம்", "கடலூர்", "சிதம�
 function PracticeLesson() {
   const recorder = useWordRecorder();
   return <LessonRun words={PRACTICE_WORDS} unchecked={[]} recorder={recorder} onExit={() => window.location.reload()} />;
+}
+
+/** The learner starts alone. The helper's tools are behind a small button. */
+function Home() {
+  const [helping, setHelping] = useState(false);
+  return helping ? <Helper /> : <Learner onHelper={() => setHelping(true)} />;
 }
 
 /**
@@ -29,5 +36,5 @@ export function App() {
     );
   }
   if (window.location.hash.startsWith("#lesson")) return <PracticeLesson />;
-  return <Helper />;
+  return <Home />;
 }

@@ -77,3 +77,17 @@ export function Garland() {
     </svg>
   );
 }
+
+/** For the start screen: a board with some writing, seen through a camera. */
+export const BoardInViewfinder = () => (
+  <div className="stand">
+    <div className="post" />
+    <div className="post right" />
+    <div className="board-face">
+      <svg className="viewfinder" viewBox="0 0 240 110" aria-hidden="true">
+        <path className="writing" d="M52 40h60M130 40h58M52 70h34M104 70h84" />
+        <path className="corners" d="M8 30V8h24M208 8h24v22M232 80v22h-24M32 102H8V80" />
+      </svg>
+    </div>
+  </div>
+);

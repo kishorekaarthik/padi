@@ -69,10 +69,40 @@ export function reportStall(text: string, slow: boolean, at: number): void {
   fetch(`/api/stall?${query}`, { method: "POST" }).catch(() => undefined);
 }
 
-/** The Tamil words on a sign, in reading order. */
-export async function readSign(photo: Blob): Promise<string[]> {
-  return (await call<{ words: string[] }>("/api/photo", send(photo))).words;
+/** Left, top, right and bottom, each from 0 to 1 of the photo. */
+export type Box = [number, number, number, number];
+
+export type Sign = {
+  /** Each Tamil word once, in reading order. */
+  words: string[];
+  /** The whole sign. box is the part of the photo a line is in, if it is known. */
+  lines: { text: string; box: Box | null }[];
+  /** How Padi reads the sign aloud. */
+  say: Speech[];
+};
+
+export const readPhoto = (photo: Blob): Promise<Sign> => call("/api/photo", send(photo));
+
+/** The Tamil words on a sign, for the helper. */
+export const readSign = async (photo: Blob): Promise<string[]> => (await readPhoto(photo)).words;
+
+const MOST_TO_CHECK = 8; // the same limit as word_checks.py
+
+/** Words that passed the checks, for a lesson without a helper. Empty if there are too few. */
+export async function chooseWords(words: string[]): Promise<string[]> {
+  if (words.length === 0) return [];
+  const query = new URLSearchParams();
+  words.slice(0, MOST_TO_CHECK).forEach((word) => query.append("words", word));
+  return (await call<{ words: string[] }>(`/api/choose-words?${query}`)).words;
 }
+
+type GuideLine =
+  | "ai_voice" | "no_cards" | "take_photo" | "looking" | "no_words" | "sign_says" | "offer" | "offline" | "other";
+
+/** What Padi says on the photo screens. */
+export type PhotoGuide = Record<GuideLine, Speech[]>;
+
+export const getPhotoGuide = (): Promise<PhotoGuide> => call("/api/photo-guide");
 
 export type Reading = { misses: number; result: "works" | "try again" | "leave out" | "not heard" };
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { problemKind, type ProblemKind } from "./api";
 import { closeCamera, openCamera, takePicture } from "./camera";
-import { WaitIcon } from "./icons";
+import { BackIcon, WaitIcon } from "./icons";
 import { useText } from "./language";
 
 type Props = {
@@ -54,7 +54,7 @@ export function CameraStep({ onPhoto, onProblem, onBack }: Props) {
     <section className="camera">
       <video ref={preview} autoPlay muted playsInline onPlaying={() => setLive(true)} />
       {!live && <WaitIcon />}
-      <button className="camera-back" onClick={onBack}>{text.back}</button>
+      <button className="camera-back" aria-label={text.back} onClick={onBack}><BackIcon /></button>
       <button
         className="shutter"
         aria-label={text.take}

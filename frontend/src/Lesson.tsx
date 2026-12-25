@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { endLesson, problemKind, tryWord, type Attempt, type LessonPlan } from "./api";
 import { Conductor, type Pose } from "./Conductor";
 import {
   AgainIcon,
+  CameraIcon,
   HandOverPicture,
   MicIcon,
   NoInternetIcon,
@@ -12,21 +13,18 @@ import {
   TapIcon,
   WaitIcon,
 } from "./icons";
+import { isFirstTime, markHeard } from "./firstTime";
 import "./lesson.css";
+import "./learner.css";
 import { RecordButton } from "./RecordButton";
 import { Scene } from "./scenery";
 import { SignWord } from "./SignWord";
 import { SoundWave } from "./SoundWave";
 import { hush, say, type Speech } from "./speech";
+import { useReminder } from "./useReminder";
 import type { WordRecorder } from "./useWordRecorder";
 
-// Remembered in this browser, so the AI voice line plays only once.
-const AI_VOICE_HEARD = "padi-ai-voice-heard";
-const isFirstTime = () => localStorage.getItem(AI_VOICE_HEARD) === null;
-
 const PAUSE_AFTER_WORD_MS = 900; // time to enjoy the garland before the next word
-const QUIET_MS = 8000; // how long to wait before reminding the learner about the button
-const MOST_REMINDERS = 3; // in a row, so a phone left on a table doesn't talk forever
 
 type Status = "setup" | "talking" | "ready" | "checking" | "ending" | "finished";
 
@@ -47,6 +45,11 @@ type Props = {
   plan: LessonPlan;
   /** Words the helper didn't read aloud first. */
   unchecked: string[];
+  /**
+   * For a lesson from the learner's own photo: where each word was on the sign. The
+   * learner is alone and has already said yes, so the lesson starts by itself.
+   */
+  pictures?: Record<string, string>;
   recorder: WordRecorder;
   onExit: (micTrouble: boolean) => void;
 };
@@ -56,7 +59,7 @@ type Props = {
  * The only writing on this screen is the word being taught, because the learner may
  * not be able to read anything else. Padi says the rest, and Kala akka shows it.
  */
-export function Lesson({ plan, unchecked, recorder, onExit }: Props) {
+export function Lesson({ plan, unchecked, pictures, recorder, onExit }: Props) {
   const [status, setStatus] = useState<Status>("setup");
   /** The last attempt at each finished word, in order. */
   const [results, setResults] = useState<Attempt[]>([]);
@@ -66,22 +69,17 @@ export function Lesson({ plan, unchecked, recorder, onExit }: Props) {
   const [trouble, setTrouble] = useState<"mic" | "offline" | null>(null); // shown as a picture
   const [instruction, setInstruction] = useState<Speech | null>(null);
   const [sway, setSway] = useState(0);
-  const [reminding, setReminding] = useState(false);
-  const [reminders, setReminders] = useState(0); // since the learner last pressed the button
   const word = plan.words[shown];
   const holding = recorder.phase !== "idle";
 
-  // Reminds a quiet learner about the button.
+  const reminding = useReminder(status === "ready" && !holding, saying === null, plan.reminder, setSaying);
+
+  const started = useRef(false);
   useEffect(() => {
-    if (status !== "ready" || holding || reminding || reminders >= MOST_REMINDERS) return;
-    const timer = setTimeout(async () => {
-      setReminding(true);
-      await say(plan.reminder, setSaying).catch(() => undefined);
-      setReminders((count) => count + 1);
-      setReminding(false);
-    }, QUIET_MS);
-    return () => clearTimeout(timer);
-  }, [status, holding, reminding, reminders]);
+    if (!pictures || started.current) return;
+    started.current = true;
+    void start();
+  }, []);
 
   /** Padi says what went wrong. These sounds were loaded before the lesson. */
   async function tell(error: unknown) {
@@ -106,7 +104,6 @@ export function Lesson({ plan, unchecked, recorder, onExit }: Props) {
 
   async function start() {
     setTrouble(null);
-    setReminders(0);
     try {
       await recorder.open();
     } catch (error) {
@@ -117,7 +114,7 @@ export function Lesson({ plan, unchecked, recorder, onExit }: Props) {
     setLast(null);
     setShown(0);
     setStatus("talking");
-    if (await talk(isFirstTime() ? plan.first_opening : plan.opening)) localStorage.setItem(AI_VOICE_HEARD, "yes");
+    if (await talk(isFirstTime("aiVoice") ? plan.first_opening : plan.opening)) markHeard("aiVoice");
     setStatus("ready");
   }
 
@@ -130,9 +127,11 @@ export function Lesson({ plan, unchecked, recorder, onExit }: Props) {
 
   async function press() {
     if (status !== "ready") return;
-    if (reminding) hush();
+    if (reminding) {
+      hush();
+      setSaying(null);
+    }
     setTrouble(null);
-    setReminders(0);
     try {
       recorder.press();
     } catch (error) {
@@ -213,8 +212,9 @@ export function Lesson({ plan, unchecked, recorder, onExit }: Props) {
           ))}
         </span>
       </header>
-      <div className="scene">
+      <div className={pictures ? "scene with-photo" : "scene"}>
         <Scene />
+        {pictures && <img className="sign-photo" src={pictures[word.text]} alt="" />}
         <SignWord
           parts={word.parts}
           litPart={litPart}
@@ -240,10 +240,10 @@ export function Lesson({ plan, unchecked, recorder, onExit }: Props) {
             </button>
             <button
               className="main-button give-back"
-              aria-label="Finish and give the phone back"
+              aria-label={pictures ? "Finish and take another photo" : "Finish and give the phone back"}
               onClick={() => onExit(results.some((result) => result.outcome === "check mic"))}
             >
-              <HandOverPicture />
+              {pictures ? <CameraIcon /> : <HandOverPicture />}
             </button>
           </div>
         )}

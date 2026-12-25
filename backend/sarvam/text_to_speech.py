@@ -17,15 +17,18 @@ TIMEOUT_SECONDS = 30
 CACHE_FOLDER = Path(__file__).resolve().parents[2] / ".cache" / "speech"
 
 
-def speak(text: str, pace: float = NORMAL_PACE) -> bytes:
-    """Return MP3 audio of the text. The same text, voice and pace is made once."""
+def speak(text: str, pace: float = NORMAL_PACE, keep: bool = True) -> bytes:
+    """Return MP3 audio of the text. The same text, voice and pace is made once.
+
+    keep is False for lines from someone's photo, so they are never saved here.
+    """
     client = get_client()  # also loads .env, which holds the model and speaker
     model = os.getenv("TTS_MODEL") or DEFAULT_MODEL
     speaker = os.getenv("TTS_SPEAKER") or DEFAULT_SPEAKER
 
     key = "|".join([model, speaker, str(float(pace)), text])
     cached = CACHE_FOLDER / f"{hashlib.sha256(key.encode()).hexdigest()}.mp3"
-    if cached.exists():
+    if keep and cached.exists():
         return cached.read_bytes()
 
     response = call_with_retry(
@@ -43,6 +46,8 @@ def speak(text: str, pace: float = NORMAL_PACE) -> bytes:
     audio = base64.b64decode("".join(response.audios or []))
     if not audio:
         raise SarvamError("Bulbul: Sarvam returned no audio.")
+    if not keep:
+        return audio
 
     CACHE_FOLDER.mkdir(parents=True, exist_ok=True)
     # Write then rename, so a crash can't leave half a file in the cache.

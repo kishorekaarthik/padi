@@ -17,6 +17,14 @@ DEMO = "முதல்ல நான் படிச்சு காட்டு
 NO_INTERNET = "இன்டர்நெட் இல்ல, கொஞ்ச நேரம் கழிச்சு மறுபடியும் அழுத்துங்க"
 OTHER_ERROR = "ஏதோ சரியா வேலை செய்யல, மறுபடியும் அழுத்துங்க"
 
+# Reading a sign aloud
+TAKE_PHOTO = "போர்ட படம் எடுக்க இந்த பட்டன அழுத்துங்க"
+NO_CARDS = "ஆதார் கார்டு, பேங்க் பேப்பர் எல்லாம் படம் எடுக்காதீங்க"
+LOOKING = "கொஞ்சம் இருங்க, போர்ட பாக்குறேன்"
+NO_WORDS = "எழுத்து சரியா தெரியல, கிட்ட போய் இன்னொரு படம் எடுங்க"
+SIGN_SAYS = "இதுல இப்படி எழுதியிருக்கு"
+OFFER = "இப்போ நீங்களே படிச்சு பாக்கலாமா?"
+
 # How many words were read on the first try, from 1 to 5.
 SUMMARY = {
     count: f"இன்னைக்கு {number} வார்த்தை நீங்களே படிச்சீங்க"
@@ -40,6 +48,12 @@ ALL_LINES = frozenset(
         DEMO,
         NO_INTERNET,
         OTHER_ERROR,
+        TAKE_PHOTO,
+        NO_CARDS,
+        LOOKING,
+        NO_WORDS,
+        SIGN_SAYS,
+        OFFER,
         *SUMMARY.values(),
         END_SOME_READ,
         END_NONE_READ,

@@ -7,10 +7,11 @@ export function HelperHeader({ onOtherPhoto }: { onOtherPhoto?: () => void }) {
   const text = useText();
   return (
     <header>
-      <span className="logo" lang="ta">
+      {/* Back to the learner's own start screen */}
+      <button className="logo" lang="ta" onClick={() => window.location.reload()}>
         <StepsMark />
         படி
-      </span>
+      </button>
       <span className="header-buttons">
         {onOtherPhoto && <button className="link" onClick={onOtherPhoto}>{text.otherPhoto}</button>}
         {/* Written in the other language, for the person who needs it */}

@@ -319,7 +319,7 @@ body:has(.lesson) {
 
 .goodbye { display: flex; justify-content: center; gap: 1.75rem; }
 .lesson .goodbye .main-button { width: 8.5rem; height: 8.5rem; }
-.lesson .goodbye .give-back { background: #e4f0ec; box-shadow: none; }
+.lesson .goodbye .give-back { color: var(--board); background: #e4f0ec; box-shadow: none; }
 .goodbye .hand-over { width: 6.25rem; margin: 0; }
 
 /* A small picture of what went wrong. Padi says it too. */

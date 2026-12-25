@@ -4,15 +4,36 @@ Padi means both "read" and "step" in Tamil. It is a voice first web app for adul
 
 Built for the Sarvam Year End Hackathon, December 2026.
 
+## How it works
+
+The learner uses Padi alone. The screens have no buttons to read, and Padi speaks every step.
+
+1. **Take a photo of a sign.** Document AI reads the text, and Padi keeps the Tamil words.
+2. **Hear it.** Bulbul reads the whole sign aloud, and each line lights up. This helps right away, for example to catch a bus.
+3. **Try it.** Padi offers a short lesson of up to 3 words from the sign, in a new order. The learner's own photo of the sign stays above each word.
+4. **Read aloud.** Saaras listens, and plain Python code compares what it heard with the printed word. A language model never decides if the reading was right.
+5. **Get help.** After a second miss, Padi says the word slowly and in parts.
+
+A family member can open the helper screens with the small gear button, to fix spellings and pick the words themselves.
+
 ## Status
 
-Early work in progress. Today the app teaches one word, சேலம், from start to end. Padi asks the learner to read it, Saaras listens, and plain Python code compares it with the printed word. After a second miss, Padi says the word slowly and in parts.
+Work in progress. The steps above work in a laptop browser at phone size. The camera has been tried on a real phone (Redmi 8A Dual), but this full flow has not yet, and nobody who reads slowly has tried it.
 
-Modules for Document AI and Sarvam 105B are written, but the screen doesn't use them yet.
-
-Next: a lesson made from a photo of a sign.
+Not built yet: saving progress, and a return lesson with old and new words.
 
 For testing, open `/#debug` to see what Saaras heard, or `/#test` to check a recording.
+
+## Padi can misread a sign
+
+Document AI can get a letter wrong, for example in a blurry or crowded photo. Padi would then read it aloud wrongly, and could teach the wrong spelling. A learner who can't read may not notice. We can't fully solve this. To lower the risk:
+
+- Before a word is used in a lesson, sarvam-prism is asked if the spelling looks right.
+- Bulbul also says the word and Saaras listens. If Saaras hears something else, the word is left out.
+- If fewer than 2 words pass, Padi only reads the sign aloud and gives no lesson.
+- The learner's own photo of the sign is shown with the word, so they see the real letters too.
+
+These checks are only for lessons. The sign is read aloud just as Document AI read it. The checks also miss some mistakes, as the results below show.
 
 ## Run it on your computer
 
@@ -57,9 +78,20 @@ What this does not show:
 - Saaras sometimes hears a small mistake as the correct place name. When I said மதிரை, it heard மதுரை.
 - Padi can't reliably tell ல, ள and ழ apart, so it does not claim to teach the difference. Words with these letters are still used, because most real signs have them.
 
+### Can Padi spot a misspelt word?
+
+Tested on 25 December 2026 with `scripts/evaluate_word_checks.py`. The misspelt words were made on purpose, and the voice was Bulbul, not a real speaker.
+
+| Both checks together | Misspelt words let through | Correct words left out |
+|---|---|---|
+| First set: 20 correct, 10 misspelt | 4 of 10 | 0 of 20 |
+| Second set: 40 correct, 40 misspelt | 4 of 40 | 3 of 40 |
+
+On the one real sign we tested, only 2 of its 5 correct words passed. So the checks are strict, but not perfect.
+
 ## Privacy
 
-Recordings and photos are sent to Sarvam to be turned into text. Padi's own server keeps them in memory only and never saves them.
+Recordings and photos are sent to Sarvam to be turned into text. The text of a sign is also sent to Sarvam to be spoken and checked. Padi's own server keeps recordings, photos and whole lines of a sign in memory only and never saves them. It does keep the computer voice's audio of single words, so the same word isn't paid for twice.
 
 ## Credits
 

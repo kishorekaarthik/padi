@@ -14,11 +14,17 @@ from backend import lesson
 from backend.checker import Verdict, check
 from backend.helper_check import MOST_TRIES, check_reading
 from backend.sarvam.client import SarvamError
-from backend.sarvam.document_reader import read_photo, tamil_words
+from backend.sarvam.document_reader import (
+    LONGEST_LINE,
+    read_photo,
+    tamil_lines,
+    tamil_words,
+)
 from backend.sarvam.speech_to_text import transcribe
 from backend.sarvam.text_to_speech import NORMAL_PACE, SLOWEST_PACE, speak
 from backend.splitter import split_word
 from backend.spoken_lines import ALL_LINES, NO_INTERNET, OTHER_ERROR
+from backend.word_checks import MOST_TO_CHECK, choose_words
 
 MAX_AUDIO_BYTES = 2_000_000  # far more than one spoken word needs
 MAX_PHOTO_BYTES = 5_000_000  # the browser shrinks photos to well under this
@@ -30,6 +36,8 @@ AUDIO_TYPES = {"audio/webm": "webm", "audio/mp4": "mp4", "audio/ogg": "ogg"}
 PHOTO_TYPES = {b"\xff\xd8\xff": "jpeg", b"\x89PNG\r\n\x1a\n": "png"}
 
 TAMIL_WORD = r"^[\u0b80-\u0bff][\u0b80-\u0bff ]*$"
+SIGN_LINE = r"[\u0b80-\u0bff0-9A-Za-z ]+"  # Tamil, and short numbers such as 21G
+MOST_ENGLISH = 4  # letters in a sign line, so this route can't be used to speak English
 Word = Annotated[str, Query(max_length=40, pattern=TAMIL_WORD)]
 TamilWord = Annotated[str, StringConstraints(max_length=40, pattern=TAMIL_WORD)]  # in a list
 
@@ -66,17 +74,40 @@ async def hear(request: Request, audio: bytes) -> str:
 
 
 @app.post("/api/photo")
-async def photo_words(request: Request) -> dict[str, list[str]]:
-    """Return the Tamil words on a sign. The photo is kept in memory and never saved."""
+async def photo_words(request: Request) -> dict[str, object]:
+    """Return the Tamil on a sign. The photo is kept in memory and never saved.
+
+    words is each word once. lines is the whole sign, with the part of the photo each
+    line is in, and say is how Padi reads it aloud.
+    """
     photo = await read_body(request, MAX_PHOTO_BYTES, "The photo is too big.")
     kind = next((name for start, name in PHOTO_TYPES.items() if photo.startswith(start)), None)
     if kind is None:
         raise HTTPException(415, "Only JPG and PNG photos can be read.")
     try:
-        text = await run_in_threadpool(read_photo, photo, f"sign.{kind}", f"image/{kind}")
+        blocks = await run_in_threadpool(read_photo, photo, f"sign.{kind}", f"image/{kind}")
     except SarvamError as error:
         raise HTTPException(502, str(error)) from None
-    return {"words": tamil_words(text)}
+    lines = tamil_lines(blocks)
+    return {
+        "words": tamil_words("\n".join(block.text for block in blocks)),
+        "lines": [asdict(line) for line in lines],
+        "say": as_json(lesson.read_sign([line.text for line in lines])),
+    }
+
+
+@app.get("/api/photo-guide")
+def photo_guide() -> dict[str, list[dict[str, object]]]:
+    """Padi's own lines for the photo screens, to load before they are needed."""
+    return {name: as_json(speeches) for name, speeches in lesson.photo_guide().items()}
+
+
+@app.get("/api/choose-words")
+def choose_lesson_words(
+    words: Annotated[list[TamilWord], Query(min_length=1, max_length=MOST_TO_CHECK)],
+) -> dict[str, list[str]]:
+    """Pick words for a lesson without a helper. An empty list means no lesson."""
+    return {"words": choose_words(words)}
 
 
 @app.post("/api/helper-check")
@@ -162,11 +193,17 @@ async def attempt(
     }
 
 
-def check_padi_says(text: str) -> None:
-    """Only Padi's own lines and short Tamil words are allowed."""
-    is_word = len(text) <= 40 and re.match(TAMIL_WORD, text)
-    if text not in ALL_LINES and not is_word:
-        raise HTTPException(422, "Padi can only say its own lines and Tamil words.")
+def check_padi_says(text: str) -> bool:
+    """Allow Padi's own lines, short Tamil words and lines of a sign. Refuse the rest.
+
+    Returns False for a line of a sign, which must not be saved.
+    """
+    if text in ALL_LINES or (len(text) <= 40 and " " not in text and re.match(TAMIL_WORD, text)):
+        return True
+    english = len(re.findall("[A-Za-z]", text))
+    if len(text) <= LONGEST_LINE and re.fullmatch(SIGN_LINE, text) and english <= MOST_ENGLISH:
+        return False
+    raise HTTPException(422, "Padi can only say its own lines and the words on a sign.")
 
 
 @app.post("/api/stall", status_code=204)
@@ -182,10 +219,10 @@ def sound_stalled(
 
 @app.get("/api/speech")
 def speech(text: Annotated[str, Query(max_length=200)], slow: bool = False) -> Response:
-    """Audio for one of Padi's lines, or for one short Tamil word."""
-    check_padi_says(text)
+    """Audio for one of Padi's lines, one short Tamil word, or one line of a sign."""
+    keep = check_padi_says(text)
     try:
-        audio = speak(text, SLOWEST_PACE if slow else NORMAL_PACE)
+        audio = speak(text, SLOWEST_PACE if slow else NORMAL_PACE, keep)
     except SarvamError as error:
         raise HTTPException(502, str(error)) from None
-    return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "max-age=86400"})
+    return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "max-age=86400" if keep else "no-store"})

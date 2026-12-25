@@ -87,6 +87,30 @@ export const NoPhotoIcon = () => (
   </Icon>
 );
 
+/** The way to the helper's tools. */
+export const GearIcon = () => (
+  <Icon label="For a helper">
+    <circle className="line" cx="50" cy="50" r="17" />
+    <path className="line" d="M50 14v13M50 73v13M14 50h13M73 50h13M25 25l9 9M66 66l9 9M75 25l-9 9M34 66l-9 9" />
+  </Icon>
+);
+
+export const BackIcon = () => (
+  <Icon label="">
+    <path className="line" d="M58 22L30 50l28 28" />
+  </Icon>
+);
+
+/** An open palm: not now. */
+export const NoIcon = () => (
+  <Icon label="">
+    <path
+      className="solid"
+      d="M30 52V26a5 5 0 0 1 10 0v20V16a5 5 0 0 1 10 0v28V18a5 5 0 0 1 10 0v28V26a5 5 0 0 1 10 0v36q0 26-22 26-14 0-21-12L15 60q-3-6 2-9 5-2 9 3l4 6Z"
+    />
+  </Icon>
+);
+
 export const PencilIcon = () => (
   <Icon label="">
     <path className="line" d="M18 82l5-22 43-43 17 17-43 43ZM57 26l17 17" />

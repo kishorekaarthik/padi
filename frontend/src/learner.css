@@ -1,0 +1,59 @@
+/* The learner's own screens before a lesson: camera, reading the sign, and the offer. */
+
+.helper-tools { width: 2.75rem; height: 2.75rem; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; color: var(--board); background: #ffffffa6; }
+
+/* The start screen: a sign seen through a camera */
+.viewfinder { width: 78%; height: 78%; overflow: visible; }
+.viewfinder .writing { stroke: #ffffff; stroke-width: 9; stroke-linecap: round; opacity: 0.85; }
+.viewfinder .corners { fill: none; stroke: #ffc98a; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; animation: fade 1.6s infinite; }
+
+/* The photo and its words, above the conductor's head */
+.sign-view {
+  position: absolute;
+  z-index: 1;
+  top: 3.6rem;
+  left: 1rem;
+  right: 1rem;
+  height: calc(100cqh - var(--ground) - var(--stand) + var(--face) - 3.6rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sign-view .photo-preview { flex: 0 1 40%; min-height: 0; width: 100%; margin: 0; object-fit: contain; border-radius: 0.8rem; background: #d5e7de; }
+.sign-view .photo-preview:only-child { flex-basis: 100%; }
+
+.sign-lines { flex: 1 1 60%; min-height: 0; margin: 0; padding: 0.15rem; display: flex; flex-direction: column; gap: 0.3rem; overflow-y: auto; list-style: none; }
+.sign-lines li { flex: none; padding: 0.35rem 0.8rem 0.15rem; border-radius: 0.7rem; font: 700 1.3rem/1.25 var(--tamil); text-align: center; overflow-wrap: anywhere; color: #ffffff; background: var(--board); transition: background 0.3s, box-shadow 0.3s; }
+.sign-lines .lit { background: #17755f; box-shadow: inset 0 0 0 2px #ffffff, 0 0 0 3px #ffb765; }
+
+.choices { width: 100%; display: flex; align-items: center; justify-content: center; gap: 1.4rem; }
+.choices .hear-again { position: relative; flex: none; min-height: 0; }
+.choices .hear-again input { position: absolute; inset: 0; width: 100%; opacity: 0; }
+.choices .trouble { flex: none; }
+.lesson .choices .main-button { flex: none; }
+.lesson .choices:has(.plain) .main-button { width: 7rem; height: 7rem; }
+.lesson .main-button.plain { color: var(--board); background: #e4f0ec; box-shadow: none; }
+
+/* In a lesson from a photo: the learner's own sign, above the word */
+.sign-photo {
+  position: absolute;
+  z-index: 1;
+  top: 3.4rem;
+  left: 50%;
+  max-width: 78cqw;
+  max-height: calc(100cqh - var(--ground) - var(--stand) - 4rem);
+  translate: -50%;
+  box-sizing: border-box;
+  border: 0.25rem solid #ffffff;
+  border-radius: 0.6rem;
+  box-shadow: 0 0.3rem 1rem #1f2a2840;
+}
+
+.lesson .with-photo { --face: 36cqw; --stand: min(78cqw, 100cqh - 20cqw - 9.5rem); }
+:is(.with-photo, .scene:has(.sign-view)) .palms { display: none; }
+
+@media (max-height: 700px) {
+  .lesson .with-photo { --face: 33cqw; --stand: min(66cqw, 100cqh - 17cqw - 9.5rem); }
+  .sign-lines li { padding: 0.3rem 0.8rem 0.1rem; font-size: 1.15rem; }
+}

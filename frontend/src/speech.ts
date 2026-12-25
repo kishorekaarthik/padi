@@ -4,7 +4,7 @@ import { Problem, reportStall } from "./api";
 export type Speech = {
   text: string;
   slow: boolean;
-  /** Which part of the word to light up, if any. */
+  /** Which part of the word, or line of the sign, to light up, if any. */
   part: number | null;
   pause_after: number;
   /** Kala akka points at the mic button. */
@@ -15,6 +15,7 @@ const player = new Audio();
 
 // Sounds already in this page's memory: where each came from, and where it is now.
 const sounds = new Map<string, string>();
+const loading = new Map<string, Promise<void>>(); // so no sound is asked for twice
 const AT_ONCE = 3; // enough to be quick without hitting Sarvam's limits
 const FROZEN_MS = 3000; // go on if a sound stops moving for this long
 
@@ -28,6 +29,8 @@ const wait = (seconds: number) =>
 // the same player that Padi speaks with, so her first line is never blocked.
 const SILENCE = "data:audio/wav;base64,UklGRnYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YVI" + "A".repeat(113);
 let unlocked = false;
+
+export const isSoundUnlocked = () => unlocked;
 
 export function unlockSoundOnFirstTap(): void {
   function unlock() {
@@ -67,9 +70,11 @@ export function loudnessNow(): number {
 }
 
 let skipRest: (() => void) | null = null;
+let cutOffs = 0;
 
-/** Cuts off the sound that is playing, so the learner never has to talk over Padi. */
+/** Cuts off everything Padi is saying, so the learner never has to talk over her. */
 export function hush(): void {
+  cutOffs += 1;
   player.pause();
   skipRest?.();
 }
@@ -116,19 +121,38 @@ async function playOne(speech: Speech): Promise<void> {
   }
 }
 
+/** Returns false if hush() cut it off. */
 export async function say(
   speeches: Speech[],
   onSpeech: (speech: Speech | null) => void,
-): Promise<void> {
+): Promise<boolean> {
+  const before = cutOffs;
   try {
     for (const speech of speeches) {
+      if (cutOffs !== before) return false;
       onSpeech(speech);
       await playOne(speech);
       if (speech.pause_after > 0) await wait(speech.pause_after);
     }
+    return cutOffs === before;
   } finally {
-    onSpeech(null);
+    // After a cut, something else may already be speaking.
+    if (cutOffs === before) onSpeech(null);
   }
+}
+
+function load(url: string): Promise<void> {
+  const started = loading.get(url);
+  if (started) return started;
+  const work = (async () => {
+    const response = await fetch(url).catch(() => {
+      throw new Problem("offline");
+    });
+    if (!response.ok) throw new Problem("service");
+    sounds.set(url, URL.createObjectURL(await response.blob()));
+  })().finally(() => loading.delete(url));
+  loading.set(url, work);
+  return work;
 }
 
 /**
@@ -144,11 +168,7 @@ export async function prepareSounds(
   onProgress(all.length - missing.length, all.length);
   async function work() {
     for (let url = missing.shift(); url; url = missing.shift()) {
-      const response = await fetch(url).catch(() => {
-        throw new Problem("offline");
-      });
-      if (!response.ok) throw new Problem("service");
-      sounds.set(url, URL.createObjectURL(await response.blob()));
+      await load(url);
       onProgress(all.filter((one) => sounds.has(one)).length, all.length);
     }
   }

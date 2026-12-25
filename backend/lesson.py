@@ -17,6 +17,7 @@ MOST_NOT_HEARD = 3  # in a row
 MOST_WORDS = 5  # in one lesson
 PAUSE_BETWEEN_WORDS = 0.6  # seconds, when the words are read out at the end
 PAUSE_BETWEEN_PARTS = 0.5  # seconds
+PAUSE_BETWEEN_LINES = 0.4  # seconds, when a sign is read aloud
 
 
 class Outcome(Enum):
@@ -33,7 +34,7 @@ class Speech:
 
     text: str
     slow: bool = False
-    part: int | None = None  # which part of the word to light up
+    part: int | None = None  # which part of the word, or line of the sign, to light up
     pause_after: float = 0.0  # seconds
     at_button: bool = False  # Kala akka points at the mic button
 
@@ -68,6 +69,29 @@ def opening(first_time: bool) -> tuple[Speech, ...]:
 def reminder() -> tuple[Speech, ...]:
     """What Padi says when the learner has been quiet for a while."""
     return (MIC_BUTTON,)
+
+
+def photo_guide() -> dict[str, tuple[Speech, ...]]:
+    """What Padi says before and after a photo, apart from the words on the sign."""
+    return {
+        "ai_voice": (Speech(lines.AI_VOICE),),
+        "no_cards": (Speech(lines.NO_CARDS),),
+        "take_photo": (Speech(lines.TAKE_PHOTO, at_button=True),),
+        "looking": (Speech(lines.LOOKING),),
+        "no_words": (Speech(lines.NO_WORDS, at_button=True),),
+        "sign_says": (Speech(lines.SIGN_SAYS),),
+        "offer": (Speech(lines.OFFER, at_button=True),),
+        "offline": (Speech(lines.NO_INTERNET, at_button=True),),
+        "other": (Speech(lines.OTHER_ERROR, at_button=True),),
+    }
+
+
+def read_sign(sign_lines: Sequence[str]) -> tuple[Speech, ...]:
+    """Every line of the sign, in order. part says which line to light up."""
+    return tuple(
+        Speech(line, part=number, pause_after=PAUSE_BETWEEN_LINES)
+        for number, line in enumerate(sign_lines)
+    )
 
 
 def next_word() -> tuple[Speech, ...]:

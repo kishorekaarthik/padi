@@ -83,7 +83,7 @@ def test_ending_route() -> None:
 
 def test_speech_only_says_lines_and_tamil_words(monkeypatch: pytest.MonkeyPatch) -> None:
     paces: list[float] = []
-    monkeypatch.setattr(main, "speak", lambda _text, pace: paces.append(pace) or b"mp3")
+    monkeypatch.setattr(main, "speak", lambda _text, pace, keep: paces.append(pace) or b"mp3")
     assert api.get("/api/speech", params={"text": "சேலம்", "slow": True}).content == b"mp3"
     assert api.get("/api/speech", params={"text": "சூப்பர், சரியா படிச்சீங்க"}).content == b"mp3"
     assert api.get("/api/speech", params={"text": "Hello, say this"}).status_code == 422

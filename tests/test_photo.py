@@ -1,18 +1,16 @@
 """The /api/photo route, with Document AI replaced by a stand-in."""
 
-import io
 import os
 import sys
-import zipfile
 from types import SimpleNamespace
 
-import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from backend import main
 from backend.sarvam import document_reader
 from backend.sarvam.client import SarvamError
+from backend.sarvam.document_reader import Block
 
 api = TestClient(main.app)
 JPEG = b"\xff\xd8\xff" + b"picture"
@@ -23,12 +21,15 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"picture"
 def test_returns_only_tamil_words(monkeypatch: pytest.MonkeyPatch, photo: bytes, kind: str) -> None:
     received: list[object] = []
 
-    def fake(*args: object) -> str:
+    def fake(*args: object) -> list[Block]:
         received.extend(args)
-        return "## COVID-19\nதனித்திரு!\n98765 43210"
+        return [Block("## COVID-19\nதனித்திரு!\n98765 43210", (0.1, 0.0, 1.0, 0.9))]
 
     monkeypatch.setattr(main, "read_photo", fake)
-    assert api.post("/api/photo", content=photo).json() == {"words": ["தனித்திரு"]}
+    body = api.post("/api/photo", content=photo).json()
+    assert body["words"] == ["தனித்திரு"]
+    assert body["lines"] == [{"text": "தனித்திரு", "box": [0.1, 0.0, 1.0, 0.9]}]
+    assert [(speech["text"], speech["part"]) for speech in body["say"]] == [("தனித்திரு", 0)]
     assert received == [photo, f"sign.{kind}", f"image/{kind}"]
 
 
@@ -47,8 +48,8 @@ def test_bad_photos_never_reach_sarvam(
 
 
 def test_no_tamil_gives_an_empty_list(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(main, "read_photo", lambda *args: "OPEN 24 HOURS")
-    assert api.post("/api/photo", content=JPEG).json() == {"words": []}
+    monkeypatch.setattr(main, "read_photo", lambda *args: [Block("OPEN 24 HOURS", None)])
+    assert api.post("/api/photo", content=JPEG).json() == {"words": [], "lines": [], "say": []}
 
 
 def test_failure_gives_a_clear_error(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -80,21 +81,20 @@ sys.addaudithook(_note_writes)
 def test_the_photo_is_never_saved(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     """Runs all of our own code, with only Sarvam and the network replaced."""
     global _written
-    result = io.BytesIO()
-    with zipfile.ZipFile(result, "w") as archive:
-        archive.writestr("page.md", "சேலம்")
+    box = [0.0, 0.0, 1.0, 1.0]
+    # Document AI describes pictures in Tamil. That is not text on the sign.
+    blocks = [
+        SimpleNamespace(text="படத்தில் எதுவும் இல்லை", layout_tag="image", reading_order=1, bbox_norm=box),
+        SimpleNamespace(text="சேலம்", layout_tag="section-title", reading_order=2, bbox_norm=box),
+    ]
+    page = SimpleNamespace(blocks=blocks)
+    results = SimpleNamespace(documents=[SimpleNamespace(pages=[page])])
     doc_ai = SimpleNamespace(
         parse=lambda **settings: SimpleNamespace(job_id="1"),
         get_status=lambda *args, **settings: SimpleNamespace(status="completed"),
-        get_download_url=lambda *args, **settings: SimpleNamespace(
-            method="GET", url="https://example.invalid", headers={}
-        ),
+        get_results=lambda *args, **settings: results,
     )
     monkeypatch.setattr(document_reader, "get_client", lambda: SimpleNamespace(doc_ai=doc_ai))
-    monkeypatch.setattr(
-        document_reader.httpx, "request",
-        lambda *args, **settings: httpx.Response(200, content=result.getvalue()),
-    )
     # A large photo, because some web tools move big uploads into a temporary file.
     photo = JPEG + b"x" * (main.MAX_PHOTO_BYTES - len(JPEG))
     _written = []
@@ -105,5 +105,5 @@ def test_the_photo_is_never_saved(monkeypatch: pytest.MonkeyPatch, tmp_path) -> 
         assert len(_written) == len(during_request) + 1
     finally:
         _written = None
-    assert response.json() == {"words": ["சேலம்"]}
+    assert response.json()["words"] == ["சேலம்"]
     assert during_request == []
