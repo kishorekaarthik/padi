@@ -14,7 +14,7 @@ export type LessonPlan = {
   reminder: Speech[];
   /** Used if the ending can't be fetched. */
   goodbye: { some_read: Speech[]; none_read: Speech[] };
-  errors: { offline: Speech[]; other: Speech[]; limit_today: Speech[]; limit_hour: Speech[] };
+  errors: { offline: Speech[]; other: Speech[]; slow: Speech[]; limit_today: Speech[]; limit_hour: Speech[] };
   /** Every sound the lesson could need. */
   load: Speech[];
 };
@@ -31,7 +31,7 @@ export type Attempt = {
 export type LimitKind = "limitToday" | "limitHour";
 
 export type ProblemKind =
-  | LimitKind | "badPhoto" | "camera" | "cameraBlocked" | "offline" | "service" | "mic" | "voice";
+  | LimitKind | "badPhoto" | "camera" | "cameraBlocked" | "offline" | "service" | "slow" | "mic" | "voice";
 
 /** Why the microphone could not be opened, as far as the browser tells us. */
 export type MicReason = "blocked" | "phone" | "unanswered" | "noAccess" | "busy" | "missing";
@@ -159,11 +159,14 @@ export async function endLesson(firstTry: string[], anyRead: boolean): Promise<S
   return (await call<{ say: Speech[] }>(`/api/ending?${query}`)).say;
 }
 
+// The server gives up on Saaras after 7.5 seconds. This also covers a slow connection.
+const LONGEST_WAIT_MS = 8000;
+
 /**
  * Pass null for the clip if it was too short or too quiet to hold a word.
  * also is a heard form that counts as correct for this word too.
  */
-export function tryWord(
+export async function tryWord(
   word: string,
   clip: Blob | null,
   misses: number,
@@ -176,5 +179,15 @@ export function tryWord(
     not_heard: String(notHeard),
   });
   if (also) query.set("also", also);
-  return call(`/api/attempt?${query}`, clip ? send(clip) : { method: "POST" });
+  const stop = new AbortController();
+  let timer = 0;
+  const tooSlow = new Promise<never>((_, reject) => {
+    timer = window.setTimeout(() => {
+      reject(new Problem("slow"));
+      stop.abort();
+    }, LONGEST_WAIT_MS);
+  });
+  const options = clip ? send(clip) : { method: "POST" };
+  const answer = call<Attempt>(`/api/attempt?${query}`, { ...options, signal: stop.signal });
+  return Promise.race([answer, tooSlow]).finally(() => clearTimeout(timer));
 }

@@ -14,14 +14,14 @@ WEBM = {"content-type": "audio/webm;codecs=opus"}
 def test_returns_what_saaras_heard(monkeypatch: pytest.MonkeyPatch) -> None:
     received: list[object] = []
 
-    def fake(audio: bytes, filename: str, content_type: str) -> str:
-        received.extend([audio, filename, content_type])
+    def fake(audio: bytes, filename: str, content_type: str, quick: bool) -> str:
+        received.extend([audio, filename, content_type, quick])
         return "சேலம்"
 
     monkeypatch.setattr(main, "transcribe", fake)
     response = api.post("/api/listen", content=b"sound", headers=WEBM)
     assert response.json() == {"heard": "சேலம்"}
-    assert received == [b"sound", "recording.webm", "audio/webm"]
+    assert received == [b"sound", "recording.webm", "audio/webm", True]
 
 
 @pytest.mark.parametrize(

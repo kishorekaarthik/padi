@@ -1,4 +1,5 @@
 /** Plays what Padi says, one piece after another. */
+import { useSyncExternalStore } from "react";
 import { Problem, problemFrom, reportStall } from "./api";
 
 export type Speech = {
@@ -9,7 +10,25 @@ export type Speech = {
   pause_after: number;
   /** Kala akka points at the mic button. */
   at_button: boolean;
+  /** What one of Padi's own lines means. Null for words from a sign. */
+  english: string | null;
 };
+
+// What Padi is saying now, for the subtitles.
+let nowSaying: Speech | null = null;
+const listeners = new Set<() => void>();
+
+function setNowSaying(speech: Speech | null): void {
+  nowSaying = speech;
+  listeners.forEach((tell) => tell());
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export const useSaying = () => useSyncExternalStore(subscribe, () => nowSaying);
 
 const player = new Audio();
 
@@ -75,6 +94,7 @@ let cutOffs = 0;
 /** Cuts off everything Padi is saying, so the learner never has to talk over her. */
 export function hush(): void {
   cutOffs += 1;
+  setNowSaying(null);
   player.pause();
   skipRest?.();
 }
@@ -130,6 +150,7 @@ export async function say(
   try {
     for (const speech of speeches) {
       if (cutOffs !== before) return false;
+      setNowSaying(speech);
       onSpeech(speech);
       await playOne(speech);
       if (speech.pause_after > 0) await wait(speech.pause_after);
@@ -137,7 +158,10 @@ export async function say(
     return cutOffs === before;
   } finally {
     // After a cut, something else may already be speaking.
-    if (cutOffs === before) onSpeech(null);
+    if (cutOffs === before) {
+      setNowSaying(null);
+      onSpeech(null);
+    }
   }
 }
 

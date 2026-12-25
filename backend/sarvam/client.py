@@ -13,7 +13,7 @@ from sarvamai.core.api_error import ApiError
 from sarvamai.core.request_options import RequestOptions
 
 from backend.credits import spend
-from backend.sarvam.errors import SarvamError
+from backend.sarvam.errors import NoAnswer, SarvamError
 
 T = TypeVar("T")
 
@@ -29,17 +29,18 @@ def get_client() -> SarvamAI:
     return SarvamAI(api_subscription_key=key)
 
 
-def options(timeout_seconds: int) -> RequestOptions:
+def options(timeout_seconds: float) -> RequestOptions:
     """Turn off the SDK's own retries, because call_with_retry handles them."""
     return {"timeout_in_seconds": timeout_seconds, "max_retries": 0}
 
 
-def call_with_retry(product: str, call: Callable[[], T], cost: float = 0.0) -> T:
+def call_with_retry(product: str, call: Callable[[], T], cost: float = 0.0, wait: float | None = None) -> T:
     """Run a Sarvam call, retrying once if the failure looks temporary.
 
     The SDK alone does not retry timeouts or dropped connections, so we do it here.
     cost is in credits, and is checked against the limits before each try. It is 0 only for
-    asking about a photo that is already paid for.
+    asking about a photo that is already paid for. wait is the pause in seconds before the
+    second try.
     """
     for attempt in (1, 2):
         if cost:
@@ -48,15 +49,16 @@ def call_with_retry(product: str, call: Callable[[], T], cost: float = 0.0) -> T
             return call()
         except httpx.TransportError as error:  # timeouts and connection failures
             if attempt == 2:
-                raise SarvamError(
+                raise NoAnswer(
                     f"{product}: no answer from Sarvam ({type(error).__name__})."
                 ) from None
         except ApiError as error:
             status = error.status_code or 0
             temporary = status == 429 or status >= 500
             if attempt == 2 or not temporary:
-                raise SarvamError(f"{product}: {_explain(status)}") from None
-        time.sleep(RETRY_WAIT_SECONDS)
+                kind = NoAnswer if temporary else SarvamError
+                raise kind(f"{product}: {_explain(status)}") from None
+        time.sleep(RETRY_WAIT_SECONDS if wait is None else wait)
     raise AssertionError("unreachable")
 
 

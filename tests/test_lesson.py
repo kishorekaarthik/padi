@@ -124,3 +124,8 @@ def test_everything_padi_might_say_is_loaded_early() -> None:
     assert {s.text for s in others} - set(words) <= lines.ALL_LINES | {
         s.text for w in words for s in slow_help(w)
     }
+
+
+def test_every_line_has_an_english_subtitle() -> None:
+    assert set(lines.ENGLISH) == lines.ALL_LINES
+    assert all(text.isascii() for text in lines.ENGLISH.values())

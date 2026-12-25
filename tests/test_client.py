@@ -5,7 +5,8 @@ import pytest
 from sarvamai.core.api_error import ApiError
 
 from backend.sarvam import client
-from backend.sarvam.client import SarvamError, call_with_retry
+from backend.sarvam.client import call_with_retry
+from backend.sarvam.errors import NoAnswer, SarvamError
 
 
 class FakeCall:
@@ -38,7 +39,7 @@ def test_temporary_failure_is_retried_once(failure: Exception) -> None:
 
 def test_gives_up_after_the_second_failure() -> None:
     call = FakeCall(httpx.ReadTimeout("slow"), httpx.ReadTimeout("slow"))
-    with pytest.raises(SarvamError, match="no answer"):
+    with pytest.raises(NoAnswer, match="no answer"):
         call_with_retry("Saaras", call)
     assert call.count == 2
 
@@ -49,5 +50,6 @@ def test_permanent_failure_is_not_retried(status: int) -> None:
     with pytest.raises(SarvamError) as caught:
         call_with_retry("Saaras", call)
     assert call.count == 1
+    assert not isinstance(caught.value, NoAnswer)  # waiting would not help
     assert str(status) in str(caught.value)
     assert "private detail" not in str(caught.value)

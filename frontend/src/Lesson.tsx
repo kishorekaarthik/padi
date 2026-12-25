@@ -28,6 +28,7 @@ import { useReminder } from "./useReminder";
 import type { WordRecorder } from "./useWordRecorder";
 
 const PAUSE_AFTER_WORD_MS = 900; // time to enjoy the garland before the next word
+const THINKING_AFTER_MS = 2000; // a quick answer needs no "thinking" picture
 
 type Status = "setup" | "talking" | "ready" | "checking" | "ending" | "finished";
 
@@ -73,6 +74,7 @@ export function Lesson({ plan, pictures, also, lastWords, showTips, recorder, on
   const [micReason, setMicReason] = useState<MicReason | null>(null); // why it could not be opened
   const [instruction, setInstruction] = useState<Speech | null>(null);
   const [sway, setSway] = useState(0);
+  const [thinking, setThinking] = useState(false); // the answer is taking a while
   const word = plan.words[shown];
   const holding = recorder.phase !== "idle";
 
@@ -87,6 +89,15 @@ export function Lesson({ plan, pictures, also, lastWords, showTips, recorder, on
     started.current = true;
     void start();
   }, []);
+
+  useEffect(() => {
+    if (status !== "checking") return;
+    const timer = setTimeout(() => setThinking(true), THINKING_AFTER_MS);
+    return () => {
+      clearTimeout(timer);
+      setThinking(false);
+    };
+  }, [status]);
 
   /** Padi says what went wrong. These sounds were loaded before the lesson. */
   async function tell(error: unknown) {
@@ -171,9 +182,14 @@ export function Lesson({ plan, pictures, also, lastWords, showTips, recorder, on
       result = await tryWord(word.text, clip, last?.misses ?? 0, last?.not_heard ?? 0, also[word.text]);
     } catch (error) {
       // A failed call is not the learner's mistake, so no count changes.
-      await tell(error);
-      // After a limit, no more tries can be checked, so the lesson ends here.
-      return setStatus(limitKind(error) ? "finished" : "ready");
+      const { misses, not_heard } = last ?? { misses: 0, not_heard: 0 };
+      if (problemKind(error) === "slow") {
+        result = { heard: "", misses, not_heard, outcome: "try again", say: plan.errors.slow };
+      } else {
+        await tell(error);
+        // After a limit, no more tries can be checked, so the lesson ends here.
+        return setStatus(limitKind(error) ? "finished" : "ready");
+      }
     }
     setLast(result);
     if (result.outcome === "check mic") setTrouble("mic");
@@ -246,6 +262,7 @@ export function Lesson({ plan, pictures, also, lastWords, showTips, recorder, on
           pose={pose}
           speaking={talking || (reminding && !holding) || (status === "finished" && saying !== null)}
           litPart={litPart}
+          thinking={thinking}
         />
       </div>
       <div className="panel">

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { chooseWords, getMeaning, getPhotoGuide, limitKind, problemKind, readPhoto, type ChosenWord, type LimitKind, type PhotoGuide, type Sign } from "./api";
 import { CameraStep } from "./CameraStep";
+import { AboutButton } from "./About";
 import { AskAkka } from "./AskAkka";
 import { Conductor, type Pose } from "./Conductor";
 import { isFirstTime, markHeard, sayAgain } from "./firstTime";
@@ -50,6 +51,7 @@ export function Learner() {
   const [lesson, setLesson] = useState<SignLesson | null>(null);
   const [sample, setSample] = useState<SampleSign | null>(null); // the drawn sign, once it is ready
   const [usingSample, setUsingSample] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false); // someone is reading about Padi in English
   const guideComing = useRef<Promise<PhotoGuide> | null>(null);
   const words = useRef<ChosenWord[]>([]);
   const coming = useRef<Promise<SignLesson> | null>(null);
@@ -86,7 +88,7 @@ export function Learner() {
     };
   }, []);
 
-  const waiting = ["start", "camera", "looking", "retry", "offer", "after"].includes(stage) && !lesson;
+  const waiting = ["start", "camera", "looking", "retry", "offer", "after"].includes(stage) && !lesson && !aboutOpen;
   let reminder = guide?.take_photo ?? NOTHING;
   if (stage === "offer" && guide) reminder = guide.offer;
   if (stage === "looking" && guide) reminder = guide.looking; // a slow answer from Document AI
@@ -140,6 +142,14 @@ export function Learner() {
       markHeard("noCards");
     }
     await speak(lines.take_photo);
+  }
+
+  function openAbout(open: boolean) {
+    if (open) {
+      hush();
+      setSaying(null);
+    }
+    setAboutOpen(open);
   }
 
   function cameraFailed() {
@@ -350,6 +360,7 @@ export function Learner() {
         <span className="logo">
           <StepsMark />
         </span>
+        {stage === "start" && <AboutButton onOpen={openAbout} />}
       </header>
       <div className="scene">
         <Scene />

@@ -4,7 +4,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend import main
-from backend.sarvam.client import SarvamError
+from backend import spoken_lines as lines
+from backend.sarvam.errors import NoAnswer, SarvamError
 
 api = TestClient(main.app)
 WEBM = {"content-type": "audio/webm;codecs=opus"}
@@ -48,9 +49,19 @@ def test_a_clip_with_no_word_is_not_sent_to_saaras(monkeypatch: pytest.MonkeyPat
     assert (result["outcome"], result["misses"], result["not_heard"]) == ("try again", 1, 1)
 
 
+def test_no_answer_in_time_is_could_not_hear_and_changes_no_count(monkeypatch: pytest.MonkeyPatch) -> None:
+    def too_slow(*_: object) -> str:
+        raise NoAnswer("Saaras: no answer from Sarvam (ReadTimeout).")
+
+    monkeypatch.setattr(main, "transcribe", too_slow)
+    result = attempt(misses=1, not_heard=2)  # one more silence would end the word
+    assert (result["outcome"], result["misses"], result["not_heard"]) == ("try again", 1, 2)
+    assert [speech["text"] for speech in result["say"]] == [lines.COULD_NOT_HEAR]
+
+
 def test_a_failed_saaras_call_is_an_error_not_a_miss(monkeypatch: pytest.MonkeyPatch) -> None:
     def fail(*_: object) -> str:
-        raise SarvamError("Saaras: no answer from Sarvam (ReadTimeout).")
+        raise SarvamError("Saaras: Sarvam rejected the API key (403).")
 
     monkeypatch.setattr(main, "transcribe", fail)
     response = api.post("/api/attempt", params={"word": "சேலம்"}, content=b"x", headers=WEBM)

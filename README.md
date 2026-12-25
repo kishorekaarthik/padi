@@ -6,7 +6,7 @@ Built for the Sarvam Year End Hackathon, December 2026.
 
 ## How it works
 
-The learner uses Padi alone. The screens have no buttons to read, and Padi speaks every step.
+The learner uses Padi alone. The lesson has no buttons to read, and Padi speaks every step.
 
 1. **Take a photo of a sign.** Document AI reads the text, and Padi keeps the Tamil words.
 2. **Hear it.** Bulbul reads the whole sign aloud, and each line lights up. This helps right away, for example to catch a bus.
@@ -16,6 +16,8 @@ The learner uses Padi alone. The screens have no buttons to read, and Padi speak
 6. **Get help.** After a second miss, Padi says the word slowly and in parts, then moves on.
 
 **No Tamil sign near you?** Tap "Try a sample sign" on the first screen. Padi reads our own drawn sign (சேலம், கடலூர், மதுரை) and gives the same lesson. All its sounds are built in, so only your recordings use credits.
+
+On a wide screen, an English panel explains Padi, and her own lines get English subtitles. On a phone, the same text is behind the small "i" button on the first screen.
 
 The first version needed a helper to check the words before each lesson. I changed that, because a learner can't look for a helper every time they see a sign.
 
@@ -37,6 +39,10 @@ Document AI can get a letter wrong, for example in a blurry or crowded photo. Pa
 - The learner's own photo of the sign is shown with the word, so they see the real letters too.
 
 These checks are only for lessons. The sign is read aloud just as Document AI read it. The checks also miss some mistakes, as the results below show.
+
+## When an answer is slow
+
+If Saaras hasn't answered after 3.5 seconds, Padi asks once more at 4 seconds. If there is still no answer after 7.5 seconds, she says she couldn't hear, and it doesn't count as a miss. The page itself stops waiting after 8 seconds, for example on a slow connection. After 2 seconds, a thought bubble shows that Padi is thinking. A second try is paid for too.
 
 ## Danger signs
 

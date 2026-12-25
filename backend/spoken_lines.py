@@ -45,6 +45,44 @@ SUMMARY = {
 END_SOME_READ = "இன்னைக்கு நல்லா படிச்சீங்க, நாளைக்கு பாக்கலாம்"
 END_NONE_READ = "இன்னைக்கு முயற்சி பண்ணீங்க, அதுவே பெரிய விஷயம். நாளைக்கு பாக்கலாம்"
 
+# What each line means, for the subtitles on wide screens. Written by hand, never spoken.
+ENGLISH = {
+    AI_VOICE: "My voice is a computer voice, not a real person.",
+    START: "Come, let's read a little today.",
+    SHOW_WORD: "Read what this says.",
+    CORRECT: "Super, you read it right!",
+    FIRST_MISS: "That was a little off, no problem. Read it once more.",
+    SLOW_HELP: "I'll say it slowly. Listen.",
+    THEIR_TURN: "Now you say it.",
+    THIRD_MISS: "No problem, we'll look at this one next time.",
+    COULD_NOT_HEAR: "I couldn't hear you well. Please say it a little louder.",
+    MIC_BUTTON: "Hold this button and read.",
+    DEMO: "First I'll read it and show you. Watch.",
+    NO_INTERNET: "There's no internet. Wait a little and press again.",
+    OTHER_ERROR: "Something isn't working right. Please press again.",
+    TAKE_PHOTO: "Press this button to take a photo of a sign.",
+    NO_CARDS: "Please don't photograph Aadhaar cards or bank papers.",
+    LOOKING: "One moment, I'm looking at the sign.",
+    NO_WORDS: "I can't make out the letters. Go closer and take another photo.",
+    SIGN_SAYS: "This is what it says.",
+    OFFER: "Shall we try reading it yourself now?",
+    NO_LESSON: "No problem, we'll see next time.",
+    ONLY_A_NAME: "This is the name of a town or a shop.",
+    ASK_SOMEONE: "Please ask someone to make sure about this.",
+    DANGER: "This is dangerous. Don't touch it, don't go near.",
+    DANGER_PLACE: "This is a dangerous place. Be careful.",
+    ASK_MEANING: "To ask what this means, press the picture of akka.",
+    GOODBYE_BUTTONS: "Press the orange button to read again, or the camera button for another sign.",
+    LIMIT_TODAY: "That's enough for today. Let's meet again tomorrow.",
+    LIMIT_HOUR: "Take a little rest. Let's meet again in an hour.",
+    **{
+        SUMMARY[count]: f"You read {number} on your own today."
+        for count, number in enumerate(("one word", "two words", "three words", "four words", "five words"), start=1)
+    },
+    END_SOME_READ: "You read well today. See you tomorrow.",
+    END_NONE_READ: "You tried today, and that's a big thing. See you tomorrow.",
+}
+
 ALL_LINES = frozenset(
     {
         AI_VOICE,

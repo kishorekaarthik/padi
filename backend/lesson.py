@@ -149,6 +149,11 @@ def everything_for(words: Sequence[str]) -> tuple[Speech, ...]:
     return tuple({(speech.text, speech.slow): speech for speech in needed}.values())
 
 
+def no_answer(before: Progress) -> Turn:
+    """Sarvam didn't answer in time. That isn't the learner's fault, so no count changes."""
+    return Turn(before, Outcome.TRY_AGAIN, (Speech(lines.COULD_NOT_HEAR),))
+
+
 def take_turn(word: str, verdict: Verdict, before: Progress) -> Turn:
     """Decide what Padi says next and whether the word is finished."""
     if verdict is Verdict.NOT_HEARD:

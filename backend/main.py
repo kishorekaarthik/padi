@@ -26,13 +26,13 @@ from backend.sarvam.document_reader import (
     tamil_lines,
     tamil_words,
 )
-from backend.sarvam.errors import LimitReached, SarvamError
+from backend.sarvam.errors import LimitReached, NoAnswer, SarvamError
 from backend.sarvam.speech_to_text import transcribe
 from backend.sarvam.text_to_speech import NORMAL_PACE, SLOWEST_PACE, speak
 from backend.settings import is_live, limit
 from backend.sign_meaning import find_meaning, meanings_are_on, needs_care
 from backend.splitter import split_word
-from backend.spoken_lines import ALL_LINES, LIMIT_HOUR, LIMIT_TODAY, NO_INTERNET, OTHER_ERROR
+from backend.spoken_lines import ALL_LINES, COULD_NOT_HEAR, ENGLISH, LIMIT_HOUR, LIMIT_TODAY, NO_INTERNET, OTHER_ERROR
 from backend.visitors import KnowTheVisitor
 from backend.word_checks import MOST_TO_CHECK, LessonWord, choose_words, in_new_order
 
@@ -113,7 +113,7 @@ async def hear(request: Request, audio: bytes) -> str:
         raise HTTPException(413, "The recording is too long.")
     # The SDK call blocks, so it runs in a worker thread.
     return await run_in_threadpool(
-        transcribe, audio, f"recording.{AUDIO_TYPES[content_type]}", content_type
+        transcribe, audio, f"recording.{AUDIO_TYPES[content_type]}", content_type, True
     )
 
 
@@ -200,7 +200,7 @@ async def listen(request: Request) -> dict[str, str]:
 
 
 def as_json(speeches: Iterable[lesson.Speech]) -> list[dict[str, object]]:
-    return [asdict(speech) for speech in speeches]
+    return [{**asdict(speech), "english": ENGLISH.get(speech.text)} for speech in speeches]
 
 
 @app.get("/api/lesson")
@@ -221,6 +221,7 @@ def plan_lesson(
         "errors": {
             "offline": as_json([lesson.Speech(NO_INTERNET)]),
             "other": as_json([lesson.Speech(OTHER_ERROR)]),
+            "slow": as_json([lesson.Speech(COULD_NOT_HEAR)]),
             "limit_today": as_json([lesson.Speech(LIMIT_TODAY)]),
             "limit_hour": as_json([lesson.Speech(LIMIT_HOUR)]),
         },
@@ -247,15 +248,22 @@ async def attempt(
 ) -> dict[str, object]:
     """Check one try at a word and say what happens next.
 
+    If Saaras is too slow or down, Padi says she couldn't hear, and no count changes.
     An empty body means the browser found the clip too short or too quiet. That
     is "couldn't hear", and Saaras is not called. also is what Saaras
     hears when Bulbul says this word, if that is not the printed form. It comes from
     choose_words, never from the learner's reading.
     """
     audio = await read_audio(request)
-    heard = await hear(request, audio) if audio else ""
-    verdict = check(heard, word, [also] if also else []) if heard else Verdict.NOT_HEARD
-    turn = lesson.take_turn(word, verdict, lesson.Progress(misses, not_heard))
+    before = lesson.Progress(misses, not_heard)
+    try:
+        heard = await hear(request, audio) if audio else ""
+    except NoAnswer as error:
+        log.warning("%s", error)
+        heard, turn = "", lesson.no_answer(before)
+    else:
+        verdict = check(heard, word, [also] if also else []) if heard else Verdict.NOT_HEARD
+        turn = lesson.take_turn(word, verdict, before)
     return {
         "heard": heard,
         "misses": turn.progress.misses,

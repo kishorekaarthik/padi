@@ -9,6 +9,7 @@ import {
   OfferingHand,
   PointingHand,
   RestingHand,
+  ThoughtBubble,
   WhistleHand,
   type Mouth,
   type Point,
@@ -60,12 +61,14 @@ type Props = {
   pose: Pose;
   speaking?: boolean;
   litPart?: number | null;
+  /** Shows a thought bubble, while the learner waits for a slow answer. */
+  thinking?: boolean;
   /** Which button she points at, in the "button" pose. */
   button?: string;
 };
 
 /** The bus conductor who guides the learner. She only shows what is happening. */
-export function Conductor({ pose, speaking = false, litPart = null, button = ".main-button" }: Props) {
+export function Conductor({ pose, speaking = false, litPart = null, thinking = false, button = ".main-button" }: Props) {
   const drawing = useRef<SVGSVGElement>(null);
   const [aim, setAim] = useState(0);
   const resting: Mouth = pose === "happy" ? "smile" : pose === "again" ? "kind" : "closed";
@@ -139,6 +142,7 @@ export function Conductor({ pose, speaking = false, litPart = null, button = ".m
           <AgainArrow />
         </>
       )}
+      {thinking && <ThoughtBubble />}
     </svg>
   );
 }

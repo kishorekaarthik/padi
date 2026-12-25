@@ -38,7 +38,7 @@ export function Scene() {
       <path className="hill" d="M0 470Q90 400 190 446T390 424V600H0Z" />
       <g className="palms">
         <Palm x={124} y={504} height={346} lean={-22} size={0.52} />
-        <Palm x={270} y={502} height={336} lean={26} size={0.45} />
+        <Palm x={246} y={502} height={336} lean={26} size={0.45} />
       </g>
       <path className="verge" d="M0 500Q190 478 390 500V600H0Z" />
       <path className="road" d="M0 546H390V600H0Z" />

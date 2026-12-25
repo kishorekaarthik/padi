@@ -265,3 +265,15 @@ export const AgainArrow = () => (
     <Marks lines={["M22.8 123.2A20 20 0 1 1 7.5 110.3", "M0.8 102.9L7.5 110.3L-1.3 115"]} />
   </g>
 );
+
+/** Three moving dots in a cloud beside her head: she is still thinking. */
+export const ThoughtBubble = () => (
+  <g className="thinking">
+    <rect x={-14} y={34} width={104} height={58} rx={29} fill={WHITE} stroke={INK} strokeWidth={4} />
+    <circle cx={97} cy={98} r={8} fill={WHITE} stroke={INK} strokeWidth={3.5} />
+    <circle cx={109} cy={114} r={4.5} fill={WHITE} stroke={INK} strokeWidth={3} />
+    {[12, 38, 64].map((x) => (
+      <circle key={x} className="dot" cx={x} cy={63} r={7.5} fill={ORANGE} />
+    ))}
+  </g>
+);
