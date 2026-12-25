@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from backend import main
 from backend.audio_length import audio_seconds, webm_seconds
-from backend.sample import SAMPLE_WORDS, built_in_sounds
+from backend.sample import LATER_WORDS, SAMPLE_WORDS, built_in_sounds
 from backend.sarvam import text_to_speech
 from backend.sarvam.text_to_speech import NORMAL_PACE, SLOWEST_PACE, VOICE_FOLDER, file_name
 from backend.visitors import visitor_address
@@ -71,6 +71,17 @@ def test_the_sample_lesson_needs_no_credits_except_for_the_voice(monkeypatch: py
     for speech in speeches:
         query = {"text": speech["text"], "slow": speech["slow"]}
         assert api.get("/api/speech", params=query).status_code == 200, speech
+
+
+def test_the_demo_sign_needs_no_credits(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("CREDITS_PER_DAY", "0")
+    monkeypatch.setattr(text_to_speech, "CACHE_FOLDER", tmp_path)
+    later = api.get("/api/later-sign").json()
+    assert later["words"] == list(LATER_WORDS) and later["chosen"] == []
+    known = set(LATER_WORDS) & set(SAMPLE_WORDS)
+    assert len(known) == 2 and LATER_WORDS[0] not in known  # Padi reads first, then goes quiet
+    for speech in later["say"]:
+        assert api.get("/api/speech", params={"text": speech["text"]}).status_code == 200
 
 
 def webm(*times: int) -> bytes:

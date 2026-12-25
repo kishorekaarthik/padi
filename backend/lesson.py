@@ -83,6 +83,12 @@ def photo_guide() -> dict[str, tuple[Speech, ...]]:
         "offer": (Speech(lines.OFFER, at_button=True),),
         "no_lesson": (Speech(lines.NO_LESSON),),
         "goodbye_buttons": (Speech(lines.GOODBYE_BUTTONS, at_button=True),),
+        "you_know": (Speech(lines.YOU_KNOW_THIS),),
+        "show_word": (Speech(lines.SHOW_WORD),),
+        "correct": (Speech(lines.CORRECT),),
+        "seen_before": (Speech(lines.SEEN_BEFORE),),
+        "welcome_back": (Speech(lines.WELCOME_BACK), Speech(lines.OFFER, at_button=True)),
+        "read_well": (Speech(lines.END_SOME_READ),),
         "offline": (Speech(lines.NO_INTERNET, at_button=True),),
         "other": (Speech(lines.OTHER_ERROR, at_button=True),),
         "limit_today": (Speech(lines.LIMIT_TODAY),),
@@ -91,15 +97,15 @@ def photo_guide() -> dict[str, tuple[Speech, ...]]:
 
 
 def read_sign(sign_lines: Sequence[str], warning: str | None = None) -> tuple[Speech, ...]:
-    """Every line of the sign, in order, then the warning if there is one.
+    """Every line of the sign, in order. If there is a warning, it comes first.
 
-    part says which line to light up.
+    part says which line to light up. The warning has none.
     """
     read = tuple(
         Speech(line, part=number, pause_after=PAUSE_BETWEEN_LINES)
         for number, line in enumerate(sign_lines)
     )
-    return (*read, Speech(warning)) if warning else read
+    return (Speech(warning), *read) if warning else read
 
 
 def next_word() -> tuple[Speech, ...]:

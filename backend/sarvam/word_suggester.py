@@ -1,8 +1,8 @@
-"""Suggest words for the next lesson, only ever from Padi's own word list.
+"""Pick practice words, only ever from Padi's own word list.
 
-Python finds the listed words that share letters with the lesson. Sarvam 105B
-then picks the most useful ones. It can't add words: left to write its own in our
-tests, it made some up. The app doesn't use this yet.
+Python finds the listed words with letters the learner finds hard. Sarvam 105B then
+picks the most useful ones. It can't add words: left to write its own in our tests,
+it made some up.
 """
 
 import re
@@ -15,15 +15,16 @@ from backend.sarvam.client import call_with_retry, get_client, options
 from backend.splitter import letters
 
 MODEL = "sarvam-105b"
-TIMEOUT_SECONDS = 30
+TIMEOUT_SECONDS = 4  # the page only waits 5 seconds, because a lesson works without these words
 MOST_TOKENS = 300
 WORD_LIST = Path(__file__).resolve().parents[1] / "word_list.txt"
 SHORTLIST_SIZE = 20
-SMALLEST_SHARE = 0.5  # at least half of a word's letters must be from the lesson
+MOST_LETTERS = 6
 
 INSTRUCTIONS = (
     "You help adults in Tamil Nadu practise reading Tamil. From the list you are given, "
-    "pick the words that are most useful to read in daily life, such as on signs. Copy "
+    "pick the words that are most useful to read in daily life, such as on signs, and that "
+    "give practice with the letters the learner finds hard. Copy "
     "each word exactly. Reply with one word on each line and nothing else."
 )
 
@@ -35,20 +36,15 @@ def load_word_list() -> tuple[str, ...]:
     return tuple(word for word in words if word and not word.startswith("#"))
 
 
-def find_candidates(practised: list[str], word_list: tuple[str, ...]) -> list[str]:
-    """Return listed words that share letters with the lesson, best match first.
+def find_candidates(hard: list[str], word_list: tuple[str, ...]) -> list[str]:
+    """Return listed words with hard letters: the most different ones first, then the shortest word.
 
     A letter includes its vowel sign, so சே and ச count as different letters.
     """
-    lesson = {unicodedata.normalize("NFC", word) for word in practised}
-    known = {letter for word in lesson for letter in letters(word)}
-
-    def share(word: str) -> float:
-        parts = letters(word)
-        return sum(letter in known for letter in parts) / len(parts)
-
-    matches = [w for w in word_list if w not in lesson and share(w) >= SMALLEST_SHARE]
-    return sorted(matches, key=share, reverse=True)[:SHORTLIST_SIZE]
+    wanted = {unicodedata.normalize("NFC", letter) for letter in hard}
+    found = {word: len(wanted.intersection(letters(word))) for word in word_list}
+    matches = [word for word in word_list if found[word]]
+    return sorted(matches, key=lambda word: (-found[word], len(letters(word))))[:SHORTLIST_SIZE]
 
 
 def keep_listed(reply: str, candidates: list[str], count: int) -> list[str]:
@@ -57,15 +53,15 @@ def keep_listed(reply: str, candidates: list[str], count: int) -> list[str]:
     return [word for word in dict.fromkeys(found) if word in candidates][:count]
 
 
-def suggest_words(practised: list[str], count: int = 5) -> list[str]:
-    """Return up to `count` words from the list. It can be empty."""
-    candidates = find_candidates(practised, load_word_list())
+def suggest_words(hard: list[str], count: int = 5) -> list[str]:
+    """Return up to `count` words from the list for these letters. It can be empty."""
+    candidates = find_candidates(hard, load_word_list())
     if len(candidates) <= count:
         return candidates  # nothing to choose between, so don't spend credits
 
     asked = [
         {"role": "system", "content": INSTRUCTIONS},
-        {"role": "user", "content": f"Pick {count} words from:\n" + "\n".join(candidates)},
+        {"role": "user", "content": f"Hard letters: {' '.join(hard)}\nPick {count} words from:\n" + "\n".join(candidates)},
     ]
     client = get_client()
     response = call_with_retry(

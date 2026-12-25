@@ -44,7 +44,7 @@ def main() -> int:
         # Saaras listens to Bulbul here. This tests the connection, not accuracy.
         run("Saaras", lambda: transcribe(speak(WORD), "word.mp3", "audio/mpeg")),
         run("Sarvam Prism", lambda: spelling_chances(["சேலம்", "சேளம்"])),
-        run("Sarvam 105B", lambda: suggest_words(["சேலம்", "கடலூர்", "சிதம்பரம்"])),
+        run("Sarvam 105B", lambda: suggest_words(["லூ", "ர்", "ம்"])),
     ]
     if photo:
         kind = mimetypes.guess_type(photo.name)[0] or "image/jpeg"

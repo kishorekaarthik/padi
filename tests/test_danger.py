@@ -88,17 +88,17 @@ def read(monkeypatch: pytest.MonkeyPatch, text: str) -> dict:
     return api.post("/api/photo", content=JPEG).json()
 
 
-def test_the_warning_comes_right_after_the_sign(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_warning_comes_before_the_sign(monkeypatch: pytest.MonkeyPatch) -> None:
     body = read(monkeypatch, "அபாயம்\nதொடாதீர்")
     assert body["danger"] is True
-    assert [speech["text"] for speech in body["say"]] == ["அபாயம்", "தொடாதீர்", lines.DANGER]
+    assert [speech["text"] for speech in body["say"]] == [lines.DANGER, "அபாயம்", "தொடாதீர்"]
 
 
 @pytest.mark.parametrize("setting", ["", "off", "on"])
 def test_the_warning_does_not_depend_on_the_setting(monkeypatch: pytest.MonkeyPatch, setting: str) -> None:
     monkeypatch.setenv("SIGN_MEANINGS", setting)
     body = read(monkeypatch, "ஆபத்தான வளைவு")
-    assert body["say"][-1]["text"] == lines.DANGER_PLACE
+    assert body["say"][0]["text"] == lines.DANGER_PLACE
 
 
 def test_a_danger_sign_gives_no_words_for_a_lesson(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -125,4 +125,4 @@ def test_danger_never_reaches_a_model(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sign_meaning, "explain_sign", must_not_run)
     # It also wins over the "ask someone" line.
     meaning = find_meaning(["விஷம்", "மருந்து"], careful=True)
-    assert (meaning.kind, meaning.say[-1].text) == (Kind.DANGER, lines.DANGER)
+    assert (meaning.kind, meaning.say[0].text) == (Kind.DANGER, lines.DANGER)

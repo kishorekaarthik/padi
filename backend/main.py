@@ -17,7 +17,7 @@ from backend import lesson
 from backend.audio_length import webm_seconds
 from backend.checker import Verdict, check
 from backend.danger import danger_line
-from backend.sample import SAMPLE_BLOCKS, SAMPLE_WORDS
+from backend.sample import LATER_BLOCKS, SAMPLE_BLOCKS, SAMPLE_WORDS
 from backend.sarvam.document_reader import (
     LONGEST_LINE,
     MOST_LINES,
@@ -29,6 +29,7 @@ from backend.sarvam.document_reader import (
 from backend.sarvam.errors import LimitReached, NoAnswer, SarvamError
 from backend.sarvam.speech_to_text import transcribe
 from backend.sarvam.text_to_speech import NORMAL_PACE, SLOWEST_PACE, speak
+from backend.sarvam.word_suggester import MOST_LETTERS, suggest_words
 from backend.settings import is_live, limit
 from backend.sign_meaning import find_meaning, meanings_are_on, needs_care
 from backend.splitter import split_word
@@ -47,10 +48,13 @@ AUDIO_TYPES = {"audio/webm": "webm", "audio/mp4": "mp4", "audio/ogg": "ogg"}
 PHOTO_TYPES = {b"\xff\xd8\xff": "jpeg", b"\x89PNG\r\n\x1a\n": "png"}
 
 TAMIL_WORD = r"^[\u0b80-\u0bff][\u0b80-\u0bff ]*$"
+TAMIL_LETTER = r"^[\u0b80-\u0bff]{1,3}$"  # with its vowel sign or pulli
 SIGN_LINE = r"[\u0b80-\u0bff0-9A-Za-z ,]+"  # Tamil, and short numbers such as 21G
 MOST_ENGLISH = 4  # letters in a sign line, so this route can't be used to speak English
 Word = Annotated[str, Query(max_length=40, pattern=TAMIL_WORD)]
 TamilWord = Annotated[str, StringConstraints(max_length=40, pattern=TAMIL_WORD)]  # in a list
+
+TamilLetter = Annotated[str, StringConstraints(pattern=TAMIL_LETTER)]  # in a list
 
 
 def sign_line(text: str) -> str:
@@ -137,11 +141,17 @@ def sample_sign() -> dict[str, object]:
     return {**about_sign(SAMPLE_BLOCKS), "can_explain": False, "chosen": chosen}
 
 
+@app.get("/api/later-sign")
+def later_sign() -> dict[str, object]:
+    """The second drawn sign, for the demo of a later day. It has no lesson."""
+    return {**about_sign(LATER_BLOCKS), "can_explain": False, "chosen": []}
+
+
 def about_sign(blocks: list[Block]) -> dict[str, object]:
     """Everything the browser needs to know about a sign.
 
     words is each word once. lines is the whole sign, with the part of the photo each
-    line is in, and say is how Padi reads it aloud. danger means that say ends with a
+    line is in, and say is how Padi reads it aloud. danger means that say starts with a
     warning, and that words is empty, so no lesson can be made from it. careful means it
     is about medicine, money or the law, so it must not be explained. Both count English
     words too, even though Padi doesn't read those out. can_explain is the SIGN_MEANINGS setting.
@@ -186,6 +196,17 @@ def choose_lesson_words(
 ) -> dict[str, list[dict[str, str | None]]]:
     """Pick words for a lesson. An empty list means no lesson."""
     return {"words": [asdict(word) for word in choose_words(words)]}
+
+
+@app.get("/api/practice-words")
+def practice_words(
+    letters: Annotated[list[TamilLetter], Query(min_length=1, max_length=MOST_LETTERS)],
+) -> dict[str, list[str]]:
+    """Words from our own list with letters this learner finds hard. Nothing is saved.
+
+    The browser sends only the letters, and leaves out the words the learner knows.
+    """
+    return {"words": suggest_words(letters)}
 
 
 @app.post("/api/listen")
