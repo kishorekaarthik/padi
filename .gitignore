@@ -40,3 +40,10 @@ private_words*
 *.tif
 *.tiff
 *.dng
+
+# Installed packages and build output
+.venv/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
