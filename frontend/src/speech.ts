@@ -1,4 +1,5 @@
 /** Plays what Padi says, one piece after another. */
+import { Problem } from "./api";
 
 export type Speech = {
   text: string;
@@ -9,6 +10,11 @@ export type Speech = {
 };
 
 const player = new Audio();
+
+// Sounds already in this page's memory: where each came from, and where it is now.
+const sounds = new Map<string, string>();
+const AT_ONCE = 3; // enough to be quick without hitting Sarvam's limits
+const FROZEN_MS = 3000; // go on if a sound stops moving for this long
 
 const address = ({ text, slow }: Speech) =>
   `/api/speech?${new URLSearchParams({ text, slow: String(slow) })}`;
@@ -41,9 +47,10 @@ export function loudnessNow(): number {
   return loudness[Math.floor(player.currentTime / LOUDNESS_STEP)] ?? 0;
 }
 
-function playOne(speech: Speech): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const fail = () => reject(new Error("Padi's voice could not be played."));
+async function playOne(speech: Speech): Promise<void> {
+  let watch = 0;
+  const finished = new Promise<void>((resolve, reject) => {
+    const fail = () => reject(new Problem("voice"));
     player.onended = () => resolve();
     // The phone can stop the sound, for example for a call. Browsers also send
     // "pause" just before "ended", and that one must not skip the next sound.
@@ -51,30 +58,63 @@ function playOne(speech: Speech): Promise<void> {
       if (!player.ended) resolve();
     };
     player.onerror = fail;
-    player.src = address(speech);
-    readLoudness(address(speech)).catch(() => undefined); // only her mouth needs it
+    const url = sounds.get(address(speech)) ?? address(speech);
+    player.src = url;
+    readLoudness(url).catch(() => undefined); // only her mouth needs it
     player.play().catch(fail);
+
+    // A sound that freezes must not leave the learner waiting forever.
+    let lastTime = -1;
+    let lastMoved = Date.now();
+    watch = window.setInterval(() => {
+      if (player.currentTime !== lastTime) {
+        lastTime = player.currentTime;
+        lastMoved = Date.now();
+      } else if (Date.now() - lastMoved > FROZEN_MS) resolve();
+    }, 500);
   });
+  try {
+    await finished;
+  } finally {
+    window.clearInterval(watch);
+  }
 }
 
 export async function say(
   speeches: Speech[],
-  lightUp: (part: number | null) => void,
+  onSpeech: (speech: Speech | null) => void,
 ): Promise<void> {
   try {
     for (const speech of speeches) {
-      lightUp(speech.part);
+      onSpeech(speech);
       await playOne(speech);
       if (speech.pause_after > 0) await wait(speech.pause_after);
     }
   } finally {
-    lightUp(null);
+    onSpeech(null);
   }
 }
 
-/** Loads audio in the background, so slow help doesn't make the learner wait. */
-export async function loadEarly(speeches: Speech[]): Promise<void> {
-  for (const speech of speeches) {
-    await fetch(address(speech)).catch(() => undefined);
+/**
+ * Gets every sound before the lesson starts and keeps it in memory, so Padi never
+ * stops to load. Sounds this page already has are not asked for again.
+ */
+export async function prepareSounds(
+  speeches: Speech[],
+  onProgress: (ready: number, all: number) => void,
+): Promise<void> {
+  const all = [...new Set(speeches.map(address))];
+  const missing = all.filter((url) => !sounds.has(url));
+  onProgress(all.length - missing.length, all.length);
+  async function work() {
+    for (let url = missing.shift(); url; url = missing.shift()) {
+      const response = await fetch(url).catch(() => {
+        throw new Problem("offline");
+      });
+      if (!response.ok) throw new Problem("service");
+      sounds.set(url, URL.createObjectURL(await response.blob()));
+      onProgress(all.filter((one) => sounds.has(one)).length, all.length);
+    }
   }
+  await Promise.all(Array.from({ length: AT_ONCE }, work));
 }

@@ -1,11 +1,13 @@
 """Padi's web API."""
 
 import re
+from collections.abc import Iterable
 from dataclasses import asdict
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
+from pydantic import StringConstraints
 
 from backend import lesson
 from backend.checker import Verdict, check
@@ -28,6 +30,7 @@ PHOTO_TYPES = {b"\xff\xd8\xff": "jpeg", b"\x89PNG\r\n\x1a\n": "png"}
 
 TAMIL_WORD = r"^[\u0b80-\u0bff][\u0b80-\u0bff ]*$"
 Word = Annotated[str, Query(max_length=40, pattern=TAMIL_WORD)]
+TamilWord = Annotated[str, StringConstraints(max_length=40, pattern=TAMIL_WORD)]  # in a list
 
 app = FastAPI(title="Padi")
 
@@ -94,14 +97,31 @@ async def listen(request: Request) -> dict[str, str]:
     return {"heard": await hear(request, audio)}
 
 
-@app.get("/api/word")
-def start_word(word: Word, first_time: bool = False) -> dict[str, object]:
-    """Everything the screen needs to show one word."""
+def as_json(speeches: Iterable[lesson.Speech]) -> list[dict[str, object]]:
+    return [asdict(speech) for speech in speeches]
+
+
+@app.get("/api/lesson")
+def plan_lesson(
+    words: Annotated[list[TamilWord], Query(min_length=1, max_length=lesson.MOST_WORDS)],
+) -> dict[str, object]:
+    """Everything the browser needs before a lesson starts."""
     return {
-        "parts": split_word(word),
-        "say": [asdict(speech) for speech in lesson.opening(first_time)],
-        "load": [asdict(speech) for speech in lesson.everything_for(word)],
+        "words": [{"text": word, "parts": split_word(word)} for word in words],
+        "first_opening": as_json(lesson.opening(first_time=True)),
+        "opening": as_json(lesson.opening(first_time=False)),
+        "next_word": as_json(lesson.next_word()),
+        "load": as_json(lesson.everything_for(words)),
     }
+
+
+@app.get("/api/ending")
+def end_lesson(
+    any_read: bool,
+    first_try: Annotated[list[TamilWord], Query(max_length=lesson.MOST_WORDS)] = [],  # noqa: B006
+) -> dict[str, object]:
+    """What Padi says at the end. first_try holds the words read without a miss."""
+    return {"say": as_json(lesson.ending(first_try, any_read))}
 
 
 @app.post("/api/attempt")
@@ -125,7 +145,7 @@ async def attempt(
         "misses": turn.progress.misses,
         "not_heard": turn.progress.not_heard,
         "outcome": turn.outcome.value,
-        "say": [asdict(speech) for speech in turn.say],
+        "say": as_json(turn.say),
     }
 
 

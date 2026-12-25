@@ -12,6 +12,15 @@ SLOW_HELP = "நான் மெதுவா சொல்றேன், கேள
 THEIR_TURN = "இப்போ நீங்க சொல்லுங்க"
 THIRD_MISS = "பரவாயில்ல, இத அடுத்த தடவை பாக்கலாம்"
 COULD_NOT_HEAR = "சரியா கேக்கல, கொஞ்சம் சத்தமா சொல்லுங்க"
+MIC_BUTTON = "இந்த பட்டன அழுத்திட்டு படிங்க"
+
+# How many words were read on the first try, from 1 to 5.
+SUMMARY = {
+    count: f"இன்னைக்கு {number} வார்த்தை நீங்களே படிச்சீங்க"
+    for count, number in enumerate(("ஒரு", "ரெண்டு", "மூணு", "நாலு", "அஞ்சு"), start=1)
+}
+END_SOME_READ = "இன்னைக்கு நல்லா படிச்சீங்க, நாளைக்கு பாக்கலாம்"
+END_NONE_READ = "இன்னைக்கு முயற்சி பண்ணீங்க, அதுவே பெரிய விஷயம். நாளைக்கு பாக்கலாம்"
 
 ALL_LINES = frozenset(
     {
@@ -24,5 +33,9 @@ ALL_LINES = frozenset(
         THEIR_TURN,
         THIRD_MISS,
         COULD_NOT_HEAR,
+        MIC_BUTTON,
+        *SUMMARY.values(),
+        END_SOME_READ,
+        END_NONE_READ,
     }
 )

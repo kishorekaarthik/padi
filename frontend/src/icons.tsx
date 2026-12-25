@@ -78,3 +78,14 @@ export const StepsMark = () => (
     <path d="M2 22v-6h9V9h9V2h8v20Z" />
   </svg>
 );
+
+/** A phone passed from one hand to another. */
+export const HandOverPicture = () => (
+  <svg className="hand-over" viewBox="0 0 120 90" aria-hidden="true">
+    <rect x="44" y="8" width="32" height="56" rx="6" fill="#0f5c4a" />
+    <rect x="48" y="14" width="24" height="40" rx="2" fill="#eaf4f1" />
+    <path d="M4 66h26q10 0 18-8l6-6q5-4 8 0t-1 8L46 76q-6 6-14 6H4Z" fill="#b47a52" />
+    <path d="M116 40H96q-8 0-14-6l-6-5q-5-4-8 1t2 9l14 14q5 5 12 5h20Z" fill="#8a5a3a" />
+    <path d="M4 62h14v24H4ZM102 36h14v26h-14Z" fill="#e8622c" />
+  </svg>
+);

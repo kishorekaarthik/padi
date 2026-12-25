@@ -28,7 +28,8 @@ export function PhotoStep({ reading, problem, onPhoto }: Props) {
   return (
     <>
       <h1>{TEXT.photoTitle}</h1>
-      <p>{TEXT.photoHint}</p>
+      {/* A problem takes the hint's place, so the buttons never cover it. */}
+      {problem ? <p className="problem" role="alert">{problem}</p> : <p>{TEXT.photoHint}</p>}
       <section className="warning">
         <h2>
           <NoPhotoIcon />
@@ -40,7 +41,6 @@ export function PhotoStep({ reading, problem, onPhoto }: Props) {
           ))}
         </ul>
       </section>
-      <p className="problem" role="alert">{problem}</p>
       <footer>
         <label className="big-button">
           <CameraIcon />

@@ -58,10 +58,23 @@ def test_a_failed_saaras_call_is_an_error_not_a_miss(monkeypatch: pytest.MonkeyP
     assert response.status_code == 502
 
 
-def test_word_start_gives_parts_and_audio_to_load() -> None:
-    body = api.get("/api/word", params={"word": "சேலம்"}).json()
-    assert body["parts"] == ["சே", "லம்"]
-    assert body["say"] and len(body["load"]) > 5
+def test_lesson_plan_has_every_word_and_loads_each_sound_once() -> None:
+    body = api.get("/api/lesson", params={"words": ["சேலம்", "கடலூர்"]}).json()
+    assert body["words"][0] == {"text": "சேலம்", "parts": ["சே", "லம்"]}
+    assert [word["text"] for word in body["words"]] == ["சேலம்", "கடலூர்"]
+    sounds = [(speech["text"], speech["slow"]) for speech in body["load"]]
+    assert len(sounds) == len(set(sounds))
+
+
+@pytest.mark.parametrize("words", [[], ["OPEN"], ["சேலம்"] * 6])
+def test_lesson_needs_one_to_five_tamil_words(words: list[str]) -> None:
+    assert api.get("/api/lesson", params={"words": words}).status_code == 422
+
+
+def test_ending_route() -> None:
+    say = api.get("/api/ending", params={"first_try": ["சேலம்"], "any_read": True}).json()["say"]
+    assert [speech["text"] for speech in say][1] == "சேலம்"
+    assert len(api.get("/api/ending", params={"any_read": False}).json()["say"]) == 1
 
 
 def test_speech_only_says_lines_and_tamil_words(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -4,7 +4,17 @@ import pytest
 
 from backend import spoken_lines as lines
 from backend.checker import Verdict
-from backend.lesson import Outcome, Progress, Turn, everything_for, opening, slow_help, take_turn
+from backend.lesson import (
+    Outcome,
+    Progress,
+    Turn,
+    ending,
+    everything_for,
+    next_word,
+    opening,
+    slow_help,
+    take_turn,
+)
 
 WORD = "சேலம்"
 CORRECT, MISS, NOT_HEARD = Verdict.CORRECT, Verdict.MISS, Verdict.NOT_HEARD
@@ -26,8 +36,21 @@ def spoken(turn: Turn) -> list[str]:
 
 
 def test_ai_voice_line_comes_first_and_only_the_first_time() -> None:
-    assert [s.text for s in opening(True)] == [lines.AI_VOICE, lines.START, lines.SHOW_WORD]
-    assert [s.text for s in opening(False)] == [lines.START, lines.SHOW_WORD]
+    usual = [lines.START, lines.SHOW_WORD, lines.MIC_BUTTON]
+    assert [s.text for s in opening(False)] == usual
+    assert [s.text for s in opening(True)] == [lines.AI_VOICE, *usual]
+
+
+def test_ending_counts_and_plays_only_first_try_words() -> None:
+    said = [s.text for s in ending(["சேலம்", "கடலூர்"], any_read=True)]
+    assert said == [
+        "இன்னைக்கு ரெண்டு வார்த்தை நீங்களே படிச்சீங்க", "சேலம்", "கடலூர்", lines.END_SOME_READ,
+    ]
+
+
+def test_ending_skips_the_summary_when_no_word_was_read_first_time() -> None:
+    assert [s.text for s in ending([], any_read=True)] == [lines.END_SOME_READ]
+    assert [s.text for s in ending([], any_read=False)] == [lines.END_NONE_READ]
 
 
 def test_correct_first_time() -> None:
@@ -88,7 +111,16 @@ def test_misses_are_kept_when_padi_cannot_hear() -> None:
 
 
 def test_everything_padi_might_say_is_loaded_early() -> None:
-    loaded = {(s.text, s.slow) for s in everything_for(WORD)}
+    words = [WORD, "கடலூர்", "மதுரை"]
+    loaded = {(s.text, s.slow) for s in everything_for(words)}
     turns = [play(CORRECT), play(MISS), play(MISS, MISS), play(MISS, MISS, MISS), play(NOT_HEARD)]
     assert {(s.text, s.slow) for turn in turns for s in turn.say} <= loaded
-    assert set(slow_help(WORD)) <= set(everything_for(WORD))
+    others = [*opening(True), *next_word(), *ending([], False)]
+    for count in range(1, len(words) + 1):
+        others.extend(ending(words[:count], True))
+    for word in words:
+        others.extend(slow_help(word))
+    assert {(s.text, s.slow) for s in others} <= loaded
+    assert {s.text for s in others} - set(words) <= lines.ALL_LINES | {
+        s.text for w in words for s in slow_help(w)
+    }

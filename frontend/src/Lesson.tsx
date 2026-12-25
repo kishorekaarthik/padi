@@ -1,28 +1,29 @@
-import { useRef, useState } from "react";
-import { startWord, tryWord, type Attempt, type WordStart } from "./api";
-import { mayHoldAWord, measure } from "./clip";
+import { useState } from "react";
+import { endLesson, problemKind, tryWord, type Attempt, type LessonPlan } from "./api";
 import { Conductor, type Pose } from "./Conductor";
+import { PROBLEMS, TEXT } from "./helperText";
 import { AgainIcon, MicIcon, SpeakerIcon, StepsMark, WaitIcon } from "./icons";
 import "./lesson.css";
 import { RecordButton } from "./RecordButton";
-import { openMicrophone, startRecording, type Recording } from "./recorder";
 import { Scene } from "./scenery";
 import { SignWord } from "./SignWord";
 import { SoundWave } from "./SoundWave";
-import { loadEarly, say, type Speech } from "./speech";
-
-const LESSON_WORDS = ["சேலம்"];
-const WORD = LESSON_WORDS[0];
+import { say, type Speech } from "./speech";
+import type { WordRecorder } from "./useWordRecorder";
 
 // Remembered in this browser, so the AI voice line plays only once.
 const AI_VOICE_HEARD = "padi-ai-voice-heard";
+const isFirstTime = () => localStorage.getItem(AI_VOICE_HEARD) === null;
 
-type Status = "setup" | "talking" | "ready" | "starting" | "recording" | "checking" | "finished";
+const PAUSE_AFTER_WORD_MS = 900; // time to enjoy the garland before the next word
+
+type Status = "setup" | "talking" | "ready" | "checking" | "ending" | "finished";
 
 /** What the conductor is doing at each moment. */
-function poseFor(status: Status, last: Attempt | null, litPart: number | null): Pose {
+function poseFor(status: Status, holding: boolean, last: Attempt | null, litPart: number | null, anyRead: boolean): Pose {
   if (litPart !== null) return "tapping";
-  if (status === "starting" || status === "recording" || status === "checking") return "listening";
+  if (status === "ending" || status === "finished") return anyRead ? "happy" : "speaking";
+  if (holding || status === "checking") return "listening";
   if (last?.outcome === "read") return "happy";
   // While Padi gives slow help, she points at the word instead.
   const slowHelp = status === "talking" && last?.misses === 2 && last.not_heard === 0;
@@ -30,109 +31,124 @@ function poseFor(status: Status, last: Attempt | null, litPart: number | null): 
   return "speaking";
 }
 
-/** One word from start to end. The backend decides everything; this shows it. */
-export function Lesson() {
+type Props = { plan: LessonPlan; recorder: WordRecorder; onExit: () => void };
+
+/** Every word of one lesson, then the ending. The backend decides; this shows it. */
+export function Lesson({ plan, recorder, onExit }: Props) {
   const [status, setStatus] = useState<Status>("setup");
-  const [parts, setParts] = useState([WORD]);
+  /** The last attempt at each finished word, in order. */
+  const [results, setResults] = useState<Attempt[]>([]);
+  const [shown, setShown] = useState(0); // which word is on the board
   const [litPart, setLitPart] = useState<number | null>(null);
   const [last, setLast] = useState<Attempt | null>(null);
   const [problem, setProblem] = useState("");
   const [instruction, setInstruction] = useState<Speech | null>(null);
   const [sway, setSway] = useState(0);
-  const microphone = useRef<MediaStream | null>(null);
-  const recording = useRef<Recording | null>(null);
+  const word = plan.words[shown];
+
+  const show = (error: unknown) => setProblem(PROBLEMS[problemKind(error)]);
 
   /** Returns false if Padi's voice could not be played. */
   async function talk(speeches: Speech[]): Promise<boolean> {
-    setStatus("talking");
     // The last thing Padi says is always what to do next.
     setInstruction(speeches.at(-1) ?? null);
     try {
-      await say(speeches, setLitPart);
+      await say(speeches, (speech) => setLitPart(speech?.part ?? null));
       return true;
     } catch (error) {
-      setProblem((error as Error).message);
+      show(error);
       return false;
     }
   }
 
   async function start() {
     setProblem("");
-    setLast(null);
-    if (!microphone.current?.active) {
-      try {
-        microphone.current = await openMicrophone({
-          noiseSuppression: true,
-          autoGainControl: true,
-        });
-      } catch {
-        setProblem("The microphone is blocked. Allow it, or turn off floating buttons, and try again.");
-        return;
-      }
-    }
-    const firstTime = localStorage.getItem(AI_VOICE_HEARD) === null;
-    let word: WordStart;
     try {
-      word = await startWord(WORD, firstTime);
+      await recorder.open();
     } catch (error) {
-      setProblem((error as Error).message);
-      return;
+      return show(error);
     }
-    setParts(word.parts);
-    if (await talk(word.say)) localStorage.setItem(AI_VOICE_HEARD, "yes");
-    void loadEarly(word.load);
+    setResults([]);
+    setLast(null);
+    setShown(0);
+    setStatus("talking");
+    if (await talk(isFirstTime() ? plan.first_opening : plan.opening)) localStorage.setItem(AI_VOICE_HEARD, "yes");
     setStatus("ready");
   }
 
   async function hearAgain() {
-    if (status !== "ready" || !instruction) return;
+    if (status !== "ready" || recorder.phase !== "idle" || !instruction) return;
+    setStatus("talking");
     await talk([instruction]);
     setStatus("ready");
   }
 
   function press() {
-    if (status !== "ready" || !microphone.current) return;
+    if (status !== "ready") return;
     setProblem("");
     try {
-      setStatus("starting");
-      recording.current = startRecording(microphone.current, () =>
-        setStatus((now) => (now === "starting" ? "recording" : now)),
-      );
-    } catch {
-      setStatus("setup");
-      setProblem("The microphone stopped. Press start to allow it again.");
+      recorder.press();
+    } catch (error) {
+      show(error);
+      recorder.open().then(() => setProblem("")).catch(show); // ask for the mic again
     }
   }
 
   async function release() {
-    const current = recording.current;
-    if (!current) return;
-    recording.current = null;
+    if (!recorder.isRecording()) return;
     setStatus("checking");
-    const clip = await current.stop();
-    const stats = await measure(clip).catch(() => null);
     let result: Attempt;
     try {
-      result = await tryWord(
-        WORD,
-        mayHoldAWord(clip, stats) ? clip : null,
-        last?.misses ?? 0,
-        last?.not_heard ?? 0,
-      );
+      const clip = await recorder.release();
+      result = await tryWord(word.text, clip, last?.misses ?? 0, last?.not_heard ?? 0);
     } catch (error) {
       // A failed call is not the learner's mistake, so no count changes.
-      setProblem((error as Error).message);
+      show(error);
       setStatus("ready");
       return;
     }
     setLast(result);
+    if (result.outcome === "check mic") setProblem(TEXT.checkMic);
     if (result.outcome === "try again") setSway((count) => count + 1);
+    setStatus("talking");
     await talk(result.say);
-    setStatus(result.outcome === "try again" ? "ready" : "finished");
+    if (result.outcome === "try again") return setStatus("ready");
+
+    const finished = [...results, result];
+    setResults(finished);
+    await new Promise((resolve) => setTimeout(resolve, PAUSE_AFTER_WORD_MS));
+    if (finished.length < plan.words.length) await nextWord(finished.length);
+    else await finish(finished);
   }
 
-  const read = last?.outcome === "read";
-  const talking = status === "talking";
+  async function nextWord(number: number) {
+    setLast(null);
+    setShown(number);
+    await talk(plan.next_word);
+    setStatus("ready");
+  }
+
+  async function finish(finished: Attempt[]) {
+    setStatus("ending");
+    const read = finished.map((result) => result.outcome === "read");
+    const firstTry = plan.words.filter((_, number) => read[number] && finished[number].misses === 0);
+    try {
+      const speeches = await endLesson(firstTry.map((one) => one.text), read.includes(true));
+      await say(speeches, (speech) => {
+        // Each word goes up on the board as Padi reads it out.
+        const number = plan.words.findIndex((one) => one.text === speech?.text);
+        if (number >= 0) setShown(number);
+      });
+    } catch (error) {
+      show(error);
+    }
+    setStatus("finished");
+  }
+
+  const anyRead = results.some((result) => result.outcome === "read");
+  const ended = status === "ending" || status === "finished";
+  const talking = status === "talking" || status === "ending";
+  const holding = recorder.phase !== "idle";
 
   return (
     <main className="lesson">
@@ -142,30 +158,39 @@ export function Lesson() {
           படி
         </span>
         <span className="dots">
-          {LESSON_WORDS.map((word) => (
-            <i key={word} className={read ? "done" : ""} />
+          {plan.words.map((one, number) => (
+            <i key={one.text} className={number < results.length ? "done" : number === shown ? "now" : ""} />
           ))}
         </span>
       </header>
       <div className="scene">
         <Scene />
-        <SignWord parts={parts} litPart={litPart} read={read} sway={sway} />
-        <Conductor pose={poseFor(status, last, litPart)} speaking={talking} litPart={litPart} />
+        <SignWord
+          parts={word.parts}
+          litPart={litPart}
+          read={ended ? anyRead : last?.outcome === "read"}
+          sway={sway}
+        />
+        <Conductor
+          pose={poseFor(status, holding, last, litPart, anyRead)}
+          speaking={talking}
+          litPart={litPart}
+        />
       </div>
       <div className="panel">
         <div className="controls">
           {status === "setup" ? (
             <button className="main-button start" onClick={() => void start()}>
-              தொடங்கலாம்
+              {TEXT.start}
             </button>
           ) : (
             <>
-              {status === "recording" && microphone.current && (
-                <SoundWave microphone={microphone.current} />
+              {recorder.phase === "recording" && recorder.microphone.current && (
+                <SoundWave microphone={recorder.microphone.current} />
               )}
               <button
                 className={talking ? "hear-again on" : "hear-again"}
-                disabled={status !== "ready"}
+                disabled={status !== "ready" || holding}
                 onClick={() => void hearAgain()}
               >
                 <SpeakerIcon />
@@ -176,24 +201,21 @@ export function Lesson() {
                 </button>
               ) : (
                 <RecordButton
-                  status={status}
+                  status={holding ? recorder.phase : talking ? "talking" : status}
                   disabled={talking || status === "checking"}
                   onPress={press}
                   onRelease={() => void release()}
                 >
-                  {status === "checking" ? (
-                    <WaitIcon />
-                  ) : (
-                    <MicIcon />
-                  )}
+                  {status === "checking" ? <WaitIcon /> : <MicIcon />}
                 </RecordButton>
               )}
             </>
           )}
         </div>
-        <p className="helper-note" role="status">
-          {last?.outcome === "check mic" ? "For the helper: please check the microphone." : problem}
-        </p>
+        <p className="helper-note" role="status">{problem}</p>
+        {status === "finished" && (
+          <button className="link" onClick={onExit}>{TEXT.otherPhoto}</button>
+        )}
         {/* For testing, at /#lesson-debug. Learners never see this. */}
         {last && window.location.hash === "#lesson-debug" && (
           <small className="debug">

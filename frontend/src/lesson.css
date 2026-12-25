@@ -77,6 +77,11 @@ body:has(.lesson) {
   transition: background 0.5s 0.6s;
 }
 
+/* The word on the board now */
+.dots .now {
+  border-color: var(--orange);
+}
+
 .dots .done {
   background: var(--board);
 }

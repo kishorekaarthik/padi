@@ -49,7 +49,19 @@ export const TEXT = {
   // None of these words worked. Try a photo of another board
   noneLeft: "இந்த போர்டுல இருக்கற வார்த்தை எதுவும் சரியா கேக்கல. வேற போர்டை படம் எடுங்க.",
 
-  readyTitle: "இந்த வார்த்தை எல்லாம் ரெடி", // These words are ready
+  // Getting the voice ready
+  preparing: "படியோட குரல ரெடி பண்றோம்",
+  // Give the phone to the person who will read
+  handTitle: "ஃபோனை படிக்கிறவங்க கிட்ட குடுங்க",
+  // Tell them to hold the mic button while reading
+  handHint: "மைக் பட்டன அழுத்திட்டே படிக்கணும்னு அவங்க கிட்ட சொல்லுங்க.",
+  handed: "குடுத்தாச்சு", // Done, I gave it
+  again: "மறுபடியும்", // Try again
+
+  // On the learner's screen
+  start: "தொடங்கலாம்", // Let's start
+  // For the helper: Padi can't hear. Please check the mic
+  checkMic: "உதவி பண்றவங்களுக்கு: படிக்கு சத்தம் கேக்கல. மைக்கை பாருங்க.",
 };
 
 export const PROBLEMS: Record<ProblemKind, string> = {
@@ -61,6 +73,8 @@ export const PROBLEMS: Record<ProblemKind, string> = {
   offline: "இன்டர்நெட் இல்ல. கனெக்ஷனை பாத்துட்டு மறுபடியும் முயற்சி பண்ணுங்க.",
   // Not working right now. Try again in a little while
   service: "இப்போ வேலை செய்யல. கொஞ்ச நேரம் கழிச்சு மறுபடியும் முயற்சி பண்ணுங்க.",
+  // Padi's voice did not play. Try again
+  voice: "படியோட குரல் வரல. மறுபடியும் முயற்சி பண்ணுங்க.",
   // The mic is blocked. Allow it, or turn off floating buttons, then try again
   mic: "மைக் வேலை செய்யல. மைக்குக்கு அனுமதி குடுங்க. திரையில மிதக்குற பட்டன் இருந்தா அத ஆஃப் பண்ணிட்டு மறுபடியும் முயற்சி பண்ணுங்க.",
 };

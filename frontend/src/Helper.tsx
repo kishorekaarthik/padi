@@ -3,6 +3,7 @@ import { problemKind, readSign } from "./api";
 import "./helper.css";
 import { PROBLEMS, TEXT } from "./helperText";
 import { StepsMark } from "./icons";
+import { LessonRun } from "./LessonRun";
 import { PhotoStep } from "./PhotoStep";
 import { shrinkPhoto } from "./photo";
 import { PickStep } from "./PickStep";
@@ -12,7 +13,7 @@ import { fewestToPick, toChoices, type SignWordChoice } from "./words";
 
 type Step = "photo" | "pick" | "read" | "ready";
 
-/** The helper sets up a lesson: photo, words, then reading each word aloud. */
+/** The helper sets up a lesson: photo, words, then reading each word aloud, then the lesson itself. */
 export function Helper() {
   // One microphone for the whole visit, so it is only asked for once.
   const recorder = useWordRecorder();
@@ -52,6 +53,10 @@ export function Helper() {
     setStep("photo");
   }
 
+  if (step === "ready") {
+    return <LessonRun words={ready.map((word) => word.text)} recorder={recorder} onExit={otherPhoto} />;
+  }
+
   return (
     <main className="helper">
       <header>
@@ -59,7 +64,7 @@ export function Helper() {
           <StepsMark />
           படி
         </span>
-        {(step === "pick" || step === "ready") && (
+        {step === "pick" && (
           <button className="link" onClick={otherPhoto}>{TEXT.otherPhoto}</button>
         )}
       </header>
@@ -87,16 +92,6 @@ export function Helper() {
           }
           onDone={finishReading}
         />
-      )}
-      {step === "ready" && (
-        <>
-          <h1>{TEXT.readyTitle}</h1>
-          <ul className="ready">
-            {ready.map((word) => (
-              <li key={word.id} className="small-board" lang="ta">{word.text}</li>
-            ))}
-          </ul>
-        </>
       )}
     </main>
   );

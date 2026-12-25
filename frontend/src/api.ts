@@ -1,7 +1,18 @@
 /** Calls to Padi's backend. */
 import type { Speech } from "./speech";
 
-export type WordStart = { parts: string[]; say: Speech[]; load: Speech[] };
+export type LessonWord = { text: string; parts: string[] };
+
+export type LessonPlan = {
+  words: LessonWord[];
+  /** Said before the first word. first_opening adds that the voice is AI. */
+  first_opening: Speech[];
+  opening: Speech[];
+  /** Said before each word after the first. */
+  next_word: Speech[];
+  /** Every sound the lesson could need. */
+  load: Speech[];
+};
 
 export type Attempt = {
   heard: string;
@@ -11,7 +22,7 @@ export type Attempt = {
   say: Speech[];
 };
 
-export type ProblemKind = "noTamil" | "badPhoto" | "offline" | "service" | "mic";
+export type ProblemKind = "noTamil" | "badPhoto" | "offline" | "service" | "mic" | "voice";
 
 /** Something went wrong, in one of the few ways the screens can explain. */
 export class Problem extends Error {
@@ -64,9 +75,17 @@ export async function listen(clip: Blob): Promise<string> {
   return (await call<{ heard: string }>("/api/listen", send(clip))).heard;
 }
 
-export function startWord(word: string, firstTime: boolean): Promise<WordStart> {
-  const query = new URLSearchParams({ word, first_time: String(firstTime) });
-  return call(`/api/word?${query}`);
+export function planLesson(words: string[]): Promise<LessonPlan> {
+  const query = new URLSearchParams();
+  words.forEach((word) => query.append("words", word));
+  return call(`/api/lesson?${query}`);
+}
+
+/** What Padi says at the end. firstTry holds the words read without a miss. */
+export async function endLesson(firstTry: string[], anyRead: boolean): Promise<Speech[]> {
+  const query = new URLSearchParams({ any_read: String(anyRead) });
+  firstTry.forEach((word) => query.append("first_try", word));
+  return (await call<{ say: Speech[] }>(`/api/ending?${query}`)).say;
 }
 
 /** Pass null for the clip if it was too short or too quiet to hold a word. */
