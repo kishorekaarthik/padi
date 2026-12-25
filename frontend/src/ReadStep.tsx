@@ -40,7 +40,7 @@ export function ReadStep({ words, recorder, onResult, onDone }: Props) {
     setMessage(null);
     setAskAgain(false);
     try {
-      recorder.press();
+      recorder.press(() => void release());
     } catch (error) {
       show(error);
       recorder.open().then(() => setMessage(null)).catch(show); // ask for the mic again

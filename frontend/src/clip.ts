@@ -12,7 +12,7 @@ export type ClipStats = {
 // noise sat near -42 dB. The limit is close to the noise, so that soft speakers
 // are not turned away.
 const SHORTEST_CLIP_SECONDS = 0.8;
-const QUIETEST_PEAK_DB = -38;
+export const QUIETEST_PEAK_DB = -38;
 
 /**
  * False if the clip is too short or too quiet to hold a word. That counts as
@@ -25,7 +25,7 @@ export function mayHoldAWord(clip: Blob, stats: ClipStats | null): boolean {
   return stats.seconds >= SHORTEST_CLIP_SECONDS && stats.peakDb >= QUIETEST_PEAK_DB;
 }
 
-const toDb = (level: number) => 20 * Math.log10(Math.max(level, 0.00001));
+export const toDb = (level: number) => 20 * Math.log10(Math.max(level, 0.00001));
 
 export async function measure(clip: Blob): Promise<ClipStats> {
   const decoder = new OfflineAudioContext(1, 1, 48000);

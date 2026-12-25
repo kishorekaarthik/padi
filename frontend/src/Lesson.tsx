@@ -21,6 +21,7 @@ import { Scene } from "./scenery";
 import { SignWord } from "./SignWord";
 import { SoundWave } from "./SoundWave";
 import { hush, say, type Speech } from "./speech";
+import { useScreenOn } from "./screenOn";
 import { useReminder } from "./useReminder";
 import type { WordRecorder } from "./useWordRecorder";
 
@@ -73,6 +74,8 @@ export function Lesson({ plan, unchecked, pictures, recorder, onExit }: Props) {
   const holding = recorder.phase !== "idle";
 
   const reminding = useReminder(status === "ready" && !holding, saying === null, plan.reminder, setSaying);
+
+  useScreenOn(status, holding, saying);
 
   const started = useRef(false);
   useEffect(() => {
@@ -133,7 +136,7 @@ export function Lesson({ plan, unchecked, pictures, recorder, onExit }: Props) {
     }
     setTrouble(null);
     try {
-      recorder.press();
+      recorder.press(() => void release());
     } catch (error) {
       // Ask for the mic again while Padi says what happened.
       const opened = recorder.open().then(() => true, () => false);

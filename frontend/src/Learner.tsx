@@ -13,6 +13,7 @@ import { BoardInViewfinder, Scene } from "./scenery";
 import { dropPictures, prepareSignLesson, type SignLesson } from "./signLesson";
 import { hush, prepareSounds, say, type Speech } from "./speech";
 import { useReminder } from "./useReminder";
+import { useScreenOn } from "./screenOn";
 import { useWordRecorder } from "./useWordRecorder";
 
 const FEWEST_WORDS = 2; // with fewer, Padi only reads the sign aloud
@@ -66,6 +67,7 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
   if (stage === "looking" && guide) reminder = guide.looking; // a slow answer from Document AI
   if (stage === "retry" && guide) reminder = trouble === "offline" ? guide.offline : guide.other;
   useReminder(waiting, saying === null, reminder, setSaying);
+  useScreenOn(stage, saying);
 
   /** Returns false if it was cut off or could not be played. */
   const speak = (speeches: Speech[] | undefined) => say(speeches ?? [], setSaying).catch(() => false);
