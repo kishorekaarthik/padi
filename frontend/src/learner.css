@@ -44,6 +44,11 @@
 .panel:has(.limit-note) { flex-direction: column; gap: 0.7rem; }
 .limit-note { margin: 0; max-width: 22rem; font: 600 0.95rem/1.35 system-ui, sans-serif; text-align: center; color: #8a3d0c; }
 
+/* The sample sign, for visitors without a sign. The camera stays the main button. */
+.try-sample { position: relative; z-index: 1; min-height: 0; margin-top: 0.9rem; padding: 0; display: grid; justify-items: center; gap: 0.2rem; border: 0; font: 600 0.8rem/1.2 system-ui, sans-serif; color: var(--board); background: none; }
+.try-sample .photo-preview { flex: none; width: 4.2rem; height: 2.8rem; min-height: 0; margin: 0; object-fit: cover; border-radius: 0.4rem; box-shadow: 0 0 0 2px var(--board); }
+.things-to-try { max-width: 21rem; margin-bottom: 0.7rem; display: grid; gap: 0.1rem; font: 400 0.8rem/1.3 system-ui, sans-serif; text-align: center; text-wrap: balance; color: #4a5a56; }
+
 /* In a lesson from a photo: the learner's own sign, above the word */
 .sign-photo {
   position: absolute;

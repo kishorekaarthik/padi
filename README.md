@@ -15,6 +15,8 @@ The learner uses Padi alone. The screens have no buttons to read, and Padi speak
 5. **Read aloud.** Saaras listens, and plain Python code compares what it heard with the printed word. A language model never decides if the reading was right.
 6. **Get help.** After a second miss, Padi says the word slowly and in parts.
 
+**No Tamil sign near you?** Tap "Try a sample sign" on the first screen. Padi reads our own drawn sign (சேலம், கடலூர், மதுரை) and gives the same lesson. All its sounds are built in, so only your recordings use credits.
+
 A family member can open the helper screens with the small gear button, to fix spellings and pick the words themselves.
 
 ## Status
@@ -114,7 +116,7 @@ One photo lesson used about 1.1 credits: 3 words, with 2 tries each. Measure it 
 
 People on the same mobile network can share one address, so they can also share the hourly limit.
 
-Padi's own lines are in `backend/voice`, spoken by Bulbul. They cost nothing, so she can still speak when a limit is reached. After changing a line, run `scripts/save_padi_voice.py`.
+Padi's own lines and the sample lesson's sounds are in `backend/voice`, spoken by Bulbul. They cost nothing, so she can still speak when a limit is reached. After changing a line or a sample word, run `scripts/save_padi_voice.py`.
 
 ## Test results
 

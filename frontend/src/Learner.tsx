@@ -12,6 +12,7 @@ import { around, cutOut, shrinkPhoto } from "./photo";
 import { LimitNote } from "./LimitNote";
 import { PhotoPreview } from "./PhotoPreview";
 import { BoardInViewfinder, Scene } from "./scenery";
+import { loadSampleSign, type SampleSign } from "./sampleSign";
 import { dropPictures, prepareSignLesson, type SignLesson } from "./signLesson";
 import { hush, prepareSounds, say, type Speech } from "./speech";
 import { useReminder } from "./useReminder";
@@ -47,6 +48,8 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
   const [trouble, setTrouble] = useState<"camera" | "offline" | null>(null); // shown as a picture
   const [limit, setLimit] = useState<LimitKind | null>(null); // the Sarvam credits for now are used up
   const [lesson, setLesson] = useState<SignLesson | null>(null);
+  const [sample, setSample] = useState<SampleSign | null>(null); // the drawn sign, once it is ready
+  const [usingSample, setUsingSample] = useState(false);
   const guideComing = useRef<Promise<PhotoGuide> | null>(null);
   const words = useRef<ChosenWord[]>([]);
   const coming = useRef<Promise<SignLesson> | null>(null);
@@ -76,6 +79,7 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
 
   useEffect(() => {
     loadGuide().catch(() => undefined); // tried again at the first tap
+    loadSampleSign().then(setSample, () => undefined); // without it, the button is not shown
     return () => {
       visit.current += 1;
       hush();
@@ -144,13 +148,24 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
     void speakLine("other");
   }
 
-  async function readIt(taken: Blob) {
+  /** For visitors without a Tamil sign. After this, it goes the same way as a photo. */
+  async function trySample(ready: SampleSign) {
+    const current = moveOn("looking");
+    forget();
+    setUsingSample(true);
+    setPhoto(ready.picture);
+    if (isFirstTime("aiVoice") && (await speakLine("ai_voice"))) markHeard("aiVoice");
+    if (current()) await readIt(ready.picture, ready);
+  }
+
+  /** Our sample sign is already known, so nothing is sent to be read or checked. */
+  async function readIt(taken: Blob, known?: SampleSign) {
     const current = moveOn("looking");
     setPhoto(taken);
     const looking = speakLine("looking");
     let found: Sign;
     try {
-      found = await readPhoto(taken);
+      found = known?.sign ?? (await readPhoto(taken));
     } catch (error) {
       await looking;
       if (!current()) return;
@@ -171,7 +186,8 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
 
     // The words are checked and the lesson is loaded while Padi reads the sign aloud.
     // A danger sign is not for practising, so it gets no lesson.
-    const chosen = found.danger ? Promise.resolve([]) : chooseWords(found.words).catch(() => []);
+    let chosen = Promise.resolve(known?.chosen ?? []);
+    if (!known && !found.danger) chosen = chooseWords(found.words).catch(() => []);
     void chosen.then((good) => {
       if (!current() || good.length < FEWEST_WORDS) return;
       words.current = good;
@@ -284,6 +300,7 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
     meaning.current = null;
     words.current = [];
     setLesson(null);
+    setUsingSample(false);
     setPhoto(null);
     setCloseUp(null);
     setSign(null);
@@ -306,6 +323,7 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
         pictures={lesson.pictures}
         also={lesson.also}
         lastWords={guide?.goodbye_buttons}
+        showTips={usingSample}
         recorder={recorder}
         onExit={() => {
           forget();
@@ -395,6 +413,12 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
             </label>
           )}
         </div>
+        {stage === "start" && sample && !limit && (
+          <button className="try-sample" lang="en" onClick={() => void trySample(sample)}>
+            <PhotoPreview photo={sample.picture} />
+            Try a sample sign
+          </button>
+        )}
       </div>
     </main>
   );

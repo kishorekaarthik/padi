@@ -18,9 +18,11 @@ from backend.audio_length import webm_seconds
 from backend.checker import Verdict, check
 from backend.danger import danger_line
 from backend.helper_check import MOST_TRIES, check_reading
+from backend.sample import SAMPLE_BLOCKS, SAMPLE_WORDS
 from backend.sarvam.document_reader import (
     LONGEST_LINE,
     MOST_LINES,
+    Block,
     read_photo,
     tamil_lines,
     tamil_words,
@@ -33,7 +35,7 @@ from backend.sign_meaning import find_meaning, meanings_are_on, needs_care
 from backend.splitter import split_word
 from backend.spoken_lines import ALL_LINES, LIMIT_HOUR, LIMIT_TODAY, NO_INTERNET, OTHER_ERROR
 from backend.visitors import KnowTheVisitor
-from backend.word_checks import MOST_TO_CHECK, choose_words
+from backend.word_checks import MOST_TO_CHECK, LessonWord, choose_words, in_new_order
 
 # Twice what Chrome uses for a second of sound. The real length is checked in hear().
 AUDIO_BYTES_PER_SECOND = 32_000
@@ -118,7 +120,26 @@ async def hear(request: Request, audio: bytes) -> str:
 
 @app.post("/api/photo")
 async def photo_words(request: Request) -> dict[str, object]:
-    """Return the Tamil on a sign. The photo is kept in memory and never saved.
+    """Return the Tamil on a sign. The photo is kept in memory and never saved."""
+    photo = await read_body(request, int(limit("MAX_PHOTO_KB") * 1000), "The photo is too big.")
+    kind = next((name for start, name in PHOTO_TYPES.items() if photo.startswith(start)), None)
+    if kind is None:
+        raise HTTPException(415, "Only JPG and PNG photos can be read.")
+    return about_sign(await run_in_threadpool(read_photo, photo, f"sign.{kind}", f"image/{kind}"))
+
+
+@app.get("/api/sample-sign")
+def sample_sign() -> dict[str, object]:
+    """Our own drawn sign, in the same form as a photo, and the words for its lesson.
+
+    No Sarvam call is made, so the sign can't be explained by 105B either.
+    """
+    chosen = [asdict(LessonWord(word)) for word in in_new_order(list(SAMPLE_WORDS))]
+    return {**about_sign(SAMPLE_BLOCKS), "can_explain": False, "chosen": chosen}
+
+
+def about_sign(blocks: list[Block]) -> dict[str, object]:
+    """Everything the browser needs to know about a sign.
 
     words is each word once. lines is the whole sign, with the part of the photo each
     line is in, and say is how Padi reads it aloud. danger means that say ends with a
@@ -126,11 +147,6 @@ async def photo_words(request: Request) -> dict[str, object]:
     money or the law, so it must not be explained. Both count English words too, even though
     Padi doesn't read those out. can_explain is the SIGN_MEANINGS setting.
     """
-    photo = await read_body(request, int(limit("MAX_PHOTO_KB") * 1000), "The photo is too big.")
-    kind = next((name for start, name in PHOTO_TYPES.items() if photo.startswith(start)), None)
-    if kind is None:
-        raise HTTPException(415, "Only JPG and PNG photos can be read.")
-    blocks = await run_in_threadpool(read_photo, photo, f"sign.{kind}", f"image/{kind}")
     lines = tamil_lines(blocks)
     text = "\n".join(block.text for block in blocks)
     warning = danger_line(text)

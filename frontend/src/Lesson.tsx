@@ -22,6 +22,7 @@ import { Scene } from "./scenery";
 import { SignWord } from "./SignWord";
 import { SoundWave } from "./SoundWave";
 import { hush, say, type Speech } from "./speech";
+import { ThingsToTry } from "./ThingsToTry";
 import { useScreenOn } from "./screenOn";
 import { useReminder } from "./useReminder";
 import type { WordRecorder } from "./useWordRecorder";
@@ -56,6 +57,8 @@ type Props = {
   also?: Record<string, string | null>;
   /** What the two goodbye buttons do, said while they are on the screen. */
   lastWords?: Speech[];
+  /** For the sample sign: a small English note about what to try. */
+  showTips?: boolean;
   recorder: WordRecorder;
   onExit: (micTrouble: boolean) => void;
 };
@@ -65,7 +68,7 @@ type Props = {
  * The only writing on this screen is the word being taught, because the learner may
  * not be able to read anything else. Padi says the rest, and Kala akka shows it.
  */
-export function Lesson({ plan, unchecked, pictures, also, lastWords, recorder, onExit }: Props) {
+export function Lesson({ plan, unchecked, pictures, also, lastWords, showTips, recorder, onExit }: Props) {
   const [status, setStatus] = useState<Status>("setup");
   /** The last attempt at each finished word, in order. */
   const [results, setResults] = useState<Attempt[]>([]);
@@ -248,6 +251,7 @@ export function Lesson({ plan, unchecked, pictures, also, lastWords, recorder, o
       </div>
       <div className="panel">
         {limit && <LimitNote kind={limit} />}
+        {showTips && !ended && !limit && <ThingsToTry />}
         {status === "setup" && (
           <button className="main-button pulse" onClick={() => void start()}>
             <TapIcon />

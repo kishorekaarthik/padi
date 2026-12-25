@@ -2,14 +2,16 @@
 
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from backend import main
 from backend.audio_length import audio_seconds, webm_seconds
-from backend.sarvam.text_to_speech import VOICE_FOLDER, file_name
-from backend.spoken_lines import ALL_LINES
+from backend.sample import SAMPLE_WORDS, built_in_sounds
+from backend.sarvam import text_to_speech
+from backend.sarvam.text_to_speech import NORMAL_PACE, SLOWEST_PACE, VOICE_FOLDER, file_name
 from backend.visitors import visitor_address
 
 api = TestClient(main.app)
@@ -35,9 +37,40 @@ def test_one_ipv6_home_is_one_visitor(monkeypatch: pytest.MonkeyPatch) -> None:
     assert first == second
 
 
-def test_padis_own_lines_are_all_built_in() -> None:
-    missing = [line for line in ALL_LINES if not (VOICE_FOLDER / file_name(line)).exists()]
+def test_padis_own_lines_and_the_sample_are_all_built_in() -> None:
+    files = {text: file_name(text, SLOWEST_PACE if slow else NORMAL_PACE) for text, slow in built_in_sounds()}
+    missing = [text for text, name in files.items() if not (VOICE_FOLDER / name).exists()]
     assert not missing, "Run scripts/save_padi_voice.py"
+
+
+def test_the_sample_lesson_needs_no_credits_except_for_the_voice(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("CREDITS_PER_DAY", "0")  # so any Sarvam call would fail
+    monkeypatch.setenv("SIGN_MEANINGS", "on")
+    monkeypatch.setattr(text_to_speech, "CACHE_FOLDER", tmp_path)  # only the built-in sounds
+    heard = ["சேலம்", "wrong", "wrong"]
+    monkeypatch.setattr(main, "transcribe", lambda *_: heard.pop(0))
+
+    sample = api.get("/api/sample-sign").json()
+    assert [line["text"] for line in sample["lines"]] == sample["words"] == list(SAMPLE_WORDS)
+    assert (sample["danger"], sample["can_explain"]) == (False, False)
+    words = [word["text"] for word in sample["chosen"]]
+    assert sorted(words) == sorted(SAMPLE_WORDS) and words != list(SAMPLE_WORDS)
+
+    speeches = [*sample["say"], *api.get("/api/lesson", params={"words": words}).json()["load"]]
+    clip = {"content": b"x", "headers": {"Content-Type": "audio/webm"}}
+    right = api.post("/api/attempt", params={"word": "சேலம்", "checked": False}, **clip).json()
+    first = api.post("/api/attempt", params={"word": "மதுரை", "checked": False}, **clip).json()
+    second = api.post("/api/attempt", params={"word": "மதுரை", "checked": False, "misses": 1}, **clip).json()
+    silent = api.post("/api/attempt", params={"word": "மதுரை", "checked": False}).json()
+    assert [turn["outcome"] for turn in (right, first, second, silent)] == ["read", "try again", "unsure", "try again"]
+    assert any(speech["slow"] for speech in second["say"])  # slow help comes after the second miss
+    for turn in (right, first, second, silent):
+        speeches += turn["say"]
+    for count in range(4):
+        speeches += api.get("/api/ending", params={"first_try": words[:count], "any_read": count > 0}).json()["say"]
+    for speech in speeches:
+        query = {"text": speech["text"], "slow": speech["slow"]}
+        assert api.get("/api/speech", params=query).status_code == 200, speech
 
 
 def webm(*times: int) -> bytes:

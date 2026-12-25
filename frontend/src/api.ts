@@ -100,6 +100,9 @@ export type Sign = {
 
 export const readPhoto = (photo: Blob): Promise<Sign> => call("/api/photo", send(photo));
 
+/** Our own drawn sign, for trying Padi without a photo, and the words for its lesson. */
+export const getSampleSign = (): Promise<Sign & { chosen: ChosenWord[] }> => call("/api/sample-sign");
+
 /** What Padi says if the learner asks what the sign means. */
 export async function getMeaning({ lines, careful }: Sign): Promise<Speech[]> {
   const body = JSON.stringify({ lines: lines.map((line) => line.text), careful });

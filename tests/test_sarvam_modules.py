@@ -22,6 +22,7 @@ def test_speech_is_made_once_for_the_same_text_and_pace(
     fake = SimpleNamespace(text_to_speech=SimpleNamespace(convert=convert))
     monkeypatch.setattr(text_to_speech, "get_client", lambda: fake)
     monkeypatch.setattr(text_to_speech, "CACHE_FOLDER", tmp_path)
+    monkeypatch.setattr(text_to_speech, "VOICE_FOLDER", tmp_path / "none built in")
 
     assert text_to_speech.speak("சேலம்") == b"sound"
     assert text_to_speech.speak("சேலம்") == b"sound"
@@ -35,6 +36,7 @@ def test_lines_from_a_photo_are_never_saved(monkeypatch: pytest.MonkeyPatch, tmp
     fake = SimpleNamespace(text_to_speech=SimpleNamespace(convert=lambda **settings: sound))
     monkeypatch.setattr(text_to_speech, "get_client", lambda: fake)
     monkeypatch.setattr(text_to_speech, "CACHE_FOLDER", tmp_path)
+    monkeypatch.setattr(text_to_speech, "VOICE_FOLDER", tmp_path / "none built in")
     assert text_to_speech.speak("முருகன் கடை", keep=False) == b"sound"
     assert list(tmp_path.iterdir()) == []
 
