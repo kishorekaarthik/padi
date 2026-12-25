@@ -1,0 +1,79 @@
+/** The roadside picture behind the bus board. All of it is drawn here. */
+
+/** Leaves on one side of a palm, from the top one down. The other side mirrors them. */
+const FRONDS = [-58, -30, -4, 24, 52];
+
+type PalmProps = { x: number; y: number; height: number; lean: number; size: number };
+
+function Palm({ x, y, height, lean, size }: PalmProps) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <path
+        className="trunk"
+        d={`M-6 0Q-4 ${-height / 2} ${lean - 3} ${-height}h6Q6 ${-height / 2} 7 0Z`}
+      />
+      <g transform={`translate(${lean} ${-height}) scale(${size})`}>
+        {[1, -1].map((side) =>
+          FRONDS.map((angle, number) => (
+            <path
+              key={`${side} ${angle}`}
+              className={number % 2 ? "frond" : "frond dark"}
+              d="M0 0C18 -30 58 -30 84 14C56 -8 28 -6 0 6Z"
+              transform={`scale(${side} 1) rotate(${angle})`}
+            />
+          )),
+        )}
+        <circle className="coconut" cx="-7" cy="8" r="7" />
+        <circle className="coconut" cx="7" cy="9" r="7" />
+      </g>
+    </g>
+  );
+}
+
+export function Scene() {
+  return (
+    <svg className="scene-art" viewBox="0 0 390 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <circle className="sun" cx="212" cy="132" r="36" />
+      <path className="hill far" d="M0 430Q70 330 160 390T330 360Q370 350 390 372V600H0Z" />
+      <path className="hill" d="M0 470Q90 400 190 446T390 424V600H0Z" />
+      <g className="palms">
+        <Palm x={30} y={514} height={372} lean={34} size={0.78} />
+        <Palm x={368} y={510} height={342} lean={-30} size={0.66} />
+      </g>
+      <path className="verge" d="M0 500Q190 478 390 500V600H0Z" />
+      <path className="road" d="M0 546H390V600H0Z" />
+      <path className="road-edge" d="M0 546H390" />
+      <path className="road-line" d="M-10 574H400" />
+    </svg>
+  );
+}
+
+type Flower = { x: number; y: number; deep: boolean };
+
+/** Flowers along three hanging loops. */
+const FLOWERS: Flower[] = Array.from({ length: 31 }, (_, number) => {
+  const along = number / 10; // each loop is 1 long
+  const inLoop = along % 1;
+  return {
+    x: 10 + along * 100,
+    y: 12 + 4 * 24 * inLoop * (1 - inLoop),
+    deep: number % 2 === 0,
+  };
+});
+
+/** A marigold garland that drops along the top of the board. */
+export function Garland() {
+  return (
+    <svg className="garland" viewBox="0 0 320 64" role="img" aria-label="Well read">
+      {FLOWERS.map(({ x, y, deep }) => (
+        <g key={x} className={deep ? "marigold deep" : "marigold"} transform={`translate(${x} ${y})`}>
+          <circle className="outer" r="7.5" />
+          <circle className="inner" r="4" />
+        </g>
+      ))}
+      {[10, 110, 210, 310].map((x) => (
+        <path key={x} className="leaf" d={`M${x} 16q8 14 0 30q-8 -16 0 -30Z`} />
+      ))}
+    </svg>
+  );
+}

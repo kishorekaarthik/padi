@@ -1,25 +1,22 @@
 import { useRef, useState } from "react";
 import { startWord, tryWord, type Attempt, type WordStart } from "./api";
 import { mayHoldAWord, measure } from "./clip";
+import { AgainIcon, MicIcon, SpeakerIcon, StepsMark, WaitIcon } from "./icons";
+import "./lesson.css";
 import { RecordButton } from "./RecordButton";
 import { openMicrophone, startRecording, type Recording } from "./recorder";
+import { Scene } from "./scenery";
+import { SignWord } from "./SignWord";
+import { SoundWave } from "./SoundWave";
 import { loadEarly, say, type Speech } from "./speech";
 
-const WORD = "சேலம்";
+const LESSON_WORDS = ["சேலம்"];
+const WORD = LESSON_WORDS[0];
 
 // Remembered in this browser, so the AI voice line plays only once.
 const AI_VOICE_HEARD = "padi-ai-voice-heard";
 
 type Status = "setup" | "talking" | "ready" | "starting" | "recording" | "checking" | "finished";
-
-// Simple signs for now, because the learner may not be able to read a label.
-const BUTTON_SIGN = {
-  talking: "🔊",
-  ready: "🎤",
-  starting: "🎤",
-  recording: "👂",
-  checking: "⏳",
-};
 
 /** One word from start to end. The backend decides everything; this shows it. */
 export function Lesson() {
@@ -28,12 +25,16 @@ export function Lesson() {
   const [litPart, setLitPart] = useState<number | null>(null);
   const [last, setLast] = useState<Attempt | null>(null);
   const [problem, setProblem] = useState("");
+  const [instruction, setInstruction] = useState<Speech | null>(null);
+  const [sway, setSway] = useState(0);
   const microphone = useRef<MediaStream | null>(null);
   const recording = useRef<Recording | null>(null);
 
   /** Returns false if Padi's voice could not be played. */
   async function talk(speeches: Speech[]): Promise<boolean> {
     setStatus("talking");
+    // The last thing Padi says is always what to do next.
+    setInstruction(speeches.at(-1) ?? null);
     try {
       await say(speeches, setLitPart);
       return true;
@@ -68,6 +69,12 @@ export function Lesson() {
     setParts(word.parts);
     if (await talk(word.say)) localStorage.setItem(AI_VOICE_HEARD, "yes");
     void loadEarly(word.load);
+    setStatus("ready");
+  }
+
+  async function hearAgain() {
+    if (status !== "ready" || !instruction) return;
+    await talk([instruction]);
     setStatus("ready");
   }
 
@@ -107,44 +114,81 @@ export function Lesson() {
       return;
     }
     setLast(result);
+    if (result.outcome === "try again") setSway((count) => count + 1);
     await talk(result.say);
     setStatus(result.outcome === "try again" ? "ready" : "finished");
   }
 
+  const read = last?.outcome === "read";
+  const talking = status === "talking";
+
   return (
-    <main>
-      <h1 className={last?.outcome === "read" ? "word read" : "word"}>
-        {parts.map((part, number) => (
-          <span key={number} className={litPart === number ? "lit" : ""}>
-            {part}
-          </span>
-        ))}
-      </h1>
-      {status === "setup" || status === "finished" ? (
-        <button className="main-button" onClick={() => void start()}>
-          ▶
-        </button>
-      ) : (
-        <RecordButton
-          status={status}
-          disabled={status === "talking" || status === "checking"}
-          onPress={press}
-          onRelease={() => void release()}
-        >
-          {BUTTON_SIGN[status]}
-        </RecordButton>
-      )}
-      <p role="status">
-        {last?.outcome === "read" && <span className="well-done">👏</span>}
-        {last?.outcome === "check mic" ? "For the helper: please check the microphone." : problem}
-      </p>
-      {/* For testing, at /#debug. Learners never see this. */}
-      {last && window.location.hash === "#debug" && (
-        <small className="debug">
-          Heard: {last.heard || "nothing"}. Misses: {last.misses}. Not heard in a row:{" "}
-          {last.not_heard}. Result: {last.outcome}.
-        </small>
-      )}
+    <main className="lesson">
+      <header className="top-bar">
+        <span className="logo">
+          <StepsMark />
+          படி
+        </span>
+        <span className="dots">
+          {LESSON_WORDS.map((word) => (
+            <i key={word} className={read ? "done" : ""} />
+          ))}
+        </span>
+      </header>
+      <div className="scene">
+        <Scene />
+        <SignWord parts={parts} litPart={litPart} read={read} sway={sway} />
+      </div>
+      <div className="panel">
+        <div className="controls">
+          {status === "setup" ? (
+            <button className="main-button start" onClick={() => void start()}>
+              தொடங்கலாம்
+            </button>
+          ) : (
+            <>
+              {status === "recording" && microphone.current && (
+                <SoundWave microphone={microphone.current} />
+              )}
+              <button
+                className={talking ? "hear-again on" : "hear-again"}
+                disabled={status !== "ready"}
+                onClick={() => void hearAgain()}
+              >
+                <SpeakerIcon />
+              </button>
+              {status === "finished" ? (
+                <button className="main-button again" onClick={() => void start()}>
+                  <AgainIcon />
+                </button>
+              ) : (
+                <RecordButton
+                  status={status}
+                  disabled={talking || status === "checking"}
+                  onPress={press}
+                  onRelease={() => void release()}
+                >
+                  {status === "checking" ? (
+                    <WaitIcon />
+                  ) : (
+                    <MicIcon />
+                  )}
+                </RecordButton>
+              )}
+            </>
+          )}
+        </div>
+        <p className="helper-note" role="status">
+          {last?.outcome === "check mic" ? "For the helper: please check the microphone." : problem}
+        </p>
+        {/* For testing, at /#debug. Learners never see this. */}
+        {last && window.location.hash === "#debug" && (
+          <small className="debug">
+            Heard: {last.heard || "nothing"}. Misses: {last.misses}. Not heard in a row:{" "}
+            {last.not_heard}. Result: {last.outcome}.
+          </small>
+        )}
+      </div>
     </main>
   );
 }
