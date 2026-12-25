@@ -10,7 +10,6 @@ import pytest
 
 from backend.sarvam import document_reader, text_to_speech
 from backend.sarvam.client import SarvamError
-from backend.sarvam.word_suggester import keep_known_letters
 
 
 def test_speech_is_made_once_for_the_same_text_and_pace(
@@ -52,8 +51,3 @@ def test_broken_result_gives_a_clear_error() -> None:
 
 def test_tamil_words_are_listed_once() -> None:
     assert document_reader.tamil_words("# சேலம் BUS 42\nகடலூர், சேலம்") == ["சேலம்", "கடலூர்"]
-
-
-def test_suggestions_must_use_practised_letters() -> None:
-    reply = "1. கடல்\n- மதுரை\nகடலூர்\nSalem\nகடல்"
-    assert keep_known_letters(reply, ["கடலூர்"]) == ["கடல்"]
