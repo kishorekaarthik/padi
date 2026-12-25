@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { checkReading, problemKind } from "./api";
+import { Conductor, type Pose } from "./Conductor";
 import { PROBLEMS, TEXT } from "./helperText";
 import { MicIcon, WaitIcon } from "./icons";
 import { RecordButton } from "./RecordButton";
@@ -23,6 +24,7 @@ export function ReadStep({ words, recorder, onResult, onDone }: Props) {
   const [misses, setMisses] = useState(0);
   const [checking, setChecking] = useState(false);
   const [message, setMessage] = useState("");
+  const [askAgain, setAskAgain] = useState(false);
   const [finished, setFinished] = useState<"works" | "left out" | null>(null);
   const word = queue[position];
 
@@ -35,6 +37,7 @@ export function ReadStep({ words, recorder, onResult, onDone }: Props) {
   function press() {
     if (checking || finished) return;
     setMessage("");
+    setAskAgain(false);
     try {
       recorder.press();
     } catch (error) {
@@ -55,6 +58,7 @@ export function ReadStep({ words, recorder, onResult, onDone }: Props) {
         onResult(word.id, state);
       }
       setMessage(TEXT.readResult[answer.result]);
+      setAskAgain(answer.result !== "works");
     } catch (error) {
       show(error); // a failed call is not a try
     } finally {
@@ -68,16 +72,27 @@ export function ReadStep({ words, recorder, onResult, onDone }: Props) {
     setMisses(0);
     setMessage("");
     setFinished(null);
+    setAskAgain(false);
   }
 
   const status = checking ? "checking" : recorder.phase === "idle" ? "ready" : recorder.phase;
+  let pose: Pose = "speaking";
+  if (status !== "ready") pose = "listening";
+  else if (finished === "works") pose = "happy";
+  else if (askAgain) pose = "again";
+
   return (
     <>
       <h1>{TEXT.readTitle}</h1>
-      <p>{TEXT.readHint}</p>
       <p className="count">{position + 1} / {queue.length}</p>
       <p className={`small-board ${finished ?? ""}`} lang="ta">{word.text}</p>
-      <p className="message" role="status">{message}</p>
+      <div className="guide">
+        <div>
+          <p className="message" role="status">{message}</p>
+          {!message && status === "ready" && <p>{TEXT.readHint}</p>}
+        </div>
+        <Conductor pose={pose} />
+      </div>
       <footer>
         {finished ? (
           <button className="big-button" onClick={next}>{TEXT.next}</button>

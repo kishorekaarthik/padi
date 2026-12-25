@@ -25,7 +25,10 @@ const stillness = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 /** How far to turn her forearm so the finger points at the real board or tile. */
 function angleToBoard(drawing: SVGSVGElement): number {
-  const target = document.querySelector(".lit") ?? document.querySelector(".board-face");
+  const target =
+    document.querySelector(".lit") ??
+    document.querySelector(".board-face") ??
+    document.querySelector(".small-board"); // on the helper's reading screen
   const toScreen = drawing.getScreenCTM();
   if (!target || !toScreen) return 0;
   const elbow = new DOMPoint(...POINTING_ELBOW).matrixTransform(toScreen);
@@ -51,10 +54,10 @@ function useMouth(speaking: boolean, resting: Mouth): Mouth {
   return stillness.matches ? "half" : mouth;
 }
 
-type Props = { pose: Pose; speaking: boolean; litPart: number | null };
+type Props = { pose: Pose; speaking?: boolean; litPart?: number | null };
 
-/** The bus conductor who guides the lesson. She only shows what is happening. */
-export function Conductor({ pose, speaking, litPart }: Props) {
+/** The bus conductor who guides the lesson and the helper. She only shows what is happening. */
+export function Conductor({ pose, speaking = false, litPart = null }: Props) {
   const drawing = useRef<SVGSVGElement>(null);
   const [aim, setAim] = useState(0);
   const resting: Mouth = pose === "happy" ? "smile" : pose === "again" ? "kind" : "closed";

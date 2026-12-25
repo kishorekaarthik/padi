@@ -1,3 +1,4 @@
+import { Conductor } from "./Conductor";
 import { CameraIcon, NoPhotoIcon, PictureIcon, WaitIcon } from "./icons";
 import { TEXT } from "./helperText";
 
@@ -8,6 +9,7 @@ export function PhotoStep({ reading, problem, onPhoto }: Props) {
   if (reading) {
     return (
       <section className="waiting" role="status">
+        <Conductor pose="speaking" />
         <WaitIcon />
         <p>{TEXT.reading}</p>
       </section>
@@ -27,7 +29,10 @@ export function PhotoStep({ reading, problem, onPhoto }: Props) {
   );
   return (
     <>
-      <h1>{TEXT.photoTitle}</h1>
+      <div className="title-with-guide">
+        <h1>{TEXT.photoTitle}</h1>
+        <Conductor pose="speaking" />
+      </div>
       {/* A problem takes the hint's place, so the buttons never cover it. */}
       {problem ? <p className="problem" role="alert">{problem}</p> : <p>{TEXT.photoHint}</p>}
       <section className="warning">

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { planLesson, problemKind, type LessonPlan } from "./api";
+import { Conductor } from "./Conductor";
 import "./helper.css";
 import { PROBLEMS, TEXT } from "./helperText";
 import { HandOverPicture, StepsMark } from "./icons";
@@ -49,8 +50,12 @@ export function LessonRun({ words, recorder, onExit }: Props) {
           <li key={word}>{word}</li>
         ))}
       </ul>
-      {plan ? <HandOverPicture /> : <progress value={progress.ready} max={progress.all || 1} />}
+      {!plan && <progress value={progress.ready} max={progress.all || 1} />}
       <p className="problem" role="alert">{problem}</p>
+      <div className="guide">
+        {plan && <HandOverPicture />}
+        <Conductor pose={plan ? "happy" : "speaking"} />
+      </div>
       <footer>
         {problem ? (
           <button className="big-button" onClick={() => void prepare()}>{TEXT.again}</button>

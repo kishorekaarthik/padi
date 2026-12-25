@@ -157,7 +157,8 @@ body:has(.helper) { background: #d9e9e3; }
 
 .small-board {
   box-sizing: border-box;
-  padding: 1.6rem 1rem 1.2rem;
+  margin-bottom: 0.75rem;
+  padding: 1.3rem 1rem 0.9rem;
   border: 0.45rem solid var(--board);
   border-radius: 1.25rem;
   outline: 2px solid #ffffff;
@@ -171,12 +172,40 @@ body:has(.helper) { background: #d9e9e3; }
 
 .left.out { opacity: 0.55; }
 .helper .count { margin: 0 0 0.5rem; text-align: center; font-weight: 700; color: var(--board); }
-.helper .message { min-height: 3.2rem; text-align: center; font-size: 1.2rem; font-weight: 600; }
+.helper .message { font-size: 1.1rem; font-weight: 600; }
+.helper .message:empty { display: none; }
 .note { padding: 0.75rem 1rem; border-radius: 0.9rem; background: #fff3dc; }
 .helper .main-button .icon { width: 60%; }
 
 @media (max-height: 700px) {
   .helper { --button: 7.5rem; }
+}
+
+/* The conductor on the helper's screens. She stands on the bottom panel. */
+
+.helper .conductor {
+  position: static;
+  height: 9.5rem;
+  aspect-ratio: 326 / 330;
+  flex: none;
+  /* Cut off at her waist, but let her arm reach out to the sides */
+  clip-path: inset(-20% -20% 0 -50%);
+}
+
+.guide { flex: 1; display: flex; align-items: flex-end; justify-content: flex-end; gap: 0.5rem; }
+.guide > div { flex: 1; min-width: 0; align-self: center; }
+.guide p { margin: 0 0 0.25rem; font-size: 0.95rem; line-height: 1.3; }
+.guide .message { font-size: 1.05rem; }
+/* Her drawing has empty space on this side in this pose, so the words can use it */
+.guide > div + .conductor[data-pose="speaking"] { margin-left: -0.9rem; }
+.guide .hand-over { align-self: center; margin: 0 auto; flex: 0 1 8rem; min-width: 0; }
+.title-with-guide { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.5rem; }
+.title-with-guide h1 { align-self: center; }
+.helper .title-with-guide .conductor { height: 7rem; }
+
+@media (min-height: 760px) {
+  .helper .guide .conductor { height: 12rem; }
+  .guide p { font-size: 1.05rem; }
 }
 
 /* Handing over the phone */
