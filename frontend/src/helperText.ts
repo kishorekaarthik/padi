@@ -57,7 +57,7 @@ export const TAMIL: Wording = {
   reading: "படத்துல இருக்கற வார்த்தைய படிக்கிறோம். கொஞ்சம் இருங்க",
 
   pickTitle: "சொல்லிக்கொடுக்க வார்த்தை எடுங்க",
-  pickHint: "எழுத்து தப்பா இருந்தா பென்சிலை தொட்டு மாத்துங்க. ஆளுங்க பேரு வேண்டாம்.",
+  pickHint: "எழுத்து தப்பா இருந்தா பென்சிலை தொட்டு மாத்துங்க.",
   picked: (n, least, most) =>
     least === most ? `${n} / ${most} வார்த்தை` : `${n} வார்த்தை${range(least, most)}`,
   fix: "எழுத்தை மாத்துங்க",
@@ -114,7 +114,7 @@ export const ENGLISH: Wording = {
   reading: "Reading the words in the photo. Please wait a little",
 
   pickTitle: "Pick the words to teach",
-  pickHint: "If a spelling is wrong, tap the pencil to fix it. Leave out people's names.",
+  pickHint: "If a spelling is wrong, tap the pencil to fix it.",
   picked: (n, least, most) =>
     least === most ? `${n} of ${most} words` : `${n} words${range(least, most)}`,
   fix: "Fix the spelling",

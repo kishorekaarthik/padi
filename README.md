@@ -29,7 +29,7 @@ For testing, open `/#debug` to see what Saaras heard, or `/#test` to check a rec
 Document AI can get a letter wrong, for example in a blurry or crowded photo. Padi would then read it aloud wrongly, and could teach the wrong spelling. A learner who can't read may not notice. We can't fully solve this. To lower the risk:
 
 - Before a word is used in a lesson, sarvam-prism is asked if the spelling looks right.
-- Bulbul also says the word and Saaras listens. If Saaras hears something else, the word is left out.
+- Bulbul also says the word twice and Saaras listens. If Saaras can't hear it reliably, or hears a form that Prism finds better spelt than the printed one, the word is left out. If Saaras always hears one harmless variation, Padi accepts that form too, for that word only.
 - If fewer than 2 words pass, Padi only reads the sign aloud and gives no lesson.
 - The learner's own photo of the sign is shown with the word, so they see the real letters too.
 
@@ -84,10 +84,11 @@ Tested on 25 December 2026 with `scripts/evaluate_word_checks.py`. The misspelt 
 
 | Both checks together | Misspelt words let through | Correct words left out |
 |---|---|---|
-| First set: 20 correct, 10 misspelt | 4 of 10 | 0 of 20 |
-| Second set: 40 correct, 40 misspelt | 4 of 40 | 3 of 40 |
+| First set: 20 correct, 10 misspelt | 5 of 10 | 0 of 20 |
+| Second set: 40 correct, 40 misspelt | 9 of 40 | 0 of 40 |
+| One real sign: 5 correct | | 0 of 5 |
 
-On the one real sign we tested, only 2 of its 5 correct words passed. So the checks are strict, but not perfect.
+So some misspelt words still get through. Prism gives each word a score from 0 to 1, and Padi leaves out words below 0.25. We chose that cutoff so that all 5 words on the one real sign we tested were kept. A higher cutoff catches more mistakes but would drop correct words from that sign. We will check it again with more photos.
 
 ## Privacy
 

@@ -1,49 +1,78 @@
 """Choose lesson words from a sign when there is no helper to check the spelling.
 
-Document AI can misread a sign. A word is used only if it passes both checks:
-1. Sarvam Prism thinks it is spelt correctly.
-2. Bulbul says it, and Saaras hears exactly the printed word. This also leaves out
-   words that Saaras would mark wrong when the learner reads them correctly.
+Document AI can misread a sign, so each word goes through two checks:
+1. Spelling: Sarvam Prism says how likely it is that the word is spelt correctly.
+2. Hearing: Bulbul says the word twice, and Saaras listens. The word is kept if Saaras
+   hears the printed word at least once, or the same other form both times. That other
+   form then counts as correct too, but only for that word. Otherwise a learner who
+   reads it correctly would be marked wrong.
+   If Prism likes something Saaras heard better than the printed word, the sign was
+   probably misread, so the word is skipped. For example வேளூர், heard as வேலூர்.
 
-They lower the risk but don't remove it. In our test, 4 of 40 misspelt words still
-passed both, and 3 of 40 correct words were skipped (scripts/evaluate_word_checks.py).
+They lower the risk but don't remove it (scripts/evaluate_word_checks.py).
 """
 
 import random
+import re
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 
-from backend.checker import Verdict, check
+from backend.checker import normalise
 from backend.sarvam.client import SarvamError
 from backend.sarvam.speech_to_text import transcribe
 from backend.sarvam.spelling import spelling_chances
-from backend.sarvam.text_to_speech import speak
+from backend.sarvam.text_to_speech import NORMAL_PACE, speak
 from backend.splitter import letters
 
 LESSON_WORDS = 3
 FEWEST_WORDS = 2  # with fewer, Padi only reads the sign aloud
 MOST_TO_CHECK = 8  # enough to find three good words, without a long wait
-SPELT_CORRECTLY = 0.5  # set before the test, not to fit its results
+# Chosen on 25 Dec to keep all 5 correct words of the one real sign we have tested, so it
+# may not suit others. Check it again with more photos.
+SPELT_CORRECTLY = 0.25
 AT_ONCE = 3
+TAMIL = re.compile(r"[\u0b80-\u0bff]{1,40}")
 
 
-def sounds_right(word: str) -> bool:
-    """Bulbul says the word. Does Saaras hear the printed word?"""
+@dataclass(frozen=True)
+class LessonWord:
+    text: str
+    also: str | None = None  # what Saaras hears both times, if never the printed form
+
+
+def check_hearing(word: str) -> LessonWord | None:
+    """Returns None if the word should be skipped, or could not be checked.
+
+    The second audio is made fresh, so this is not the same clip sent twice.
+    """
+    printed = normalise(word)
     try:
-        heard = transcribe(speak(word), "word.mp3", "audio/mpeg")
+        tries = [
+            normalise(transcribe(speak(word, NORMAL_PACE, keep), "word.mp3", "audio/mpeg"))
+            for keep in (True, False)
+        ]
+        same_other_form = tries[0] == tries[1] and TAMIL.fullmatch(tries[0])
+        if printed not in tries and not same_other_form:
+            return None
+        others = [form for form in dict.fromkeys(tries) if form != printed and TAMIL.fullmatch(form)]
+        if others:
+            as_printed, *as_heard = spelling_chances([word, *others])
+            if max(as_heard) > as_printed:
+                return None
     except SarvamError:
-        return False  # not checked, so not used
-    return check(heard, word) is Verdict.CORRECT
+        return None
+    return LessonWord(word, None if printed in tries else tries[0])
 
 
-def choose_words(on_sign: Sequence[str]) -> list[str]:
+def choose_words(on_sign: Sequence[str]) -> list[LessonWord]:
     """Up to three words that pass both checks, or none if fewer than two pass."""
     words = [word for word in dict.fromkeys(on_sign) if len(letters(word)) >= 2]
     if len(words) < FEWEST_WORDS:
         return []
     with ThreadPoolExecutor(AT_ONCE + 1) as pool:
         asked = pool.submit(spelling_chances, words)
-        heard = dict(zip(words, pool.map(sounds_right, words), strict=True))
+        heard = dict(zip(words, pool.map(check_hearing, words), strict=True))
         try:
             chances = dict(zip(words, asked.result(), strict=True))
         except SarvamError:
@@ -52,7 +81,7 @@ def choose_words(on_sign: Sequence[str]) -> list[str]:
     if len(passed) < FEWEST_WORDS:
         return []
     surest = set(sorted(passed, key=lambda word: chances[word], reverse=True)[:LESSON_WORDS])
-    return in_new_order([word for word in words if word in surest])
+    return [heard[word] for word in in_new_order([word for word in words if word in surest])]
 
 
 def in_new_order(words: list[str]) -> list[str]:

@@ -88,3 +88,10 @@ def test_speech_only_says_lines_and_tamil_words(monkeypatch: pytest.MonkeyPatch)
     assert api.get("/api/speech", params={"text": "சூப்பர், சரியா படிச்சீங்க"}).content == b"mp3"
     assert api.get("/api/speech", params={"text": "Hello, say this"}).status_code == 422
     assert paces == [0.5, 1.0]
+
+
+def test_the_heard_form_counts_for_that_word_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(main, "transcribe", lambda *_: "விருத்தாச்சலம்")
+    assert attempt(word="விருத்தாசலம்", also="விருத்தாச்சலம்")["outcome"] == "read"
+    assert attempt(word="விருத்தாசலம்")["outcome"] == "try again"
+    assert attempt(word="சேலம்")["outcome"] == "try again"

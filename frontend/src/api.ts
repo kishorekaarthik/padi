@@ -88,16 +88,20 @@ export const readSign = async (photo: Blob): Promise<string[]> => (await readPho
 
 const MOST_TO_CHECK = 8; // the same limit as word_checks.py
 
+/** also is what Saaras hears for this word, if that is not quite the printed form. */
+export type ChosenWord = { text: string; also: string | null };
+
 /** Words that passed the checks, for a lesson without a helper. Empty if there are too few. */
-export async function chooseWords(words: string[]): Promise<string[]> {
+export async function chooseWords(words: string[]): Promise<ChosenWord[]> {
   if (words.length === 0) return [];
   const query = new URLSearchParams();
   words.slice(0, MOST_TO_CHECK).forEach((word) => query.append("words", word));
-  return (await call<{ words: string[] }>(`/api/choose-words?${query}`)).words;
+  return (await call<{ words: ChosenWord[] }>(`/api/choose-words?${query}`)).words;
 }
 
 type GuideLine =
-  | "ai_voice" | "no_cards" | "take_photo" | "looking" | "no_words" | "sign_says" | "offer" | "offline" | "other";
+  | "ai_voice" | "no_cards" | "take_photo" | "looking" | "no_words" | "sign_says" | "offer"
+  | "no_lesson" | "goodbye_buttons" | "offline" | "other";
 
 /** What Padi says on the photo screens. */
 export type PhotoGuide = Record<GuideLine, Speech[]>;
@@ -132,7 +136,8 @@ export async function endLesson(firstTry: string[], anyRead: boolean): Promise<S
 
 /**
  * Pass null for the clip if it was too short or too quiet to hold a word.
- * checked is false if the helper skipped this word.
+ * checked is false if the helper skipped this word. also is a heard form that counts
+ * as correct for this word too.
  */
 export function tryWord(
   word: string,
@@ -140,6 +145,7 @@ export function tryWord(
   misses: number,
   notHeard: number,
   checked: boolean,
+  also: string | null = null,
 ): Promise<Attempt> {
   const query = new URLSearchParams({
     word,
@@ -147,5 +153,6 @@ export function tryWord(
     not_heard: String(notHeard),
     checked: String(checked),
   });
+  if (also) query.set("also", also);
   return call(`/api/attempt?${query}`, clip ? send(clip) : { method: "POST" });
 }

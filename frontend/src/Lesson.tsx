@@ -51,6 +51,10 @@ type Props = {
    * learner is alone and has already said yes, so the lesson starts by itself.
    */
   pictures?: Record<string, string>;
+  /** For some words, a heard form that counts as correct too. */
+  also?: Record<string, string | null>;
+  /** What the two goodbye buttons do, said while they are on the screen. */
+  lastWords?: Speech[];
   recorder: WordRecorder;
   onExit: (micTrouble: boolean) => void;
 };
@@ -60,7 +64,7 @@ type Props = {
  * The only writing on this screen is the word being taught, because the learner may
  * not be able to read anything else. Padi says the rest, and Kala akka shows it.
  */
-export function Lesson({ plan, unchecked, pictures, recorder, onExit }: Props) {
+export function Lesson({ plan, unchecked, pictures, also, lastWords, recorder, onExit }: Props) {
   const [status, setStatus] = useState<Status>("setup");
   /** The last attempt at each finished word, in order. */
   const [results, setResults] = useState<Attempt[]>([]);
@@ -106,6 +110,8 @@ export function Lesson({ plan, unchecked, pictures, recorder, onExit }: Props) {
   }
 
   async function start() {
+    hush(); // she may be explaining the goodbye buttons
+    setSaying(null);
     setTrouble(null);
     try {
       await recorder.open();
@@ -152,7 +158,8 @@ export function Lesson({ plan, unchecked, pictures, recorder, onExit }: Props) {
     let result: Attempt;
     try {
       const clip = await recorder.release();
-      result = await tryWord(word.text, clip, last?.misses ?? 0, last?.not_heard ?? 0, !unchecked.includes(word.text));
+      const checked = !unchecked.includes(word.text);
+      result = await tryWord(word.text, clip, last?.misses ?? 0, last?.not_heard ?? 0, checked, also?.[word.text]);
     } catch (error) {
       // A failed call is not the learner's mistake, so no count changes.
       await tell(error);
@@ -195,6 +202,7 @@ export function Lesson({ plan, unchecked, pictures, recorder, onExit }: Props) {
       if (number >= 0) setShown(number);
     }).catch(() => undefined); // the two picture buttons still show what to do
     setStatus("finished");
+    if (lastWords) await say(lastWords, setSaying).catch(() => undefined);
   }
 
   const anyRead = results.some((result) => result.outcome === "read");
@@ -226,7 +234,7 @@ export function Lesson({ plan, unchecked, pictures, recorder, onExit }: Props) {
         />
         <Conductor
           pose={pose}
-          speaking={talking || (reminding && !holding)}
+          speaking={talking || (reminding && !holding) || (status === "finished" && saying !== null)}
           litPart={litPart}
         />
       </div>

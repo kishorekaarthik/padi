@@ -72,7 +72,7 @@ def reminder() -> tuple[Speech, ...]:
 
 
 def photo_guide() -> dict[str, tuple[Speech, ...]]:
-    """What Padi says before and after a photo, apart from the words on the sign."""
+    """What Padi says in photo lessons, apart from the words on the sign and the lesson."""
     return {
         "ai_voice": (Speech(lines.AI_VOICE),),
         "no_cards": (Speech(lines.NO_CARDS),),
@@ -81,6 +81,8 @@ def photo_guide() -> dict[str, tuple[Speech, ...]]:
         "no_words": (Speech(lines.NO_WORDS, at_button=True),),
         "sign_says": (Speech(lines.SIGN_SAYS),),
         "offer": (Speech(lines.OFFER, at_button=True),),
+        "no_lesson": (Speech(lines.NO_LESSON),),
+        "goodbye_buttons": (Speech(lines.GOODBYE_BUTTONS, at_button=True),),
         "offline": (Speech(lines.NO_INTERNET, at_button=True),),
         "other": (Speech(lines.OTHER_ERROR, at_button=True),),
     }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { chooseWords, getPhotoGuide, problemKind, readPhoto, type PhotoGuide, type Sign } from "./api";
+import { chooseWords, getPhotoGuide, problemKind, readPhoto, type ChosenWord, type PhotoGuide, type Sign } from "./api";
 import { CameraStep } from "./CameraStep";
 import { Conductor, type Pose } from "./Conductor";
 import { isFirstTime, markHeard } from "./firstTime";
@@ -42,7 +42,7 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
   const [saying, setSaying] = useState<Speech | null>(null);
   const [trouble, setTrouble] = useState<"camera" | "offline" | null>(null); // shown as a picture
   const [lesson, setLesson] = useState<SignLesson | null>(null);
-  const words = useRef<string[]>([]);
+  const words = useRef<ChosenWord[]>([]);
   const coming = useRef<Promise<SignLesson> | null>(null);
   const visit = useRef(0); // goes up when the learner moves on, so older work stops
 
@@ -155,7 +155,7 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
     const enough = (await chosen).length >= FEWEST_WORDS;
     if (!current()) return;
     setStage(enough ? "offer" : "after");
-    void speak(enough ? guide?.offer : guide?.take_photo);
+    void speak(enough ? guide?.offer : guide?.no_lesson);
   }
 
   function askForAnother() {
@@ -194,7 +194,7 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
 
   function no() {
     moveOn("after");
-    void speak(guide?.take_photo);
+    void speak(guide?.no_lesson); // the reminder then says how to take another photo
   }
 
   /** Lets go of the photo and everything made from it. */
@@ -224,6 +224,8 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
         // Nobody read these words aloud first, so Padi is gentle with all of them.
         unchecked={lesson.plan.words.map((word) => word.text)}
         pictures={lesson.pictures}
+        also={lesson.also}
+        lastWords={guide?.goodbye_buttons}
         recorder={recorder}
         onExit={() => {
           forget();

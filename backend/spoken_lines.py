@@ -24,6 +24,8 @@ LOOKING = "கொஞ்சம் இருங்க, போர்ட பாக�
 NO_WORDS = "எழுத்து சரியா தெரியல, கிட்ட போய் இன்னொரு படம் எடுங்க"
 SIGN_SAYS = "இதுல இப்படி எழுதியிருக்கு"
 OFFER = "இப்போ நீங்களே படிச்சு பாக்கலாமா?"
+NO_LESSON = "பரவாயில்ல, அடுத்த தடவை பாக்கலாம்"
+GOODBYE_BUTTONS = "மறுபடியும் படிக்க ஆரஞ்சு பட்டன அழுத்துங்க, வேற போர்ட பாக்க கேமரா பட்டன அழுத்துங்க"
 
 # How many words were read on the first try, from 1 to 5.
 SUMMARY = {
@@ -54,6 +56,8 @@ ALL_LINES = frozenset(
         NO_WORDS,
         SIGN_SAYS,
         OFFER,
+        NO_LESSON,
+        GOODBYE_BUTTONS,
         *SUMMARY.values(),
         END_SOME_READ,
         END_NONE_READ,
