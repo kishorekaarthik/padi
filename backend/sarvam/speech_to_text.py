@@ -1,5 +1,7 @@
 """Saaras: turn a short recording into Tamil text."""
 
+from backend.audio_length import audio_seconds
+from backend.credits import PER_SECOND_HEARD
 from backend.sarvam.client import call_with_retry, get_client, options
 
 MODEL = "saaras:v4"
@@ -24,5 +26,6 @@ def transcribe(audio: bytes, filename: str, content_type: str) -> str:
             language_code=LANGUAGE,
             request_options=options(TIMEOUT_SECONDS),
         ),
+        cost=audio_seconds(audio, content_type) * PER_SECOND_HEARD,
     )
     return (response.transcript or "").strip()

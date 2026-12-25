@@ -14,7 +14,7 @@ export type LessonPlan = {
   reminder: Speech[];
   /** Used if the ending can't be fetched. */
   goodbye: { some_read: Speech[]; none_read: Speech[] };
-  errors: { offline: Speech[]; other: Speech[] };
+  errors: { offline: Speech[]; other: Speech[]; limit_today: Speech[]; limit_hour: Speech[] };
   /** Every sound the lesson could need. */
   load: Speech[];
 };
@@ -27,8 +27,11 @@ export type Attempt = {
   say: Speech[];
 };
 
-export type ProblemKind = 
-  | "noTamil" | "badPhoto" | "camera" | "cameraBlocked" | "offline" | "service" | "mic" | "voice";
+/** Padi stopped to protect the Sarvam credits, for today or for this visitor for an hour. */
+export type LimitKind = "limitToday" | "limitHour";
+
+export type ProblemKind =
+  | LimitKind | "noTamil" | "badPhoto" | "camera" | "cameraBlocked" | "offline" | "service" | "mic" | "voice";
 
 /** Something went wrong, in one of the few ways the screens can explain. */
 export class Problem extends Error {
@@ -40,6 +43,18 @@ export class Problem extends Error {
 export const problemKind = (error: unknown): ProblemKind =>
   error instanceof Problem ? error.kind : "service";
 
+/** The kind of limit, or null if it was another problem. */
+export function limitKind(error: unknown): LimitKind | null {
+  const kind = problemKind(error);
+  return kind === "limitToday" || kind === "limitHour" ? kind : null;
+}
+
+/** What an answer that isn't OK means. detail is what the server said about it. */
+export function problemFrom(status: number, detail: unknown, otherwise: ProblemKind = "service"): Problem {
+  if (status === 429) return new Problem(detail === "hour" ? "limitHour" : "limitToday");
+  return new Problem(otherwise, typeof detail === "string" ? detail : "The Padi server is not answering.");
+}
+
 async function call<T>(address: string, options?: RequestInit): Promise<T> {
   // fetch only fails like this when no answer came back at all.
   const response = await fetch(address, options).catch(() => {
@@ -47,12 +62,8 @@ async function call<T>(address: string, options?: RequestInit): Promise<T> {
   });
   const body = await response.json().catch(() => null);
   if (!response.ok || body === null) {
-    const detail = body?.detail;
     const badPhoto = address === "/api/photo" && response.status >= 400 && response.status < 500;
-    throw new Problem(
-      badPhoto ? "badPhoto" : "service",
-      typeof detail === "string" ? detail : "The Padi server is not answering.",
-    );
+    throw problemFrom(response.status, body?.detail, badPhoto ? "badPhoto" : "service");
   }
   return body;
 }
@@ -111,7 +122,7 @@ export async function chooseWords(words: string[]): Promise<ChosenWord[]> {
 
 type GuideLine =
   | "ai_voice" | "no_cards" | "take_photo" | "looking" | "no_words" | "sign_says" | "ask_meaning" | "danger" | "offer"
-  | "no_lesson" | "goodbye_buttons" | "offline" | "other";
+  | "no_lesson" | "goodbye_buttons" | "offline" | "other" | "limit_today" | "limit_hour";
 
 /** What Padi says on the photo screens. */
 export type PhotoGuide = Record<GuideLine, Speech[]>;

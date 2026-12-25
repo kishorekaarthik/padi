@@ -7,10 +7,12 @@ the answer before anyone hears it.
 
 from collections.abc import Sequence
 
+from backend.credits import cost_of_105b
 from backend.sarvam.client import call_with_retry, get_client, options
 
 MODEL = "sarvam-105b"
 TIMEOUT_SECONDS = 10  # it took under half a second in our tests
+MOST_TOKENS = 150
 
 # Reporting what the sign says ("சொல்லுது") keeps 105B from giving its own orders. When it
 # was only told to explain, it turned "பெண்கள் மட்டும்" into "go inside".
@@ -59,8 +61,9 @@ def explain_sign(sign_lines: Sequence[str], seed: int = 1) -> str:
             # a seed, 8 tries at sign_01 gave 8 different sentences.
             temperature=0,
             seed=seed,
-            max_tokens=150,
+            max_tokens=MOST_TOKENS,
             request_options=options(TIMEOUT_SECONDS),
         ),
+        cost=cost_of_105b(messages, MOST_TOKENS),
     )
     return (response.choices[0].message.content if response.choices else "") or ""

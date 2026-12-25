@@ -11,6 +11,7 @@ import uuid
 from dataclasses import dataclass
 
 from backend.checker import INVISIBLE
+from backend.credits import PHOTO
 from backend.sarvam.client import SarvamError, call_with_retry, get_client, options
 
 MODEL = "sarvam-vision-v1"
@@ -73,6 +74,7 @@ def read_photo(photo: bytes, filename: str, content_type: str) -> list[Block]:
             idempotency_key=job_key,
             request_options=options(TIMEOUT_SECONDS),
         ),
+        cost=PHOTO,
     )
     _wait_until_done(job.job_id)
     results = call_with_retry(

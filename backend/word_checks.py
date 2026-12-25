@@ -16,6 +16,7 @@ import random
 import re
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from dataclasses import dataclass
 
 from backend.checker import normalise
@@ -71,8 +72,10 @@ def choose_words(on_sign: Sequence[str]) -> list[LessonWord]:
     if len(words) < FEWEST_WORDS:
         return []
     with ThreadPoolExecutor(AT_ONCE + 1) as pool:
-        asked = pool.submit(spelling_chances, words)
-        heard = dict(zip(words, pool.map(check_hearing, words), strict=True))
+        # copy_context tells the new threads who the visitor is, for the hourly limit.
+        asked = pool.submit(copy_context().run, spelling_chances, words)
+        hearing = {word: pool.submit(copy_context().run, check_hearing, word) for word in words}
+        heard = {word: check.result() for word, check in hearing.items()}
         try:
             chances = dict(zip(words, asked.result(), strict=True))
         except SarvamError:

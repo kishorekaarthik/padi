@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from backend import main
 from backend.sarvam import document_reader
 from backend.sarvam.client import SarvamError
+from backend.settings import limit
 from backend.sarvam.document_reader import Block
 
 api = TestClient(main.app)
@@ -35,7 +36,7 @@ def test_returns_only_tamil_words(monkeypatch: pytest.MonkeyPatch, photo: bytes,
 
 @pytest.mark.parametrize(
     ("body", "status"),
-    [(b"", 415), (b"GIF89a", 415), (JPEG + b"x" * main.MAX_PHOTO_BYTES, 413)],
+    [(b"", 415), (b"GIF89a", 415), (JPEG + b"x" * int(limit("MAX_PHOTO_KB") * 1000), 413)],
 )
 def test_bad_photos_never_reach_sarvam(
     monkeypatch: pytest.MonkeyPatch, body: bytes, status: int
@@ -100,7 +101,7 @@ def test_the_photo_is_never_saved(monkeypatch: pytest.MonkeyPatch, tmp_path) -> 
     )
     monkeypatch.setattr(document_reader, "get_client", lambda: SimpleNamespace(doc_ai=doc_ai))
     # A large photo, because some web tools move big uploads into a temporary file.
-    photo = JPEG + b"x" * (main.MAX_PHOTO_BYTES - len(JPEG))
+    photo = JPEG + b"x" * (int(limit("MAX_PHOTO_KB") * 1000) - len(JPEG))
     _written = []
     try:
         response = api.post("/api/photo", content=photo)

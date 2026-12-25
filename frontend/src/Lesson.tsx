@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { endLesson, problemKind, tryWord, type Attempt, type LessonPlan } from "./api";
+import { endLesson, limitKind, problemKind, tryWord, type Attempt, type LessonPlan, type LimitKind } from "./api";
 import { Conductor, type Pose } from "./Conductor";
 import {
   AgainIcon,
@@ -14,6 +14,7 @@ import {
   WaitIcon,
 } from "./icons";
 import { isFirstTime, markHeard } from "./firstTime";
+import { LimitNote } from "./LimitNote";
 import "./lesson.css";
 import "./learner.css";
 import { RecordButton } from "./RecordButton";
@@ -72,6 +73,7 @@ export function Lesson({ plan, unchecked, pictures, also, lastWords, recorder, o
   const [saying, setSaying] = useState<Speech | null>(null);
   const [last, setLast] = useState<Attempt | null>(null);
   const [trouble, setTrouble] = useState<"mic" | "offline" | null>(null); // shown as a picture
+  const [limit, setLimit] = useState<LimitKind | null>(null); // the Sarvam credits for now are used up
   const [instruction, setInstruction] = useState<Speech | null>(null);
   const [sway, setSway] = useState(0);
   const word = plan.words[shown];
@@ -91,9 +93,13 @@ export function Lesson({ plan, unchecked, pictures, also, lastWords, recorder, o
   /** Padi says what went wrong. These sounds were loaded before the lesson. */
   async function tell(error: unknown) {
     const kind = problemKind(error);
+    const stopped = limitKind(error);
+    setLimit(stopped);
     setTrouble(kind === "mic" || kind === "offline" ? kind : null);
     setStatus("talking");
-    await say(kind === "offline" ? plan.errors.offline : plan.errors.other, setSaying).catch(() => undefined);
+    let lines = kind === "offline" ? plan.errors.offline : plan.errors.other;
+    if (stopped) lines = stopped === "limitToday" ? plan.errors.limit_today : plan.errors.limit_hour;
+    await say(lines, setSaying).catch(() => undefined);
   }
 
   /** Returns false if Padi's voice could not be played. */
@@ -113,6 +119,7 @@ export function Lesson({ plan, unchecked, pictures, also, lastWords, recorder, o
     hush(); // she may be explaining the goodbye buttons
     setSaying(null);
     setTrouble(null);
+    setLimit(null);
     try {
       await recorder.open();
     } catch (error) {
@@ -163,7 +170,8 @@ export function Lesson({ plan, unchecked, pictures, also, lastWords, recorder, o
     } catch (error) {
       // A failed call is not the learner's mistake, so no count changes.
       await tell(error);
-      return setStatus("ready");
+      // After a limit, no more tries can be checked, so the lesson ends here.
+      return setStatus(limitKind(error) ? "finished" : "ready");
     }
     setLast(result);
     if (result.outcome === "check mic") setTrouble("mic");
@@ -239,6 +247,7 @@ export function Lesson({ plan, unchecked, pictures, also, lastWords, recorder, o
         />
       </div>
       <div className="panel">
+        {limit && <LimitNote kind={limit} />}
         {status === "setup" && (
           <button className="main-button pulse" onClick={() => void start()}>
             <TapIcon />
@@ -283,8 +292,8 @@ export function Lesson({ plan, unchecked, pictures, also, lastWords, recorder, o
             )}
           </div>
         )}
-        {/* For testing, at /#lesson-debug. Learners never see this. */}
-        {last && window.location.hash === "#lesson-debug" && (
+        {/* For testing, at /#lesson-debug. The built app doesn't have this. */}
+        {import.meta.env.DEV && last && window.location.hash === "#lesson-debug" && (
           <small className="debug">
             Heard: {last.heard || "nothing"}. Misses: {last.misses}. Not heard in a row:{" "}
             {last.not_heard}. Result: {last.outcome}.

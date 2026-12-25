@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from backend import main
 from backend.sarvam.client import SarvamError
+from backend.settings import limit
 
 api = TestClient(main.app)
 WEBM = {"content-type": "audio/webm;codecs=opus"}
@@ -28,7 +29,7 @@ def test_returns_what_saaras_heard(monkeypatch: pytest.MonkeyPatch) -> None:
     [
         (b"", "audio/webm", 400),
         (b"x", "text/plain", 415),
-        (b"x" * (main.MAX_AUDIO_BYTES + 1), "audio/webm", 413),
+        (b"x" * (int(limit("MAX_AUDIO_SECONDS") * main.AUDIO_BYTES_PER_SECOND) + 1), "audio/webm", 413),
     ],
 )
 def test_bad_recordings_never_reach_saaras(

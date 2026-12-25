@@ -5,6 +5,7 @@ It writes no text, so it can't make up a word or a sentence.
 
 from collections.abc import Sequence
 
+from backend.credits import PER_TOKEN_PRISM, most_tokens
 from backend.sarvam.client import SarvamError, call_with_retry, get_client, options
 
 MODEL = "sarvam-prism"
@@ -18,6 +19,7 @@ def chances(about: str | dict[str, str], questions: Sequence[str]) -> list[float
         f"question_{number}": {"type": "noul", "instructions": question}
         for number, question in enumerate(questions)
     }
+    tokens = most_tokens(str(about)) + sum(map(most_tokens, questions))
     response = call_with_retry(
         PRODUCT,
         lambda: get_client().decisions.create(
@@ -26,6 +28,7 @@ def chances(about: str | dict[str, str], questions: Sequence[str]) -> list[float
             questions=asked,
             request_options=options(TIMEOUT_SECONDS),
         ),
+        cost=tokens * PER_TOKEN_PRISM,
     )
     try:
         return [response.answers[name].noul for name in asked]

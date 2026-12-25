@@ -10,11 +10,13 @@ import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
+from backend.credits import cost_of_105b
 from backend.sarvam.client import call_with_retry, get_client, options
 from backend.splitter import letters
 
 MODEL = "sarvam-105b"
 TIMEOUT_SECONDS = 30
+MOST_TOKENS = 300
 WORD_LIST = Path(__file__).resolve().parents[1] / "word_list.txt"
 SHORTLIST_SIZE = 20
 SMALLEST_SHARE = 0.5  # at least half of a word's letters must be from the lesson
@@ -61,21 +63,23 @@ def suggest_words(practised: list[str], count: int = 5) -> list[str]:
     if len(candidates) <= count:
         return candidates  # nothing to choose between, so don't spend credits
 
+    asked = [
+        {"role": "system", "content": INSTRUCTIONS},
+        {"role": "user", "content": f"Pick {count} words from:\n" + "\n".join(candidates)},
+    ]
     client = get_client()
     response = call_with_retry(
         "Sarvam 105B",
         lambda: client.chat.completions(
             model=MODEL,
-            messages=[
-                {"role": "system", "content": INSTRUCTIONS},
-                {"role": "user", "content": f"Pick {count} words from:\n" + "\n".join(candidates)},
-            ],
+            messages=asked,
             # None turns reasoning off. With "low" the model used 4,000 tokens on
             # thinking in our test and never gave an answer.
             reasoning_effort=None,
-            max_tokens=300,
+            max_tokens=MOST_TOKENS,
             request_options=options(TIMEOUT_SECONDS),
         ),
+        cost=cost_of_105b(asked, MOST_TOKENS),
     )
     reply = response.choices[0].message.content if response.choices else ""
     return keep_listed(reply or "", candidates, count)

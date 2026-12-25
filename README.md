@@ -23,7 +23,7 @@ Work in progress. The steps above work in a laptop browser at phone size. The ca
 
 Not built yet: saving progress, and a return lesson with old and new words.
 
-For testing, open `/#debug` to see what Saaras heard, or `/#test` to check a recording.
+While developing, `/#lesson` runs a lesson without a photo, `/#lesson-debug` also shows what Saaras heard, `/#test` checks a recording and `/#record` makes test clips. The built app doesn't contain these pages.
 
 ## Padi can misread a sign
 
@@ -85,6 +85,37 @@ Run the tests with `.venv\Scripts\python -m pytest`. To check the real Sarvam co
 
 `scripts/evaluate_saaras.py` measures how many reading mistakes are caught and how many correct words are wrongly marked. Its notes explain the CSV it needs.
 
+## Put it online
+
+The `Dockerfile` builds the page and the backend into one service. It used under 100 MB of memory in our tests, with a limit of 512 MB. To try it on your computer:
+
+```powershell
+docker build -t padi .
+docker run --rm --env-file .env -p 10000:10000 padi
+```
+
+Then open http://localhost:10000. `/api/health` shows that the app is running, and makes no Sarvam calls.
+
+On Render's free plan, the app sleeps after 15 quiet minutes, and the next visitor waits about a minute.
+
+### Limits that protect the credits
+
+Every paid Sarvam call is counted before it is made (`backend/credits.py`). When a limit would be passed, the call isn't made. Padi says so kindly in Tamil, and a short English note shows on the screen.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `CREDITS_PER_DAY` | 100 | For the whole app, from midnight to midnight in India. 0 stops every paid call |
+| `CREDITS_PER_VISITOR_HOUR` | 10 | For each internet address |
+| `MAX_PHOTO_KB` | 2000 | Bigger photos are refused |
+| `MAX_AUDIO_SECONDS` | 20 | Longer recordings are refused. For MP4 from Safari, only the file size is checked |
+| `REDIS_URL` | empty | Render Key Value, where the day's total is kept. Without it, a restart starts the total at 0 |
+
+One photo lesson used about 1.1 credits: 3 words, with 2 tries each. Measure it again with `scripts/estimate_lesson_cost.py`. The count is our own estimate from Sarvam's price list, not Sarvam's bill.
+
+People on the same mobile network can share one address, so they can also share the hourly limit.
+
+Padi's own lines are in `backend/voice`, spoken by Bulbul. They cost nothing, so she can still speak when a limit is reached. After changing a line, run `scripts/save_padi_voice.py`.
+
 ## Test results
 
 Tested on one speaker (me), on 25 December 2026. I recorded 30 single words with the app's own recorder: 20 place names read correctly, and 10 read wrong on purpose.
@@ -115,7 +146,7 @@ So some misspelt words still get through. Prism gives each word a score from 0 t
 
 ## Privacy
 
-Recordings and photos are sent to Sarvam to be turned into text. The text of a sign is also sent to Sarvam to be spoken and checked, and to be explained if that setting is on. Padi's own server keeps recordings, photos and whole lines of a sign in memory only and never saves them. It does keep the computer voice's audio of single words, so the same word isn't paid for twice.
+Recordings and photos are sent to Sarvam to be turned into text. The text of a sign is also sent to Sarvam to be spoken and checked, and to be explained if that setting is on. Padi's own server keeps recordings, photos and whole lines of a sign in memory only and never saves them. It does keep the computer voice's audio of single words, so the same word isn't paid for twice. To count the hourly limit, it keeps each visitor's internet address in memory for up to an hour. The address is never saved or logged by Padi.
 
 ## Credits
 

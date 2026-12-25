@@ -25,6 +25,8 @@ private_words*
 *.aiff
 *.aif
 *.caf
+# The computer voice saying Padi's own fixed lines. Not a recording of a person
+!backend/voice/*.mp3
 
 # Photos
 *.jpg

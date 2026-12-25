@@ -4,6 +4,7 @@
  * These lines are read, not spoken. Padi's spoken lines are in backend/spoken_lines.py.
  */
 import type { ProblemKind, Reading } from "./api";
+import { LIMIT_TEXT } from "./LimitNote";
 
 export type ProblemKey = ProblemKind | "danger" | "noneLeft" | "checkMic";
 
@@ -86,6 +87,8 @@ export const TAMIL: Wording = {
   again: "மறுபடியும்",
 
   problems: {
+    limitToday: `இன்னைக்கு இவ்ளோ போதும், நாளைக்கு மறுபடியும் பாக்கலாம். ${LIMIT_TEXT.limitToday}`,
+    limitHour: `கொஞ்சம் ரெஸ்ட் எடுங்க, ஒரு மணி நேரம் கழிச்சு மறுபடியும் பாக்கலாம். ${LIMIT_TEXT.limitHour}`,
     danger: "இது ஆபத்து பத்தின போர்டு, அதனால இதுல பாடம் இல்ல. ஜாக்கிரதையா இருங்க. வேற போர்டை படம் எடுங்க.",
     noTamil: "இந்த படத்துல தமிழ் வார்த்தை எதுவும் கிடைக்கல. போர்டு கிட்ட போய் இன்னொரு படம் எடுங்க.",
     badPhoto: "இந்த படத்தை திறக்க முடியல. வேற படம் எடுத்து பாருங்க.",
@@ -143,6 +146,7 @@ export const ENGLISH: Wording = {
   again: "Try again",
 
   problems: {
+    ...LIMIT_TEXT,
     danger: "This is a danger sign, so there is no lesson from it. Please be careful, and try another sign.",
     noTamil: "No Tamil words found in this photo. Go closer to the sign and take another.",
     badPhoto: "This photo can't be opened. Please try another.",

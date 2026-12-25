@@ -1,0 +1,9 @@
+# Only what the app needs goes into the image. Everything else, such as .env, stays out.
+*
+!backend
+!frontend
+!requirements.txt
+**/__pycache__
+**/node_modules
+**/dist
+**/.env*

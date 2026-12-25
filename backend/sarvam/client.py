@@ -12,13 +12,12 @@ from sarvamai import SarvamAI
 from sarvamai.core.api_error import ApiError
 from sarvamai.core.request_options import RequestOptions
 
+from backend.credits import spend
+from backend.sarvam.errors import SarvamError
+
 T = TypeVar("T")
 
 RETRY_WAIT_SECONDS = 1.0
-
-
-class SarvamError(Exception):
-    """A Sarvam call failed. The message is safe to show and never holds the key."""
 
 
 @lru_cache(maxsize=1)
@@ -35,12 +34,16 @@ def options(timeout_seconds: int) -> RequestOptions:
     return {"timeout_in_seconds": timeout_seconds, "max_retries": 0}
 
 
-def call_with_retry(product: str, call: Callable[[], T]) -> T:
+def call_with_retry(product: str, call: Callable[[], T], cost: float = 0.0) -> T:
     """Run a Sarvam call, retrying once if the failure looks temporary.
 
     The SDK alone does not retry timeouts or dropped connections, so we do it here.
+    cost is in credits, and is checked against the limits before each try. It is 0 only for
+    asking about a photo that is already paid for.
     """
     for attempt in (1, 2):
+        if cost:
+            spend(cost)
         try:
             return call()
         except httpx.TransportError as error:  # timeouts and connection failures

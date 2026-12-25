@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { chooseWords, getMeaning, getPhotoGuide, problemKind, readPhoto, type ChosenWord, type PhotoGuide, type Sign } from "./api";
+import { chooseWords, getMeaning, getPhotoGuide, limitKind, problemKind, readPhoto, type ChosenWord, type LimitKind, type PhotoGuide, type Sign } from "./api";
 import { CameraStep } from "./CameraStep";
 import { AskAkka } from "./AskAkka";
 import { Conductor, type Pose } from "./Conductor";
@@ -9,6 +9,7 @@ import { Lesson } from "./Lesson";
 import "./lesson.css";
 import "./learner.css";
 import { around, cutOut, shrinkPhoto } from "./photo";
+import { LimitNote } from "./LimitNote";
 import { PhotoPreview } from "./PhotoPreview";
 import { BoardInViewfinder, Scene } from "./scenery";
 import { dropPictures, prepareSignLesson, type SignLesson } from "./signLesson";
@@ -44,15 +45,31 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
   const [sign, setSign] = useState<Sign | null>(null);
   const [saying, setSaying] = useState<Speech | null>(null);
   const [trouble, setTrouble] = useState<"camera" | "offline" | null>(null); // shown as a picture
+  const [limit, setLimit] = useState<LimitKind | null>(null); // the Sarvam credits for now are used up
   const [lesson, setLesson] = useState<SignLesson | null>(null);
+  const guideComing = useRef<Promise<PhotoGuide> | null>(null);
   const words = useRef<ChosenWord[]>([]);
   const coming = useRef<Promise<SignLesson> | null>(null);
   const meaning = useRef<Promise<Speech[]> | null>(null); // what the sign means, if they ask
   const visit = useRef(0); // goes up when the learner moves on, so older work stops
 
+  /** Padi's lines for these screens. They are asked for once, or again if that failed. */
+  function getGuide(): Promise<PhotoGuide> {
+    guideComing.current ??= getPhotoGuide().then(
+      (lines) => {
+        setGuide(lines);
+        return lines;
+      },
+      (error) => {
+        guideComing.current = null;
+        throw error;
+      },
+    );
+    return guideComing.current;
+  }
+
   async function loadGuide() {
-    const lines = await getPhotoGuide();
-    setGuide(lines);
+    const lines = await getGuide();
     await prepareSounds(Object.values(lines).flat(), () => undefined);
     return lines;
   }
@@ -70,20 +87,37 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
   if (stage === "offer" && guide) reminder = guide.offer;
   if (stage === "looking" && guide) reminder = guide.looking; // a slow answer from Document AI
   if (stage === "retry" && guide) reminder = trouble === "offline" ? guide.offline : guide.other;
+  if (limit && guide) reminder = guide[LIMIT_LINE[limit]];
   useReminder(waiting, saying === null, reminder, setSaying);
   useScreenOn(stage, saying);
 
   /** Returns false if it was cut off or could not be played. */
-  const speak = (speeches: Speech[] | undefined) => say(speeches ?? [], setSaying).catch(() => false);
+  const speak = (speeches: Speech[]) => say(speeches, setSaying).catch(() => false);
+
+  /** Says one of her own lines. On a slow start it waits for them, instead of staying silent. */
+  async function speakLine(name: keyof PhotoGuide): Promise<boolean> {
+    const mine = visit.current;
+    const lines = await getGuide().catch(() => null);
+    return lines !== null && visit.current === mine && speak(lines[name]);
+  }
 
   /** Stops whatever Padi was doing. Returns a check for whether this is still the latest step. */
   function moveOn(next: Stage): () => boolean {
     hush();
     setSaying(null);
     setTrouble(null);
+    setLimit(null);
     setStage(next);
     const mine = ++visit.current;
     return () => visit.current === mine;
+  }
+
+  /** Padi says kindly that it is enough for now. The camera button stays, for later. */
+  function rest(kind: LimitKind) {
+    forget();
+    moveOn("start");
+    setLimit(kind);
+    void speakLine(LIMIT_LINE[kind]);
   }
 
   async function openCamera() {
@@ -107,25 +141,27 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
   function cameraFailed() {
     moveOn("start");
     setTrouble("camera");
-    void speak(guide?.other);
+    void speakLine("other");
   }
 
   async function readIt(taken: Blob) {
     const current = moveOn("looking");
     setPhoto(taken);
-    const looking = speak(guide?.looking);
+    const looking = speakLine("looking");
     let found: Sign;
     try {
       found = await readPhoto(taken);
     } catch (error) {
       await looking;
       if (!current()) return;
+      const stopped = limitKind(error);
+      if (stopped) return rest(stopped);
       const kind = problemKind(error);
       if (kind === "badPhoto") return askForAnother();
       hush(); // she may be repeating "please wait"
       setTrouble(kind === "offline" ? "offline" : null);
       setStage("retry");
-      return void speak(kind === "offline" ? guide?.offline : guide?.other);
+      return void speakLine(kind === "offline" ? "offline" : "other");
     }
     if (!current()) return;
     if (found.lines.length === 0 && !found.danger) {
@@ -152,20 +188,26 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
     setCloseUp(cut);
     setSign(found);
     setStage("reading");
-    if (found.lines.length > 0) await speak(guide?.sign_says);
+    if (found.lines.length > 0) await speakLine("sign_says");
     // Each line starts as soon as its own sound is here, so a slow connection matters less.
+    // If a limit stops one, the rest are still tried: a danger warning needs no credits.
+    let stopped: LimitKind | null = null;
     for (const line of found.say) {
-      await prepareSounds([line], () => undefined).catch(() => undefined);
+      const missing = await prepareSounds([line], () => undefined).then(() => null, limitKind);
       if (!current()) return;
-      await speak([line]);
+      stopped ??= missing;
+      if (!missing) await speak([line]);
     }
+    if (!current()) return;
+    if (stopped && !found.danger) return rest(stopped);
     const enough = (await chosen).length >= FEWEST_WORDS;
     if (!current()) return;
     setStage(enough ? "offer" : "after");
+    setLimit(stopped);
     if (found.danger) return; // the warning is the last thing they should hear
-    if (found.can_explain && sayAgain("askMeaning", TIMES_TO_EXPLAIN_BUTTON)) await speak(guide?.ask_meaning);
+    if (found.can_explain && sayAgain("askMeaning", TIMES_TO_EXPLAIN_BUTTON)) await speakLine("ask_meaning");
     if (!current()) return; // they have already tapped something
-    void speak(enough ? guide?.offer : guide?.no_lesson);
+    void speakLine(enough ? "offer" : "no_lesson");
   }
 
   /** Never fails: without an answer, Padi reads the sign again, and the next tap tries again. */
@@ -196,7 +238,7 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
   function askForAnother() {
     forget();
     moveOn("start");
-    void speak(guide?.no_words);
+    void speakLine("no_words");
   }
 
   async function hearAgain() {
@@ -220,16 +262,18 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
     } catch (error) {
       coming.current = null;
       if (!current()) return;
+      const stopped = limitKind(error);
+      if (stopped) return rest(stopped);
       const offline = problemKind(error) === "offline";
       setTrouble(offline ? "offline" : null);
       setStage("offer");
-      void speak(offline ? guide?.offline : guide?.other);
+      void speakLine(offline ? "offline" : "other");
     }
   }
 
   function no() {
     moveOn("after");
-    void speak(guide?.no_lesson); // the reminder then says how to take another photo
+    void speakLine("no_lesson"); // the reminder then says how to take another photo
   }
 
   /** Lets go of the photo and everything made from it. */
@@ -308,6 +352,7 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
         <Conductor pose={pose} speaking={saying !== null} litPart={saying?.part} button={showingAsk ? ".ask-akka" : undefined} />
       </div>
       <div className="panel">
+        {limit && <LimitNote kind={limit} />}
         <div className="choices">
           {["offer", "after", "reading", "explaining"].includes(stage) && sign && (
             <div className="about-sign">
@@ -328,7 +373,7 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
             </>
           )}
           {(stage === "start" || stage === "after") && (
-            <button className="main-button pulse" aria-label="Take a photo" onClick={() => void openCamera()}><CameraIcon /></button>
+            <button className={limit ? "main-button" : "main-button pulse"} aria-label="Take a photo" onClick={() => void openCamera()}><CameraIcon /></button>
           )}
           {stage === "retry" && photo && (
             <button className="main-button pulse" onClick={() => void readIt(photo)}><AgainIcon /></button>
@@ -356,6 +401,7 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
 }
 
 const NOTHING: Speech[] = [];
+const LIMIT_LINE = { limitToday: "limit_today", limitHour: "limit_hour" } as const;
 
 /** The Tamil on the sign, line by line. The line Padi is reading is lit. */
 function SignLines({ lines, lit }: { lines: string[]; lit: number | null }) {

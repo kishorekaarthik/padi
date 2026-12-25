@@ -4,17 +4,20 @@ import logging
 import re
 from collections.abc import Iterable
 from dataclasses import asdict
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from backend import lesson
+from backend.audio_length import webm_seconds
 from backend.checker import Verdict, check
 from backend.danger import danger_line
 from backend.helper_check import MOST_TRIES, check_reading
-from backend.sarvam.client import SarvamError
 from backend.sarvam.document_reader import (
     LONGEST_LINE,
     MOST_LINES,
@@ -22,15 +25,19 @@ from backend.sarvam.document_reader import (
     tamil_lines,
     tamil_words,
 )
+from backend.sarvam.errors import LimitReached, SarvamError
 from backend.sarvam.speech_to_text import transcribe
 from backend.sarvam.text_to_speech import NORMAL_PACE, SLOWEST_PACE, speak
+from backend.settings import is_live, limit
 from backend.sign_meaning import find_meaning, meanings_are_on, needs_care
 from backend.splitter import split_word
-from backend.spoken_lines import ALL_LINES, NO_INTERNET, OTHER_ERROR
+from backend.spoken_lines import ALL_LINES, LIMIT_HOUR, LIMIT_TODAY, NO_INTERNET, OTHER_ERROR
+from backend.visitors import KnowTheVisitor
 from backend.word_checks import MOST_TO_CHECK, choose_words
 
-MAX_AUDIO_BYTES = 2_000_000  # far more than one spoken word needs
-MAX_PHOTO_BYTES = 5_000_000  # the browser shrinks photos to well under this
+# Twice what Chrome uses for a second of sound. The real length is checked in hear().
+AUDIO_BYTES_PER_SECOND = 32_000
+PAGE_FOLDER = Path(__file__).resolve().parents[1] / "frontend" / "dist"
 
 # Formats browsers record in, and the file ending Saaras expects for each.
 AUDIO_TYPES = {"audio/webm": "webm", "audio/mp4": "mp4", "audio/ogg": "ogg"}
@@ -55,8 +62,27 @@ def sign_line(text: str) -> str:
 
 SignLine = Annotated[str, AfterValidator(sign_line)]  # in a list
 
-app = FastAPI(title="Padi")
+# The API's own test pages (/docs) are only for development.
+app = FastAPI(title="Padi", **({"docs_url": None, "redoc_url": None, "openapi_url": None} if is_live() else {}))
+app.add_middleware(KnowTheVisitor)
 log = logging.getLogger("uvicorn.error")  # shows in the same window as the server
+
+
+@app.exception_handler(LimitReached)
+def limit_reached(_request: Request, error: LimitReached) -> JSONResponse:
+    """The browser turns "today" or "hour" into a kind message."""
+    return JSONResponse({"detail": error.until}, 429)
+
+
+@app.exception_handler(SarvamError)
+def sarvam_failed(_request: Request, error: SarvamError) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, 502)
+
+
+@app.get("/api/health")
+def health() -> dict[str, bool]:
+    """Render asks this every few seconds. It only shows that the app is running."""
+    return {"ok": True}
 
 
 async def read_body(request: Request, most_bytes: int, too_big: str) -> bytes:
@@ -70,7 +96,8 @@ async def read_body(request: Request, most_bytes: int, too_big: str) -> bytes:
 
 
 async def read_audio(request: Request) -> bytes:
-    return await read_body(request, MAX_AUDIO_BYTES, "The recording is too long.")
+    most = int(limit("MAX_AUDIO_SECONDS") * AUDIO_BYTES_PER_SECOND)
+    return await read_body(request, most, "The recording is too long.")
 
 
 async def hear(request: Request, audio: bytes) -> str:
@@ -78,13 +105,15 @@ async def hear(request: Request, audio: bytes) -> str:
     content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if content_type not in AUDIO_TYPES:
         raise HTTPException(415, "Unsupported audio format.")
-    try:
-        # The SDK call blocks, so it runs in a worker thread.
-        return await run_in_threadpool(
-            transcribe, audio, f"recording.{AUDIO_TYPES[content_type]}", content_type
-        )
-    except SarvamError as error:
-        raise HTTPException(502, str(error)) from None
+    # Other formats can't be measured here. For them the size limit counts, and Saaras itself
+    # refuses anything over 30 seconds.
+    seconds = webm_seconds(audio) if content_type == "audio/webm" else None
+    if seconds is not None and seconds > limit("MAX_AUDIO_SECONDS"):
+        raise HTTPException(413, "The recording is too long.")
+    # The SDK call blocks, so it runs in a worker thread.
+    return await run_in_threadpool(
+        transcribe, audio, f"recording.{AUDIO_TYPES[content_type]}", content_type
+    )
 
 
 @app.post("/api/photo")
@@ -93,18 +122,15 @@ async def photo_words(request: Request) -> dict[str, object]:
 
     words is each word once. lines is the whole sign, with the part of the photo each
     line is in, and say is how Padi reads it aloud. danger means that say ends with a
-    warning, and that words is empty, so no lesson can be made from it. careful means it is about medicine, money
-    or the law, so it must not be explained. Both count English words too, even though
+    warning, and that words is empty, so no lesson can be made from it. careful means it is about medicine,
+    money or the law, so it must not be explained. Both count English words too, even though
     Padi doesn't read those out. can_explain is the SIGN_MEANINGS setting.
     """
-    photo = await read_body(request, MAX_PHOTO_BYTES, "The photo is too big.")
+    photo = await read_body(request, int(limit("MAX_PHOTO_KB") * 1000), "The photo is too big.")
     kind = next((name for start, name in PHOTO_TYPES.items() if photo.startswith(start)), None)
     if kind is None:
         raise HTTPException(415, "Only JPG and PNG photos can be read.")
-    try:
-        blocks = await run_in_threadpool(read_photo, photo, f"sign.{kind}", f"image/{kind}")
-    except SarvamError as error:
-        raise HTTPException(502, str(error)) from None
+    blocks = await run_in_threadpool(read_photo, photo, f"sign.{kind}", f"image/{kind}")
     lines = tamil_lines(blocks)
     text = "\n".join(block.text for block in blocks)
     warning = danger_line(text)
@@ -161,6 +187,8 @@ async def helper_check(
 @app.post("/api/listen")
 async def listen(request: Request) -> dict[str, str]:
     """For the recording test page: return what Saaras heard, with no checking."""
+    if is_live():
+        raise HTTPException(404, "Only for testing.")
     audio = await read_audio(request)
     if not audio:
         raise HTTPException(400, "The recording is empty.")
@@ -189,6 +217,8 @@ def plan_lesson(
         "errors": {
             "offline": as_json([lesson.Speech(NO_INTERNET)]),
             "other": as_json([lesson.Speech(OTHER_ERROR)]),
+            "limit_today": as_json([lesson.Speech(LIMIT_TODAY)]),
+            "limit_hour": as_json([lesson.Speech(LIMIT_HOUR)]),
         },
         "load": as_json(lesson.everything_for(words)),
     }
@@ -253,16 +283,18 @@ def sound_stalled(
     slow: bool = False,
 ) -> None:
     """Log a sound that froze on the phone, so the cause can be found later."""
-    check_padi_says(text)
-    log.warning("Sound froze at %.2f s (slow=%s): %s", at, slow, text)
+    may_keep = check_padi_says(text)
+    log.warning("Sound froze at %.2f s (slow=%s): %s", at, slow, text if may_keep else "a line of a sign")
 
 
 @app.get("/api/speech")
 def speech(text: Annotated[str, Query(max_length=200)], slow: bool = False) -> Response:
     """Audio for one of Padi's lines, one short Tamil word, or one line of a sign."""
     keep = check_padi_says(text)
-    try:
-        audio = speak(text, SLOWEST_PACE if slow else NORMAL_PACE, keep)
-    except SarvamError as error:
-        raise HTTPException(502, str(error)) from None
+    audio = speak(text, SLOWEST_PACE if slow else NORMAL_PACE, keep)
     return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "max-age=86400" if keep else "no-store"})
+
+
+# Last, so that it never hides an address above. In development, Vite serves the page.
+if is_live():
+    app.mount("/", StaticFiles(directory=PAGE_FOLDER, html=True))

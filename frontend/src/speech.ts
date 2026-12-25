@@ -1,5 +1,5 @@
 /** Plays what Padi says, one piece after another. */
-import { Problem, reportStall } from "./api";
+import { Problem, problemFrom, reportStall } from "./api";
 
 export type Speech = {
   text: string;
@@ -148,7 +148,7 @@ function load(url: string): Promise<void> {
     const response = await fetch(url).catch(() => {
       throw new Problem("offline");
     });
-    if (!response.ok) throw new Problem("service");
+    if (!response.ok) throw problemFrom(response.status, (await response.json().catch(() => null))?.detail);
     sounds.set(url, URL.createObjectURL(await response.blob()));
   })().finally(() => loading.delete(url));
   loading.set(url, work);

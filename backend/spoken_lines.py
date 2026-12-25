@@ -33,6 +33,10 @@ DANGER_PLACE = "இது ஆபத்தான இடம், ஜாக்கி
 ASK_MEANING = "இதுக்கு என்ன அர்த்தம்னு கேக்க, அக்கா படத்த அழுத்துங்க"
 GOODBYE_BUTTONS = "மறுபடியும் படிக்க ஆரஞ்சு பட்டன அழுத்துங்க, வேற போர்ட பாக்க கேமரா பட்டன அழுத்துங்க"
 
+# When a limit on Sarvam credits is reached (credits.py)
+LIMIT_TODAY = "இன்னைக்கு இவ்ளோ போதும், நாளைக்கு மறுபடியும் பாக்கலாம்"
+LIMIT_HOUR = "கொஞ்சம் ரெஸ்ட் எடுங்க, ஒரு மணி நேரம் கழிச்சு மறுபடியும் பாக்கலாம்"
+
 # How many words were read on the first try, from 1 to 5.
 SUMMARY = {
     count: f"இன்னைக்கு {number} வார்த்தை நீங்களே படிச்சீங்க"
@@ -69,6 +73,8 @@ ALL_LINES = frozenset(
         DANGER_PLACE,
         ASK_MEANING,
         GOODBYE_BUTTONS,
+        LIMIT_TODAY,
+        LIMIT_HOUR,
         *SUMMARY.values(),
         END_SOME_READ,
         END_NONE_READ,

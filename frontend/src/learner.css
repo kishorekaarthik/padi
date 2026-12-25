@@ -40,6 +40,10 @@
 .lesson .choices:has(.plain) .main-button { width: 7rem; height: 7rem; }
 .lesson .main-button.plain { color: var(--board); background: #e4f0ec; box-shadow: none; }
 
+/* The only writing besides the sign: a visitor needs to know why Padi stopped. */
+.panel:has(.limit-note) { flex-direction: column; gap: 0.7rem; }
+.limit-note { margin: 0; max-width: 22rem; font: 600 0.95rem/1.35 system-ui, sans-serif; text-align: center; color: #8a3d0c; }
+
 /* In a lesson from a photo: the learner's own sign, above the word */
 .sign-photo {
   position: absolute;
