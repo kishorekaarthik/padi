@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { Helper } from "./Helper";
 import { Lesson } from "./Lesson";
 import { RecordingTest } from "./RecordingTest";
 
@@ -15,5 +16,6 @@ export function App() {
       </Suspense>
     );
   }
-  return <Lesson />;
+  if (window.location.hash.startsWith("#lesson")) return <Lesson />;
+  return <Helper />;
 }

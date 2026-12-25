@@ -11,21 +11,53 @@ export type Attempt = {
   say: Speech[];
 };
 
+export type ProblemKind = "noTamil" | "badPhoto" | "offline" | "service" | "mic";
+
+/** Something went wrong, in one of the few ways the screens can explain. */
+export class Problem extends Error {
+  constructor(readonly kind: ProblemKind, message: string = kind) {
+    super(message);
+  }
+}
+
+export const problemKind = (error: unknown): ProblemKind =>
+  error instanceof Problem ? error.kind : "service";
+
 async function call<T>(address: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(address, options);
+  // fetch only fails like this when no answer came back at all.
+  const response = await fetch(address, options).catch(() => {
+    throw new Problem("offline", "No internet connection.");
+  });
   const body = await response.json().catch(() => null);
   if (!response.ok || body === null) {
     const detail = body?.detail;
-    throw new Error(typeof detail === "string" ? detail : "The Padi server is not answering.");
+    const badPhoto = address === "/api/photo" && response.status >= 400 && response.status < 500;
+    throw new Problem(
+      badPhoto ? "badPhoto" : "service",
+      typeof detail === "string" ? detail : "The Padi server is not answering.",
+    );
   }
   return body;
 }
 
-const send = (clip: Blob): RequestInit => ({
+const send = (file: Blob): RequestInit => ({
   method: "POST",
-  headers: { "Content-Type": clip.type },
-  body: clip,
+  headers: { "Content-Type": file.type },
+  body: file,
 });
+
+/** The Tamil words on a sign, in reading order. */
+export async function readSign(photo: Blob): Promise<string[]> {
+  return (await call<{ words: string[] }>("/api/photo", send(photo))).words;
+}
+
+export type Reading = { misses: number; result: "works" | "try again" | "leave out" | "not heard" };
+
+/** The helper reads a word aloud. Pass null if the clip was too short or too quiet. */
+export function checkReading(word: string, clip: Blob | null, misses: number): Promise<Reading> {
+  const query = new URLSearchParams({ word, misses: String(misses) });
+  return call(`/api/helper-check?${query}`, clip ? send(clip) : { method: "POST" });
+}
 
 /** For the recording test page: just the text Saaras heard. */
 export async function listen(clip: Blob): Promise<string> {

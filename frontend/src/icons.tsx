@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 function Icon({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <svg className="icon" viewBox="0 0 100 100" role="img" aria-label={label}>
+    <svg className="icon" viewBox="0 0 100 100" role="img" aria-label={label || undefined} aria-hidden={!label}>
       {children}
     </svg>
   );
@@ -36,6 +36,39 @@ export const WaitIcon = () => (
     <circle className="dot" cx="24" cy="50" r="8" />
     <circle className="dot" cx="50" cy="50" r="8" />
     <circle className="dot" cx="76" cy="50" r="8" />
+  </Icon>
+);
+
+export const CameraIcon = () => (
+  <Icon label="">
+    <path className="line" d="M12 32h18l8-13h24l8 13h18v50H12Z" />
+    <circle className="line" cx="50" cy="55" r="15" />
+  </Icon>
+);
+
+export const PictureIcon = () => (
+  <Icon label="">
+    <path className="line" d="M12 18h76v64H12ZM14 74l22-26 16 18 12-12 22 22" />
+    <circle className="solid" cx="66" cy="36" r="4" />
+  </Icon>
+);
+
+/** A camera with a line through it. */
+export const NoPhotoIcon = () => (
+  <Icon label="">
+    <path className="line" d="M12 32h18l8-13h24l8 13h18v50H12ZM14 12l74 80" />
+  </Icon>
+);
+
+export const PencilIcon = () => (
+  <Icon label="">
+    <path className="line" d="M18 82l5-22 43-43 17 17-43 43ZM57 26l17 17" />
+  </Icon>
+);
+
+export const TickIcon = () => (
+  <Icon label="">
+    <path className="line" d="M16 52l24 24 44-50" />
   </Icon>
 );
 

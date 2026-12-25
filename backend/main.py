@@ -9,6 +9,7 @@ from fastapi.concurrency import run_in_threadpool
 
 from backend import lesson
 from backend.checker import Verdict, check
+from backend.helper_check import MOST_TRIES, check_reading
 from backend.sarvam.client import SarvamError
 from backend.sarvam.document_reader import read_photo, tamil_words
 from backend.sarvam.speech_to_text import transcribe
@@ -71,6 +72,17 @@ async def photo_words(request: Request) -> dict[str, list[str]]:
     except SarvamError as error:
         raise HTTPException(502, str(error)) from None
     return {"words": tamil_words(text)}
+
+
+@app.post("/api/helper-check")
+async def helper_check(
+    request: Request, word: Word, misses: Annotated[int, Query(ge=0, lt=MOST_TRIES)] = 0
+) -> dict[str, object]:
+    """Check one reading by the helper. An empty body means nothing could be heard."""
+    audio = await read_audio(request)
+    heard = await hear(request, audio) if audio else ""
+    misses, result = check_reading(check(heard, word), misses)
+    return {"misses": misses, "result": result.value}
 
 
 @app.post("/api/listen")

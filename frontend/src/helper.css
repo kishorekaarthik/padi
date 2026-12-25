@@ -1,0 +1,181 @@
+/* The helper's screens. They share the lesson's colours, font and round button. */
+
+.helper {
+  box-sizing: border-box;
+  max-width: 30rem;
+  min-height: 100dvh;
+  padding: 1.1rem 1.25rem 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--sky);
+  color: var(--text);
+  text-align: left;
+}
+
+body:has(.helper) { background: #d9e9e3; }
+
+.helper h1 {
+  margin: 0.9rem 0 0.25rem;
+  font: 700 1.5rem/1.3 var(--tamil);
+  color: var(--board);
+}
+
+.helper p { min-height: 0; margin: 0 0 1rem; line-height: 1.5; }
+
+.helper .icon { width: 1.75rem; flex: none; }
+.helper .icon .line { stroke-width: 11; }
+.helper .main-button .icon .line { stroke-width: 8; }
+
+.warning {
+  padding: 1rem 1.1rem;
+  border-radius: 1.25rem;
+  background: #fff3dc;
+  box-shadow: inset 0 0 0 2px #f2a03d;
+}
+
+.warning h2 {
+  margin: 0 0 0.6rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.1rem;
+}
+
+.warning ul {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  list-style: none;
+}
+
+.warning li { padding: 0.5rem 0.7rem; border-radius: 0.7rem; background: #ffffff; }
+
+.helper .problem { margin: 0.75rem 0; font-weight: 600; color: #8a3d0c; }
+.helper .problem:empty { display: none; }
+
+/* Buttons stay in reach at the bottom, however long the list is */
+.helper footer {
+  position: sticky;
+  bottom: 0;
+  margin: auto -1.25rem 0;
+  padding: 1rem 1.25rem;
+  display: grid;
+  gap: 0.75rem;
+  border-radius: 1.75rem 1.75rem 0 0;
+  background: #ffffff;
+  box-shadow: 0 -0.5rem 2rem #1f2a281f;
+}
+
+.helper footer.row { grid-template-columns: 1fr 1.3fr; align-items: center; padding-block: 0.8rem; }
+/* The phone's keyboard needs this space while a spelling is being fixed */
+.helper footer.hidden { display: none; }
+
+.helper > header { display: flex; justify-content: space-between; align-items: center; min-height: 2.4rem; }
+
+.helper footer p { margin: 0; text-align: center; }
+
+.big-button {
+  position: relative;
+  min-height: 4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  border: 0;
+  border-radius: 2rem;
+  font: 700 1.4rem/1.2 var(--tamil);
+  color: #ffffff;
+  background: var(--orange);
+}
+
+.big-button.quiet { color: var(--board); background: #e4f0ec; }
+.big-button:disabled { color: #6b7a78; background: #e4edea; }
+.big-button input { position: absolute; inset: 0; width: 100%; opacity: 0; }
+.big-button:focus-within, .helper button:focus-visible { outline: 4px solid var(--text); outline-offset: 2px; }
+
+.link { padding: 0.6rem; border: 0; font: inherit; color: var(--board); background: none; text-decoration: underline; }
+
+.waiting { margin: auto; display: grid; justify-items: center; gap: 1rem; text-align: center; font-size: 1.2rem; }
+.helper .waiting .icon { width: 5rem; color: var(--board); }
+
+/* Word tiles */
+
+.tiles { margin: 0 0 1.25rem; padding: 0; display: grid; gap: 0.6rem; list-style: none; }
+
+.tiles li {
+  display: flex;
+  overflow: hidden;
+  border-radius: 1.1rem;
+  background: #ffffff;
+  box-shadow: 0 0.2rem 0.7rem #1f2a281a;
+}
+
+.tile {
+  flex: 1;
+  min-width: 0;
+  min-height: 3.9rem;
+  padding: 0.6rem 0.5rem 0.4rem 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  border: 0;
+  font: 700 1.7rem/1.25 var(--tamil);
+  text-align: left;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  background: none;
+}
+
+.tick {
+  box-sizing: border-box;
+  width: 1.9rem;
+  height: 1.9rem;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--board);
+  border-radius: 0.5rem;
+}
+
+.helper .tick .icon { width: 1.4rem; }
+.tiles .picked { background: var(--board); }
+.picked .tile, .picked .pencil { color: #ffffff; }
+.picked .tick { border-color: #ffffff; }
+.tile:disabled { opacity: 0.5; }
+.picked .tile:disabled { opacity: 1; }
+
+.pencil { width: 3.75rem; flex: none; display: grid; place-items: center; border: 0; color: var(--board); background: none; }
+
+.tiles .editing { display: block; padding: 0.75rem; }
+.editing form { display: flex; gap: 0.6rem; }
+.editing input { flex: 1; min-width: 0; padding: 0.5rem 0.75rem; border: 3px solid var(--board); border-radius: 0.8rem; font: 700 1.5rem/1.3 var(--tamil); }
+.small-button { padding: 0 1.25rem; border: 0; border-radius: 0.8rem; font: 700 1.2rem var(--tamil); color: #ffffff; background: var(--board); }
+
+/* Reading each word aloud */
+
+.small-board {
+  box-sizing: border-box;
+  padding: 1.6rem 1rem 1.2rem;
+  border: 0.45rem solid var(--board);
+  border-radius: 1.25rem;
+  outline: 2px solid #ffffff;
+  outline-offset: -0.75rem;
+  font: 700 2.6rem/1.25 var(--tamil);
+  text-align: center;
+  overflow-wrap: anywhere;
+  color: #ffffff;
+  background: var(--board);
+}
+
+.left.out { opacity: 0.55; }
+.helper .count { margin: 0 0 0.5rem; text-align: center; font-weight: 700; color: var(--board); }
+.helper .message { min-height: 3.2rem; text-align: center; font-size: 1.2rem; font-weight: 600; }
+.note { padding: 0.75rem 1rem; border-radius: 0.9rem; background: #fff3dc; }
+.ready { margin: 0; padding: 0; display: grid; gap: 0.9rem; list-style: none; }
+.helper .main-button .icon { width: 60%; }
+
+@media (max-height: 700px) {
+  .helper { --button: 7.5rem; }
+}

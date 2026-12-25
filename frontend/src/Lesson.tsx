@@ -194,8 +194,8 @@ export function Lesson() {
         <p className="helper-note" role="status">
           {last?.outcome === "check mic" ? "For the helper: please check the microphone." : problem}
         </p>
-        {/* For testing, at /#debug. Learners never see this. */}
-        {last && window.location.hash === "#debug" && (
+        {/* For testing, at /#lesson-debug. Learners never see this. */}
+        {last && window.location.hash === "#lesson-debug" && (
           <small className="debug">
             Heard: {last.heard || "nothing"}. Misses: {last.misses}. Not heard in a row:{" "}
             {last.not_heard}. Result: {last.outcome}.

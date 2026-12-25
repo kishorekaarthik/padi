@@ -8,7 +8,7 @@
   unicode-range: U+0964-0965, U+0B82-0BFA, U+200C-200D, U+20B9, U+25CC;
 }
 
-.lesson {
+:is(.lesson, .helper) {
   --sky: #eaf4f1;
   --hill: #bfd9cc;
   --road: #6b7a78;
@@ -18,7 +18,9 @@
   --text: #1f2a28;
   --button: 10rem;
   --tamil: "Baloo Thambi 2", "Noto Sans Tamil", sans-serif;
+}
 
+.lesson {
   position: relative;
   box-sizing: border-box;
   max-width: 30rem;
@@ -279,7 +281,7 @@ body:has(.lesson) {
   align-items: center;
 }
 
-.lesson .main-button {
+:is(.lesson, .helper) .main-button {
   grid-column: 2;
   box-sizing: border-box;
   width: var(--button);
@@ -296,7 +298,7 @@ body:has(.lesson) {
   transition: background 0.25s, box-shadow 0.25s;
 }
 
-.lesson .main-button.start {
+:is(.lesson, .helper) .main-button.start {
   grid-column: 1 / -1;
   width: 100%;
   max-width: 20rem;
@@ -306,13 +308,13 @@ body:has(.lesson) {
   font: 700 2rem/1 var(--tamil);
 }
 
-.lesson .main-button.recording {
+:is(.lesson, .helper) .main-button.recording {
   background: var(--listening);
   box-shadow: 0 0 0 0.7rem #1f8a5b2e, 0 0.6rem 1.4rem #1f8a5b59;
 }
 
-.lesson .main-button.talking,
-.lesson .main-button.checking {
+:is(.lesson, .helper) .main-button.talking,
+:is(.lesson, .helper) .main-button.checking {
   background: #e4edea;
   color: #6b7a78;
   box-shadow: none;
