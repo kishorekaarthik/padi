@@ -10,7 +10,7 @@ function Palm({ x, y, height, lean, size }: PalmProps) {
     <g transform={`translate(${x} ${y})`}>
       <path
         className="trunk"
-        d={`M-6 0Q-4 ${-height / 2} ${lean - 3} ${-height}h6Q6 ${-height / 2} 7 0Z`}
+        d={`M-4 0Q-3 ${-height / 2} ${lean - 2} ${-height}h4Q4 ${-height / 2} 5 0Z`}
       />
       <g transform={`translate(${lean} ${-height}) scale(${size})`}>
         {[1, -1].map((side) =>
@@ -37,8 +37,8 @@ export function Scene() {
       <path className="hill far" d="M0 430Q70 330 160 390T330 360Q370 350 390 372V600H0Z" />
       <path className="hill" d="M0 470Q90 400 190 446T390 424V600H0Z" />
       <g className="palms">
-        <Palm x={30} y={514} height={372} lean={34} size={0.78} />
-        <Palm x={368} y={510} height={342} lean={-30} size={0.66} />
+        <Palm x={124} y={504} height={346} lean={-22} size={0.52} />
+        <Palm x={270} y={502} height={336} lean={26} size={0.45} />
       </g>
       <path className="verge" d="M0 500Q190 478 390 500V600H0Z" />
       <path className="road" d="M0 546H390V600H0Z" />
