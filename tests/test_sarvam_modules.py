@@ -49,5 +49,15 @@ def test_broken_result_gives_a_clear_error() -> None:
         document_reader._text_from_zip(b"not a zip")
 
 
+def test_only_tamil_words_are_kept() -> None:
+    text = (
+        "## COVID-19\n# முருகன் கடை\n![ஒரு படம்](a.png)\nபோன்: 98765 43210, ௧௨௩௪ OPEN\n"
+        "|தனித்திரு!|**விழித்திரு**|\nக\u200cடல்"
+    )
+    assert document_reader.tamil_words(text) == [
+        "முருகன்", "கடை", "போன்", "தனித்திரு", "விழித்திரு", "கடல்",
+    ]
+
+
 def test_tamil_words_are_listed_once() -> None:
     assert document_reader.tamil_words("# சேலம் BUS 42\nகடலூர், சேலம்") == ["சேலம்", "கடலூர்"]

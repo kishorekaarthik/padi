@@ -10,15 +10,20 @@ from fastapi.concurrency import run_in_threadpool
 from backend import lesson
 from backend.checker import Verdict, check
 from backend.sarvam.client import SarvamError
+from backend.sarvam.document_reader import read_photo, tamil_words
 from backend.sarvam.speech_to_text import transcribe
 from backend.sarvam.text_to_speech import NORMAL_PACE, SLOWEST_PACE, speak
 from backend.splitter import split_word
 from backend.spoken_lines import ALL_LINES
 
 MAX_AUDIO_BYTES = 2_000_000  # far more than one spoken word needs
+MAX_PHOTO_BYTES = 5_000_000  # the browser shrinks photos to well under this
 
 # Formats browsers record in, and the file ending Saaras expects for each.
 AUDIO_TYPES = {"audio/webm": "webm", "audio/mp4": "mp4", "audio/ogg": "ogg"}
+
+# How each kind of photo file begins. The name and type a browser gives can be wrong.
+PHOTO_TYPES = {b"\xff\xd8\xff": "jpeg", b"\x89PNG\r\n\x1a\n": "png"}
 
 TAMIL_WORD = r"^[\u0b80-\u0bff][\u0b80-\u0bff ]*$"
 Word = Annotated[str, Query(max_length=40, pattern=TAMIL_WORD)]
@@ -26,14 +31,18 @@ Word = Annotated[str, Query(max_length=40, pattern=TAMIL_WORD)]
 app = FastAPI(title="Padi")
 
 
-async def read_audio(request: Request) -> bytes:
+async def read_body(request: Request, most_bytes: int, too_big: str) -> bytes:
     """Read the raw request body into memory. It is never written to disk."""
-    audio = bytearray()
+    body = bytearray()
     async for chunk in request.stream():
-        audio.extend(chunk)
-        if len(audio) > MAX_AUDIO_BYTES:
-            raise HTTPException(413, "The recording is too long.")
-    return bytes(audio)
+        body.extend(chunk)
+        if len(body) > most_bytes:
+            raise HTTPException(413, too_big)
+    return bytes(body)
+
+
+async def read_audio(request: Request) -> bytes:
+    return await read_body(request, MAX_AUDIO_BYTES, "The recording is too long.")
 
 
 async def hear(request: Request, audio: bytes) -> str:
@@ -48,6 +57,20 @@ async def hear(request: Request, audio: bytes) -> str:
         )
     except SarvamError as error:
         raise HTTPException(502, str(error)) from None
+
+
+@app.post("/api/photo")
+async def photo_words(request: Request) -> dict[str, list[str]]:
+    """Return the Tamil words on a sign. The photo is kept in memory and never saved."""
+    photo = await read_body(request, MAX_PHOTO_BYTES, "The photo is too big.")
+    kind = next((name for start, name in PHOTO_TYPES.items() if photo.startswith(start)), None)
+    if kind is None:
+        raise HTTPException(415, "Only JPG and PNG photos can be read.")
+    try:
+        text = await run_in_threadpool(read_photo, photo, f"sign.{kind}", f"image/{kind}")
+    except SarvamError as error:
+        raise HTTPException(502, str(error)) from None
+    return {"words": tamil_words(text)}
 
 
 @app.post("/api/listen")

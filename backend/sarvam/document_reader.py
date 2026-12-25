@@ -7,12 +7,14 @@ download a ZIP that holds the text. Everything stays in memory.
 import io
 import re
 import time
+import unicodedata
 import uuid
 import zipfile
 
 import httpx
 from sarvamai.core.api_error import ApiError
 
+from backend.checker import INVISIBLE
 from backend.sarvam.client import SarvamError, call_with_retry, get_client, options
 
 MODEL = "sarvam-vision-v1"
@@ -23,6 +25,11 @@ LONGEST_WAIT_SECONDS = 90  # for the whole job
 POLL_SECONDS = 1.5
 FINISHED = {"completed", "partially_completed"}
 FAILED = {"failed", "rejected"}
+
+# Pictures come back as ![a description](a link), which is not text on the sign.
+PICTURE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
+# Starts with a letter. Tamil digits and signs such as ௧ and ௹ are left out.
+TAMIL_WORD = re.compile(r"[\u0b83\u0b85-\u0bb9][\u0b82-\u0bcd\u0bd7]*")
 
 
 def read_photo(photo: bytes, filename: str, content_type: str) -> str:
@@ -52,8 +59,14 @@ def read_photo(photo: bytes, filename: str, content_type: str) -> str:
 
 
 def tamil_words(text: str) -> list[str]:
-    """List each Tamil word once, in reading order, for the helper to check."""
-    return list(dict.fromkeys(re.findall(r"[\u0b80-\u0bff]+", text)))
+    """List each Tamil word once, in reading order, for the helper to check.
+
+    English, numbers and Markdown marks are dropped. Tamil words in a heading are
+    kept, because the biggest word on a sign often comes back as a heading.
+    """
+    text = unicodedata.normalize("NFC", PICTURE.sub(" ", text))
+    text = "".join(char for char in text if char not in INVISIBLE)
+    return list(dict.fromkeys(TAMIL_WORD.findall(text)))
 
 
 def _wait_until_done(job_id: str) -> None:
