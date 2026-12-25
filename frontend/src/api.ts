@@ -22,7 +22,8 @@ export type Attempt = {
   say: Speech[];
 };
 
-export type ProblemKind = "noTamil" | "badPhoto" | "offline" | "service" | "mic" | "voice";
+export type ProblemKind = 
+  | "noTamil" | "badPhoto" | "camera" | "cameraBlocked" | "offline" | "service" | "mic" | "voice";
 
 /** Something went wrong, in one of the few ways the screens can explain. */
 export class Problem extends Error {
@@ -56,6 +57,12 @@ const send = (file: Blob): RequestInit => ({
   headers: { "Content-Type": file.type },
   body: file,
 });
+
+/** Tells the server's log which sound froze. Nothing waits for the answer. */
+export function reportStall(text: string, slow: boolean, at: number): void {
+  const query = new URLSearchParams({ text, slow: String(slow), at: at.toFixed(2) });
+  fetch(`/api/stall?${query}`, { method: "POST" }).catch(() => undefined);
+}
 
 /** The Tamil words on a sign, in reading order. */
 export async function readSign(photo: Blob): Promise<string[]> {

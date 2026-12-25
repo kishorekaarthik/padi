@@ -1,5 +1,5 @@
 /** Plays what Padi says, one piece after another. */
-import { Problem } from "./api";
+import { Problem, reportStall } from "./api";
 
 export type Speech = {
   text: string;
@@ -21,6 +21,23 @@ const address = ({ text, slow }: Speech) =>
 
 const wait = (seconds: number) =>
   new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+
+// Phones only play sound after a tap. A very short silence on the first tap unlocks
+// the same player that Padi speaks with, so her first line is never blocked.
+const SILENCE = "data:audio/wav;base64,UklGRnYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YVI" + "A".repeat(113);
+let unlocked = false;
+
+export function unlockSoundOnFirstTap(): void {
+  function unlock() {
+    if (unlocked) return stopListening();
+    if (!player.paused) return; // Padi is already speaking
+    player.src = SILENCE;
+    player.play().then(() => (unlocked = true), () => undefined); // if blocked, the next tap tries again
+  }
+  const taps = ["pointerup", "keydown"];
+  const stopListening = () => taps.forEach((tap) => document.removeEventListener(tap, unlock, true));
+  taps.forEach((tap) => document.addEventListener(tap, unlock, true));
+}
 
 const LOUDNESS_STEP = 0.05; // seconds
 let loudness: number[] = [];
@@ -51,7 +68,9 @@ async function playOne(speech: Speech): Promise<void> {
   let watch = 0;
   const finished = new Promise<void>((resolve, reject) => {
     const fail = () => reject(new Problem("voice"));
-    player.onended = () => resolve();
+    player.onended = () => {
+      if (player.ended) resolve(); // not a late message from the sound before
+    };
     // The phone can stop the sound, for example for a call. Browsers also send
     // "pause" just before "ended", and that one must not skip the next sound.
     player.onpause = () => {
@@ -61,7 +80,7 @@ async function playOne(speech: Speech): Promise<void> {
     const url = sounds.get(address(speech)) ?? address(speech);
     player.src = url;
     readLoudness(url).catch(() => undefined); // only her mouth needs it
-    player.play().catch(fail);
+    player.play().then(() => (unlocked = true), fail);
 
     // A sound that freezes must not leave the learner waiting forever.
     let lastTime = -1;
@@ -70,7 +89,11 @@ async function playOne(speech: Speech): Promise<void> {
       if (player.currentTime !== lastTime) {
         lastTime = player.currentTime;
         lastMoved = Date.now();
-      } else if (Date.now() - lastMoved > FROZEN_MS) resolve();
+      } else if (Date.now() - lastMoved > FROZEN_MS) {
+        console.warn("Sound froze:", speech.text, { slow: speech.slow, at: lastTime, ready: player.readyState });
+        reportStall(speech.text, speech.slow, lastTime);
+        resolve();
+      }
     }, 500);
   });
   try {

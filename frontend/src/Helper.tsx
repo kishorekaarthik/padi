@@ -5,7 +5,6 @@ import { PROBLEMS, TEXT } from "./helperText";
 import { StepsMark } from "./icons";
 import { LessonRun } from "./LessonRun";
 import { PhotoStep } from "./PhotoStep";
-import { shrinkPhoto } from "./photo";
 import { PickStep } from "./PickStep";
 import { ReadStep } from "./ReadStep";
 import { useWordRecorder } from "./useWordRecorder";
@@ -18,20 +17,26 @@ export function Helper() {
   // One microphone for the whole visit, so it is only asked for once.
   const recorder = useWordRecorder();
   const [step, setStep] = useState<Step>("photo");
+  const [photo, setPhoto] = useState<Blob | null>(null);
   const [reading, setReading] = useState(false);
   const [problem, setProblem] = useState("");
   const [words, setWords] = useState<SignWordChoice[]>([]);
 
-  async function usePhoto(file: File) {
+  async function readPhoto() {
+    if (!photo) return;
     setProblem("");
     setReading(true);
     try {
-      const found = await readSign(await shrinkPhoto(file));
+      const found = await readSign(photo);
+      setPhoto(null); // it has been read, so free the memory
       if (found.length === 0) return setProblem(PROBLEMS.noTamil);
       setWords(toChoices(found));
       setStep("pick");
     } catch (error) {
-      setProblem(PROBLEMS[problemKind(error)]);
+      const kind = problemKind(error);
+      // After a bad connection, the same photo can be sent again.
+      if (kind === "badPhoto") setPhoto(null);
+      setProblem(PROBLEMS[kind]);
     } finally {
       setReading(false);
     }
@@ -69,7 +74,14 @@ export function Helper() {
         )}
       </header>
       {step === "photo" && (
-        <PhotoStep reading={reading} problem={problem} onPhoto={(file) => void usePhoto(file)} />
+        <PhotoStep
+          reading={reading}
+          problem={problem}
+          photo={photo}
+          onPhoto={setPhoto}
+          onProblem={setProblem}
+          onRead={() => void readPhoto()}
+        />
       )}
       {step === "pick" && (
         <PickStep

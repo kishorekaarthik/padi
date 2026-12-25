@@ -16,6 +16,11 @@ export const TEXT = {
   // Take a photo / Choose from the phone
   take: "படம் எடுங்க",
   choose: "ஃபோன்ல இருந்து",
+  back: "பின்னாடி", // Back
+  // Can you read the board clearly?
+  checkTitle: "போர்டு தெளிவா தெரியுதா?",
+  usePhoto: "ஆமா, இது போதும்", // Yes, this will do
+  retake: "மறுபடியும் எடுங்க", // Take it again
   // Reading the words in the photo. Please wait a little
   reading: "படத்துல இருக்கற வார்த்தைய படிக்கிறோம். கொஞ்சம் இருங்க",
 
@@ -69,6 +74,12 @@ export const PROBLEMS: Record<ProblemKind, string> = {
   noTamil: "இந்த படத்துல தமிழ் வார்த்தை எதுவும் கிடைக்கல. போர்டு கிட்ட போய் இன்னொரு படம் எடுங்க.",
   // This photo could not be opened. Try another
   badPhoto: "இந்த படத்தை திறக்க முடியல. வேற படம் எடுத்து பாருங்க.",
+  // The camera did not open. Try again, or choose a photo from the phone
+  camera: "கேமரா திறக்கல. மறுபடியும் முயற்சி பண்ணுங்க, இல்லன்னா ஃபோன்ல இருக்கற படத்த எடுங்க.",
+  // No permission for the camera, that's all right. Choose a photo from the phone. To use the
+  // camera, allow it in Chrome. If there are floating buttons, turn them off
+  cameraBlocked:
+    "கேமராவுக்கு அனுமதி இல்ல, பரவாயில்ல. ஃபோன்ல இருக்கற படத்த எடுங்க. கேமரா வேணும்னா Chrome-ல அனுமதி குடுங்க. திரையில மிதக்குற பட்டன் இருந்தா அத ஆஃப் பண்ணுங்க.",
   // No internet. Check the connection and try again
   offline: "இன்டர்நெட் இல்ல. கனெக்ஷனை பாத்துட்டு மறுபடியும் முயற்சி பண்ணுங்க.",
   // Not working right now. Try again in a little while

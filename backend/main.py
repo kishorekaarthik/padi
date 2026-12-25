@@ -1,5 +1,6 @@
 """Padi's web API."""
 
+import logging
 import re
 from collections.abc import Iterable
 from dataclasses import asdict
@@ -33,6 +34,7 @@ Word = Annotated[str, Query(max_length=40, pattern=TAMIL_WORD)]
 TamilWord = Annotated[str, StringConstraints(max_length=40, pattern=TAMIL_WORD)]  # in a list
 
 app = FastAPI(title="Padi")
+log = logging.getLogger("uvicorn.error")  # shows in the same window as the server
 
 
 async def read_body(request: Request, most_bytes: int, too_big: str) -> bytes:
@@ -149,12 +151,28 @@ async def attempt(
     }
 
 
-@app.get("/api/speech")
-def speech(text: Annotated[str, Query(max_length=200)], slow: bool = False) -> Response:
-    """Audio for one of Padi's lines, or for one short Tamil word."""
+def check_padi_says(text: str) -> None:
+    """Only Padi's own lines and short Tamil words are allowed."""
     is_word = len(text) <= 40 and re.match(TAMIL_WORD, text)
     if text not in ALL_LINES and not is_word:
         raise HTTPException(422, "Padi can only say its own lines and Tamil words.")
+
+
+@app.post("/api/stall", status_code=204)
+def sound_stalled(
+    text: Annotated[str, Query(max_length=200)],
+    at: Annotated[float, Query(ge=0, le=600)],
+    slow: bool = False,
+) -> None:
+    """Log a sound that froze on the phone, so the cause can be found later."""
+    check_padi_says(text)
+    log.warning("Sound froze at %.2f s (slow=%s): %s", at, slow, text)
+
+
+@app.get("/api/speech")
+def speech(text: Annotated[str, Query(max_length=200)], slow: bool = False) -> Response:
+    """Audio for one of Padi's lines, or for one short Tamil word."""
+    check_padi_says(text)
     try:
         audio = speak(text, SLOWEST_PACE if slow else NORMAL_PACE)
     except SarvamError as error:
