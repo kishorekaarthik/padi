@@ -16,6 +16,31 @@ const address = ({ text, slow }: Speech) =>
 const wait = (seconds: number) =>
   new Promise((resolve) => setTimeout(resolve, seconds * 1000));
 
+const LOUDNESS_STEP = 0.05; // seconds
+let loudness: number[] = [];
+
+/** Measures a separate copy of the clip, so it can never hold up or silence the voice. */
+async function readLoudness(url: string): Promise<void> {
+  loudness = [];
+  const sound = await (await fetch(url)).arrayBuffer();
+  const clip = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(sound);
+  const samples = clip.getChannelData(0);
+  const size = Math.round(clip.sampleRate * LOUDNESS_STEP);
+  const levels: number[] = [];
+  for (let start = 0; start < samples.length; start += size) {
+    const piece = samples.subarray(start, start + size);
+    levels.push(Math.sqrt(piece.reduce((sum, s) => sum + s * s, 0) / piece.length));
+  }
+  const loudest = Math.max(...levels, 0.001);
+  if (player.src.endsWith(url)) loudness = levels.map((level) => level / loudest);
+}
+
+/** How loud Padi's voice is right now, from 0 to 1. */
+export function loudnessNow(): number {
+  if (player.paused) return 0;
+  return loudness[Math.floor(player.currentTime / LOUDNESS_STEP)] ?? 0;
+}
+
 function playOne(speech: Speech): Promise<void> {
   return new Promise((resolve, reject) => {
     const fail = () => reject(new Error("Padi's voice could not be played."));
@@ -27,6 +52,7 @@ function playOne(speech: Speech): Promise<void> {
     };
     player.onerror = fail;
     player.src = address(speech);
+    readLoudness(address(speech)).catch(() => undefined); // only her mouth needs it
     player.play().catch(fail);
   });
 }

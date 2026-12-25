@@ -86,6 +86,10 @@ body:has(.lesson) {
   flex: 1;
   min-height: 0;
   container-type: size;
+  /* Where the board stands. The conductor fits under it. */
+  --ground: 20cqw;
+  --stand: min(84cqw, 100cqh - 20cqw - 4.75rem);
+  --face: 44cqw;
 }
 
 .scene-art {
@@ -113,8 +117,8 @@ body:has(.lesson) {
   position: absolute;
   left: 7cqw;
   right: 7cqw;
-  bottom: 20cqw;
-  height: min(80cqw, 100cqh - 20cqw - 4.75rem);
+  bottom: var(--ground);
+  height: var(--stand);
   transform-origin: 50% 100%;
 }
 
@@ -136,7 +140,7 @@ body:has(.lesson) {
 .board-face {
   position: absolute;
   inset: 0 0 auto;
-  height: 58%;
+  height: var(--face);
   display: grid;
   place-items: center;
   border-radius: 5cqw;
@@ -167,15 +171,15 @@ body:has(.lesson) {
 /* Slow help: one tile for each part, hung on a rail between the posts */
 
 .split .post {
-  top: 29%;
+  top: calc(var(--face) / 2);
 }
 
 .rail {
   position: absolute;
-  top: 27.5%;
+  top: calc(var(--face) / 2 - 1.2cqw);
   left: 6%;
   right: 6%;
-  height: 3%;
+  height: 2.4cqw;
   border-radius: 1cqw;
   background: #8d9b98;
 }
@@ -226,6 +230,28 @@ body:has(.lesson) {
 .marigold.deep .outer { fill: #e8742c; }
 .marigold.deep .inner { fill: #c9561a; }
 .garland .leaf { fill: #4f9a6b; }
+
+/* The conductor, from the waist up, in front of the road */
+
+.conductor {
+  position: absolute;
+  right: 1cqw;
+  top: calc(100cqh - var(--ground) - var(--stand) + var(--face) + 1.5cqw);
+  bottom: 1.6rem;
+  height: calc(var(--ground) + var(--stand) - var(--face) - 1.5cqw - 1.6rem);
+  overflow: visible; /* her arm can reach past the edge of the drawing */
+  pointer-events: none;
+}
+
+.palms { transform: translateY(-16px); }
+.forearm { transition: transform 0.25s; }
+.tap { animation: tap 0.35s ease-out; }
+.cheer { animation: roll 0.35s 4; }
+.turn { animation: turn 2.4s ease-in-out infinite; }
+
+@keyframes tap { 40% { transform: translateY(-9px); } }
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes roll { 50% { transform: rotate(-6deg); } }
 
 /* The panel */
 
@@ -366,11 +392,8 @@ body:has(.lesson) {
 
 /* Short screens, such as a small phone with the browser bar showing */
 @media (max-height: 700px) {
-  .palms { transform: translateY(80px); }
-  .stand { bottom: 17cqw; height: min(64cqw, 100cqh - 17cqw - 4.75rem); }
-  .board-face { height: 72%; }
-  .split .post { top: 36%; }
-  .rail { top: 34.5%; }
+  .palms { transform: translateY(34px); }
+  .scene { --ground: 17cqw; --stand: min(77cqw, 100cqh - 17cqw - 6.9rem); --face: 42cqw; }
   .lesson { --button: 7.5rem; }
   .panel { min-height: 13rem; padding-top: 1rem; padding-bottom: 0.5rem; }
   .hear-again { width: 3.5rem; height: 3.5rem; }

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { startWord, tryWord, type Attempt, type WordStart } from "./api";
 import { mayHoldAWord, measure } from "./clip";
+import { Conductor, type Pose } from "./Conductor";
 import { AgainIcon, MicIcon, SpeakerIcon, StepsMark, WaitIcon } from "./icons";
 import "./lesson.css";
 import { RecordButton } from "./RecordButton";
@@ -17,6 +18,17 @@ const WORD = LESSON_WORDS[0];
 const AI_VOICE_HEARD = "padi-ai-voice-heard";
 
 type Status = "setup" | "talking" | "ready" | "starting" | "recording" | "checking" | "finished";
+
+/** What the conductor is doing at each moment. */
+function poseFor(status: Status, last: Attempt | null, litPart: number | null): Pose {
+  if (litPart !== null) return "tapping";
+  if (status === "starting" || status === "recording" || status === "checking") return "listening";
+  if (last?.outcome === "read") return "happy";
+  // While Padi gives slow help, she points at the word instead.
+  const slowHelp = status === "talking" && last?.misses === 2 && last.not_heard === 0;
+  if (last?.outcome === "try again" && !slowHelp) return "again";
+  return "speaking";
+}
 
 /** One word from start to end. The backend decides everything; this shows it. */
 export function Lesson() {
@@ -138,6 +150,7 @@ export function Lesson() {
       <div className="scene">
         <Scene />
         <SignWord parts={parts} litPart={litPart} read={read} sway={sway} />
+        <Conductor pose={poseFor(status, last, litPart)} speaking={talking} litPart={litPart} />
       </div>
       <div className="panel">
         <div className="controls">
