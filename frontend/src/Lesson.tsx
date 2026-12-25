@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { endLesson, limitKind, MicProblem, problemKind, tryWord, type Attempt, type LessonPlan, type LimitKind, type MicReason } from "./api";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { endLesson, limitKind, MicProblem, problemKind, tryWord, type Attempt, type LessonPlan, type LessonWord, type LimitKind, type MicReason } from "./api";
 import { Conductor, type Pose } from "./Conductor";
 import {
   AgainIcon,
@@ -21,6 +21,7 @@ import { RecordButton } from "./RecordButton";
 import { Scene } from "./scenery";
 import { SignWord } from "./SignWord";
 import { SoundWave } from "./SoundWave";
+import { markTried } from "./sound";
 import { hush, say, type Speech } from "./speech";
 import { ThingsToTry } from "./ThingsToTry";
 import { useScreenOn } from "./screenOn";
@@ -45,7 +46,7 @@ function poseFor(status: Status, holding: boolean, last: Attempt | null, saying:
 
 type Props = {
   plan: LessonPlan;
-  /** Where each word was on the sign, cut out of the learner's own photo. */
+  /** Where each word was on the sign, cut out of the learner's own photo. Practice words have none. */
   pictures: Record<string, string>;
   /** For some words, a heard form that counts as correct too. */
   also: Record<string, string | null>;
@@ -53,7 +54,11 @@ type Props = {
   lastWords?: Speech[];
   /** For the sample sign: a small English note about what to try. */
   showTips?: boolean;
+  /** For the sample lesson: the demo of a later day, under the goodbye buttons. */
+  afterwards?: ReactNode;
   recorder: WordRecorder;
+  /** After each try that Padi could hear. wrong is true if it was a miss. */
+  onTry?: (word: LessonWord, result: Attempt, wrong: boolean) => void;
   onExit: () => void;
 };
 
@@ -62,7 +67,7 @@ type Props = {
  * The only writing on this screen is the word being taught, because the learner may
  * not be able to read anything else. Padi says the rest, and Kala akka shows it.
  */
-export function Lesson({ plan, pictures, also, lastWords, showTips, recorder, onExit }: Props) {
+export function Lesson({ plan, pictures, also, lastWords, showTips, afterwards, recorder, onTry, onExit }: Props) {
   const [status, setStatus] = useState<Status>("setup");
   /** The last attempt at each finished word, in order. */
   const [results, setResults] = useState<Attempt[]>([]);
@@ -191,6 +196,10 @@ export function Lesson({ plan, pictures, also, lastWords, showTips, recorder, on
         return setStatus(limitKind(error) ? "finished" : "ready");
       }
     }
+    if (result.heard) {
+      markTried(word.text, word.parts);
+      onTry?.(word, result, result.misses > (last?.misses ?? 0));
+    }
     setLast(result);
     if (result.outcome === "check mic") setTrouble("mic");
     if (result.outcome === "try again") setSway((count) => count + 1);
@@ -249,9 +258,9 @@ export function Lesson({ plan, pictures, also, lastWords, showTips, recorder, on
           ))}
         </span>
       </header>
-      <div className="scene with-photo">
+      <div className={pictures[word.text] ? "scene with-photo" : "scene"}>
         <Scene />
-        <img className="sign-photo" src={pictures[word.text]} alt="" />
+        {pictures[word.text] && <img className="sign-photo" src={pictures[word.text]} alt="" />}
         <SignWord
           parts={word.parts}
           litPart={litPart}
@@ -292,6 +301,7 @@ export function Lesson({ plan, pictures, also, lastWords, showTips, recorder, on
             </button>
           </div>
         )}
+        {status === "finished" && !limit && afterwards}
         {status !== "setup" && status !== "finished" && (
           <div className="controls">
             {recorder.phase === "recording" && recorder.microphone.current && (

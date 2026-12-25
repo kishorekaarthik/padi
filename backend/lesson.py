@@ -87,7 +87,7 @@ def photo_guide() -> dict[str, tuple[Speech, ...]]:
         "show_word": (Speech(lines.SHOW_WORD),),
         "correct": (Speech(lines.CORRECT),),
         "seen_before": (Speech(lines.SEEN_BEFORE),),
-        "welcome_back": (Speech(lines.WELCOME_BACK), Speech(lines.OFFER, at_button=True)),
+        "welcome_back": (Speech(lines.WELCOME_BACK),),
         "read_well": (Speech(lines.END_SOME_READ),),
         "offline": (Speech(lines.NO_INTERNET, at_button=True),),
         "other": (Speech(lines.OTHER_ERROR, at_button=True),),

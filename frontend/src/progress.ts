@@ -81,7 +81,8 @@ export function readWrong(progress: Progress, { text, also }: CheckedWord, heard
   const heardLetters = lettersOf(heard);
   const missing = lettersOf(text).filter((letter) => !heardLetters.includes(letter));
   const hard = count(progress.hard, missing.length > 0 ? missing : lettersOf(text), 1);
-  return { ...progress, hard, words: { ...progress.words, [text]: now } };
+  const later = progress.later.filter((word) => word.text !== text); // they are practising it now
+  return { ...progress, later, hard, words: { ...progress.words, [text]: now } };
 }
 
 function count(before: Record<string, number>, letters: string[], change: 1 | -1): Record<string, number> {

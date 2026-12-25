@@ -1,29 +1,46 @@
 import { useEffect, useRef, useState } from "react";
-import { chooseWords, getMeaning, getPhotoGuide, limitKind, problemKind, readPhoto, type ChosenWord, type LimitKind, type PhotoGuide, type Sign } from "./api";
+import { getMeaning, getPhotoGuide, limitKind, problemKind, readPhoto, type Attempt, type ChosenWord, type LessonWord, type LimitKind, type PhotoGuide, type Sign } from "./api";
 import { CameraStep } from "./CameraStep";
 import { AboutButton } from "./About";
 import { AskAkka } from "./AskAkka";
 import { Conductor, type Pose } from "./Conductor";
+import { today } from "./day";
+import { DemoButton, DemoNote } from "./Demo";
 import { isFirstTime, markHeard, sayAgain } from "./firstTime";
-import { AgainIcon, CameraIcon, NoIcon, NoInternetIcon, NoPhotoIcon, PictureIcon, SpeakerIcon, StepsMark, TickIcon, WaitIcon } from "./icons";
+import { AgainIcon, CameraIcon, MicIcon, NoIcon, NoInternetIcon, NoPhotoIcon, PictureIcon, SpeakerIcon, StepsMark, TickIcon, WaitIcon } from "./icons";
 import { Lesson } from "./Lesson";
 import "./lesson.css";
 import "./learner.css";
 import { around, cutOut, shrinkPhoto } from "./photo";
 import { LimitNote } from "./LimitNote";
+import { Marigolds } from "./Marigolds";
 import { PhotoPreview } from "./PhotoPreview";
+import {
+  findSign, keepForLater, learnedWords, NOTHING_YET, readRight, readWrong, rememberSign, turnsOnSign, wordsToOffer,
+  type Progress, type Turn,
+} from "./progress";
+import { readingSteps } from "./reading";
+import { RecordButton } from "./RecordButton";
+import { changeProgress, loadProgress } from "./saved";
 import { BoardInViewfinder, Scene } from "./scenery";
-import { loadSampleSign, type SampleSign } from "./sampleSign";
-import { dropPictures, prepareSignLesson, type SignLesson } from "./signLesson";
+import { loadLaterSign, loadSampleSign, type SampleSign } from "./sampleSign";
+import { chooseForLesson, dropPictures, FEWEST_WORDS, practiceWords, prepareSignLesson, type SignLesson } from "./signLesson";
+import { markTried } from "./sound";
+import { SoundWave } from "./SoundWave";
 import { hush, prepareSounds, say, type Speech } from "./speech";
 import { useReminder } from "./useReminder";
 import { useScreenOn } from "./screenOn";
+import { useSignTurn, type SignTurn } from "./useSignTurn";
 import { useWordRecorder } from "./useWordRecorder";
 
 const TIMES_TO_EXPLAIN_BUTTON = 2; // more would be annoying
-const FEWEST_WORDS = 2; // with fewer, Padi only reads the sign aloud
+const MIC_WAIT_MS = 6000; // if the phone asks about the mic and nobody answers, Padi reads on
+
+/** Our own drawn signs are for visitors. Nothing from them is saved as real progress. */
+type Source = "photo" | "sample" | "demo";
 
 type Stage =
+  | "welcome" // words from last time: would you like to try them now?
   | "start" // the big camera button
   | "camera"
   | "looking" // Document AI is reading the photo
@@ -40,7 +57,10 @@ type Stage =
  */
 export function Learner() {
   const recorder = useWordRecorder();
-  const [stage, setStage] = useState<Stage>("start");
+  const signTurn = useSignTurn(recorder);
+  const [progress, setProgress] = useState(loadProgress);
+  const [offered, setOffered] = useState<ChosenWord[]>(() => wordsToOffer(progress)); // from last time
+  const [stage, setStage] = useState<Stage>(offered.length > 0 ? "welcome" : "start");
   const [guide, setGuide] = useState<PhotoGuide | null>(null);
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [closeUp, setCloseUp] = useState<Blob | null>(null); // only the sign, cut out of the photo
@@ -50,12 +70,14 @@ export function Learner() {
   const [limit, setLimit] = useState<LimitKind | null>(null); // the Sarvam credits for now are used up
   const [lesson, setLesson] = useState<SignLesson | null>(null);
   const [sample, setSample] = useState<SampleSign | null>(null); // the drawn sign, once it is ready
-  const [usingSample, setUsingSample] = useState(false);
+  const [later, setLater] = useState<SampleSign | null>(null); // the drawn sign for the demo
+  const [source, setSource] = useState<Source>("photo");
   const [aboutOpen, setAboutOpen] = useState(false); // someone is reading about Padi in English
   const guideComing = useRef<Promise<PhotoGuide> | null>(null);
   const words = useRef<ChosenWord[]>([]);
   const coming = useRef<Promise<SignLesson> | null>(null);
   const meaning = useRef<Promise<Speech[]> | null>(null); // what the sign means, if they ask
+  const greeted = useRef(false);
   const visit = useRef(0); // goes up when the learner moves on, so older work stops
 
   /** Padi's lines for these screens. They are asked for once, or again if that failed. */
@@ -80,7 +102,8 @@ export function Learner() {
   }
 
   useEffect(() => {
-    loadGuide().catch(() => undefined); // tried again at the first tap
+    const opened = visit.current;
+    loadGuide().then(() => (visit.current === opened ? greet() : undefined), () => undefined); // tried again at the first tap
     loadSampleSign().then(setSample, () => undefined); // without it, the button is not shown
     return () => {
       visit.current += 1;
@@ -88,14 +111,14 @@ export function Learner() {
     };
   }, []);
 
-  const waiting = ["start", "camera", "looking", "retry", "offer", "after"].includes(stage) && !lesson && !aboutOpen;
+  const waiting = ["start", "camera", "looking", "retry", "welcome", "offer", "after"].includes(stage) && !lesson && !aboutOpen;
   let reminder = guide?.take_photo ?? NOTHING;
-  if (stage === "offer" && guide) reminder = guide.offer;
+  if ((stage === "offer" || stage === "welcome") && guide) reminder = guide.offer;
   if (stage === "looking" && guide) reminder = guide.looking; // a slow answer from Document AI
   if (stage === "retry" && guide) reminder = trouble === "offline" ? guide.offline : guide.other;
   if (limit && guide) reminder = guide[LIMIT_LINE[limit]];
   useReminder(waiting, saying === null, reminder, setSaying);
-  useScreenOn(stage, saying);
+  useScreenOn(stage, saying, signTurn.turn);
 
   /** Returns false if it was cut off or could not be played. */
   const speak = (speeches: Speech[]) => say(speeches, setSaying).catch(() => false);
@@ -107,9 +130,24 @@ export function Learner() {
     return lines !== null && visit.current === mine && speak(lines[name]);
   }
 
+  /** Phones only allow sound after a tap, so this can fail until they tap somewhere. */
+  async function greet() {
+    if (offered.length === 0 || greeted.current) return;
+    if (await speakLine("welcome_back")) {
+      greeted.current = true;
+      await speakLine("offer");
+    }
+  }
+
+  /** Saves in this browser what they learned from a real sign. */
+  function remember(change: (before: Progress) => Progress, from: Source = source) {
+    if (from === "photo") setProgress(changeProgress(change));
+  }
+
   /** Stops whatever Padi was doing. Returns a check for whether this is still the latest step. */
   function moveOn(next: Stage): () => boolean {
     hush();
+    signTurn.clear();
     setSaying(null);
     setTrouble(null);
     setLimit(null);
@@ -162,15 +200,51 @@ export function Learner() {
   async function trySample(ready: SampleSign) {
     const current = moveOn("looking");
     forget();
-    setUsingSample(true);
     setPhoto(ready.picture);
+    loadLaterSign().then(setLater, () => undefined); // without it, the demo is not offered
     if (isFirstTime("aiVoice") && (await speakLine("ai_voice"))) markHeard("aiVoice");
-    if (current()) await readIt(ready.picture, ready);
+    if (current()) await readIt(ready.picture, "sample", ready);
   }
 
-  /** Our sample sign is already known, so nothing is sent to be read or checked. */
-  async function readIt(taken: Blob, known?: SampleSign) {
+  /** As if it were a later day, and the words of the first sample sign were learned. */
+  function tryDemo(ready: SampleSign) {
+    forget();
+    void readIt(ready.picture, "demo", ready);
+  }
+
+  /** What Padi knows about the learner. For the sample sign, she acts as on the first day. */
+  function progressFor(from: Source): Progress {
+    if (from === "photo") return loadProgress();
+    if (from === "sample") return NOTHING_YET;
+    const days = ["the first day", "the second day"];
+    return (sample?.chosen ?? []).reduce(
+      (before, word) => days.reduce((now, day) => readRight(now, word, true, day), before),
+      NOTHING_YET,
+    );
+  }
+
+  /** The learner reads one word of the sign. Returns true if it was right. Otherwise Padi reads it. */
+  async function giveTurn(word: Turn, line: number | null, from: Source): Promise<boolean> {
+    const mine = visit.current;
+    signTurn.show(word, line);
+    await speakLine(word.learned ? "you_know" : "show_word");
+    if (visit.current !== mine) return false;
+    const { result, heard } = await signTurn.wait();
+    if (visit.current !== mine) return false;
+    if (result !== "quiet") markTried(word.text);
+    if (result === "wrong") remember((before) => readWrong(before, word, heard), from);
+    if (result === "read") {
+      remember((before) => readRight(before, word, true, today()), from);
+      await speakLine("correct");
+    }
+    if (visit.current === mine) signTurn.clear();
+    return result === "read";
+  }
+
+  /** Our drawn signs are already known, so nothing is sent to be read or checked. */
+  async function readIt(taken: Blob, from: Source = "photo", known?: SampleSign) {
     const current = moveOn("looking");
+    setSource(from);
     setPhoto(taken);
     const looking = speakLine("looking");
     let found: Sign;
@@ -196,15 +270,19 @@ export function Learner() {
 
     // The words are checked and the lesson is loaded while Padi reads the sign aloud.
     // A danger sign is not for practising, so it gets no lesson.
+    const before = progressFor(from);
     let chosen = Promise.resolve(known?.chosen ?? []);
-    if (!known && !found.danger) chosen = chooseWords(found.words).catch(() => []);
+    if (!known && !found.danger) chosen = chooseForLesson(before, found.words).catch(() => []);
     void chosen.then((good) => {
       if (!current() || good.length < FEWEST_WORDS) return;
       words.current = good;
       coming.current = prepareSignLesson(good, found, taken);
       coming.current.catch(() => (coming.current = null)); // tried again if they say yes
     });
-    void prepareSounds(found.say, () => undefined).catch(() => undefined);
+    const turns = turnsOnSign(before, found); // none on a danger sign
+    const steps = readingSteps(found.say, turns.map((turn) => turn.text));
+    const sounds = steps.map((step) => step.speech);
+    void prepareSounds(sounds, () => undefined).catch(() => undefined);
     // For a danger sign, she only reads it and warns again. No model is asked.
     if (found.can_explain) meaning.current = found.danger ? Promise.resolve(found.say) : prepareMeaning(found);
     const cut = await cutOut(taken, around(found.lines.map((line) => line.box))).catch(() => taken);
@@ -212,28 +290,47 @@ export function Learner() {
     if (!current()) return;
     hush();
     setCloseUp(cut);
-    setSign(found);
+    setSign({ ...found, say: sounds }); // the same sounds, if they want to hear it again
     setStage("reading");
-    if (found.lines.length > 0) await speakLine("sign_says");
+    let micWorks: Promise<boolean> | null = null;
+    if (turns.length > 0) {
+      const open = recorder.open().then(() => true, () => false);
+      micWorks = Promise.race([open, new Promise<boolean>((resolve) => setTimeout(() => resolve(false), MIC_WAIT_MS))]);
+    }
     // Each line starts as soon as its own sound is here, so a slow connection matters less.
     // If a limit stops one, the rest are still tried: a danger warning needs no credits.
     let stopped: LimitKind | null = null;
-    for (const line of found.say) {
-      const missing = await prepareSounds([line], () => undefined).then(() => null, limitKind);
+    async function padiReads(speech: Speech) {
+      const missing = await prepareSounds([speech], () => undefined).then(() => null, limitKind);
       if (!current()) return;
       stopped ??= missing;
-      if (!missing) await speak([line]);
+      if (!missing) await speak([speech]);
+    }
+    // A danger warning comes before everything else.
+    for (const { speech } of steps.filter((step) => step.speech.part === null)) await padiReads(speech);
+    if (!current()) return;
+    if (!found.danger && findSign(before, found.words)) await speakLine("seen_before");
+    if (!current()) return;
+    if (found.lines.length > 0) await speakLine("sign_says");
+    let read = 0; // by the learner
+    for (const { speech, yours } of steps.filter((step) => step.speech.part !== null)) {
+      if (!current()) return;
+      const turn = yours && !stopped ? turns.find((one) => one.text === speech.text) : undefined;
+      if (turn && (await micWorks) && current() && (await giveTurn(turn, speech.part, from))) read += 1;
+      else if (current()) await padiReads(speech);
     }
     if (!current()) return;
     if (stopped && !found.danger) return rest(stopped);
-    const enough = (await chosen).length >= FEWEST_WORDS;
+    const forLesson = await chosen;
+    const enough = forLesson.length >= FEWEST_WORDS;
+    remember((now) => rememberSign(now, found, read, forLesson), from);
     if (!current()) return;
     setStage(enough ? "offer" : "after");
     setLimit(stopped);
-    if (found.danger) return; // the warning is the last thing they should hear
+    if (found.danger) return; // no lesson, so there is nothing to offer
     if (found.can_explain && sayAgain("askMeaning", TIMES_TO_EXPLAIN_BUTTON)) await speakLine("ask_meaning");
     if (!current()) return; // they have already tapped something
-    void speakLine(enough ? "offer" : "no_lesson");
+    void speakLine(enough ? "offer" : read > 0 ? "read_well" : "no_lesson");
   }
 
   /** Never fails: without an answer, Padi reads the sign again, and the next tap tries again. */
@@ -275,12 +372,21 @@ export function Learner() {
     if (current()) setStage(back);
   }
 
+  /** Two words from last time come first, then one with letters they find hard. */
+  async function prepareReturnLesson(): Promise<SignLesson> {
+    const more = await practiceWords(progress, 1, offered.map((word) => word.text));
+    return prepareSignLesson([...offered, ...more], null, null);
+  }
+
   async function yes() {
-    if (!sign || !photo) return;
+    const back = stage;
     const current = moveOn("getting ready");
+    const greeting = back === "welcome" && !greeted.current ? speakLine("welcome_back") : null;
+    greeted.current = true;
     try {
-      coming.current ??= prepareSignLesson(words.current, sign, photo);
+      coming.current ??= back === "welcome" ? prepareReturnLesson() : prepareSignLesson(words.current, sign, photo);
       const ready = await coming.current;
+      await greeting;
       if (!current()) return;
       setLesson(ready);
       setCloseUp(null);
@@ -292,14 +398,25 @@ export function Learner() {
       if (stopped) return rest(stopped);
       const offline = problemKind(error) === "offline";
       setTrouble(offline ? "offline" : null);
-      setStage("offer");
+      setStage(back);
       void speakLine(offline ? "offline" : "other");
     }
   }
 
+  /** Their words are offered again the next time Padi opens. */
   function no() {
-    moveOn("after");
+    const refused = stage === "welcome" ? offered : words.current;
+    remember((before) => keepForLater(before, refused));
+    moveOn(stage === "welcome" ? "start" : "after");
+    setOffered([]);
     void speakLine("no_lesson"); // the reminder then says how to take another photo
+  }
+
+  /** After each try in a lesson that Padi could hear. */
+  function onTry({ text }: LessonWord, { outcome, misses, heard }: Attempt, wrong: boolean) {
+    const word = { text, also: lesson?.also[text] ?? null };
+    if (wrong) remember((before) => readWrong(before, word, heard));
+    else if (outcome === "read") remember((before) => readRight(before, word, misses === 0, today()));
   }
 
   /** Lets go of the photo and everything made from it. */
@@ -310,7 +427,8 @@ export function Learner() {
     meaning.current = null;
     words.current = [];
     setLesson(null);
-    setUsingSample(false);
+    setSource("photo");
+    setOffered([]);
     setPhoto(null);
     setCloseUp(null);
     setSign(null);
@@ -331,8 +449,10 @@ export function Learner() {
         pictures={lesson.pictures}
         also={lesson.also}
         lastWords={guide?.goodbye_buttons}
-        showTips={usingSample}
+        showTips={source === "sample"}
+        afterwards={source === "sample" && later && <DemoButton sign={later} onTry={() => tryDemo(later)} />}
         recorder={recorder}
+        onTry={onTry}
         onExit={() => {
           forget();
           moveOn("start");
@@ -348,34 +468,73 @@ export function Learner() {
     );
   }
 
+  const { turn } = signTurn;
   const busy = ["looking", "reading", "explaining", "getting ready"].includes(stage);
   let pose: Pose = busy ? "speaking" : "button";
-  if (saying && saying.part !== null) pose = "tapping";
+  if (turn || (saying && saying.part !== null)) pose = "tapping";
+  if (turn && recorder.phase !== "idle") pose = "listening";
+  if (turn && saying?.text === guide?.correct[0]?.text) pose = "happy";
   if (stage === "looking") pose = "listening";
   const showingAsk = saying !== null && saying.text === guide?.ask_meaning[0]?.text;
 
   return (
-    <main className="lesson">
+    <main
+      className="lesson"
+      onClick={(event) => {
+        // Before the first tap, the phone may have blocked her greeting.
+        if (stage === "welcome" && !saying && !(event.target as Element).closest("button")) void greet();
+      }}
+    >
       <header className="top-bar">
         <span className="logo">
           <StepsMark />
         </span>
+        <Marigolds count={learnedWords(source === "demo" ? progressFor("demo") : progress).length} />
         {stage === "start" && <AboutButton onOpen={openAbout} />}
       </header>
       <div className="scene">
         <Scene />
-        {!photo && <BoardInViewfinder />}
+        {!photo && offered.length === 0 && <BoardInViewfinder />}
+        {!photo && offered.length > 0 && (
+          <div className="sign-view last-time">
+            <SignLines lines={offered.map((word) => word.text)} lit={null} turn={null} />
+          </div>
+        )}
         {photo && (
           <div className="sign-view">
             <PhotoPreview photo={closeUp ?? photo} />
-            {sign && <SignLines lines={sign.lines.map((line) => line.text)} lit={saying?.part ?? null} />}
+            {sign && <SignLines lines={sign.lines.map((line) => line.text)} lit={saying?.part ?? null} turn={turn} />}
           </div>
         )}
-        <Conductor pose={pose} speaking={saying !== null} litPart={saying?.part} button={showingAsk ? ".ask-akka" : undefined} />
+        <Conductor pose={pose} speaking={saying !== null} litPart={turn?.line ?? saying?.part} button={showingAsk ? ".ask-akka" : undefined} />
       </div>
       <div className="panel">
         {limit && <LimitNote kind={limit} />}
-        <div className="choices">
+        {source === "demo" && <DemoNote />}
+        {turn && (
+          <div className="controls">
+            {recorder.phase === "recording" && recorder.microphone.current && (
+              <SoundWave microphone={recorder.microphone.current} />
+            )}
+            {/* Padi reads the word for them right away */}
+            <button
+              className={saying ? "hear-again on" : "hear-again"}
+              disabled={turn.status !== "waiting" || recorder.phase !== "idle"}
+              onClick={signTurn.giveUp}
+            >
+              <SpeakerIcon />
+            </button>
+            <RecordButton
+              status={turnStatus(turn, recorder.phase)}
+              disabled={turn.status !== "waiting"}
+              onPress={signTurn.press}
+              onRelease={() => void signTurn.release()}
+            >
+              {turn.status === "checking" && !saying ? <WaitIcon /> : <MicIcon />}
+            </RecordButton>
+          </div>
+        )}
+        <div className="choices" hidden={turn !== null}>
           {["offer", "after", "reading", "explaining"].includes(stage) && sign && (
             <div className="about-sign">
               <button className={stage === "reading" ? "hear-again on" : "hear-again"} disabled={busy} onClick={() => void hearAgain()}>
@@ -388,7 +547,10 @@ export function Learner() {
               )}
             </div>
           )}
-          {stage === "offer" && (
+          {stage === "welcome" && (
+            <button className="hear-again" aria-label="Take a photo" onClick={() => void openCamera()}><CameraIcon /></button>
+          )}
+          {(stage === "offer" || stage === "welcome") && (
             <>
               <button className="main-button pulse" aria-label="Yes" onClick={() => void yes()}><TickIcon /></button>
               <button className="main-button plain" aria-label="No" onClick={no}><NoIcon /></button>
@@ -431,17 +593,38 @@ export function Learner() {
 const NOTHING: Speech[] = [];
 const LIMIT_LINE = { limitToday: "limit_today", limitHour: "limit_hour" } as const;
 
-/** The Tamil on the sign, line by line. The line Padi is reading is lit. */
-function SignLines({ lines, lit }: { lines: string[]; lit: number | null }) {
+function turnStatus({ status }: SignTurn, phase: "idle" | "starting" | "recording"): string {
+  if (phase !== "idle") return phase;
+  return status === "waiting" ? "pulse" : status === "checking" ? "checking" : "talking";
+}
+
+/** The Tamil on the sign, line by line. The line Padi is reading is lit, or the learner's word. */
+function SignLines({ lines, lit, turn }: { lines: string[]; lit: number | null; turn: SignTurn | null }) {
   const list = useRef<HTMLOListElement>(null);
+  const now = turn?.line ?? lit;
   useEffect(() => {
-    if (lit !== null) list.current?.children[lit]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [lit]);
+    if (now !== null) list.current?.children[now]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [now]);
   return (
     <ol className="sign-lines" lang="ta" ref={list}>
       {lines.map((line, number) => (
-        <li key={number} className={lit === number ? "lit" : ""}>{line}</li>
+        <li key={number} className={!turn && lit === number ? "lit" : ""}>
+          {turn?.line === number ? <TheirWord line={line} word={turn.word} /> : line}
+        </li>
       ))}
     </ol>
+  );
+}
+
+/** The line with the learner's word lit. The rest of the line stays as it is. */
+function TheirWord({ line, word }: { line: string; word: string }) {
+  const words = line.split(" ");
+  const place = words.indexOf(word);
+  return (
+    <>
+      {words.slice(0, place).map((one) => `${one} `)}
+      <span className="lit">{word}</span>
+      {words.slice(place + 1).map((one) => ` ${one}`)}
+    </>
   );
 }

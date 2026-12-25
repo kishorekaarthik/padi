@@ -61,10 +61,11 @@ test("4. after a no, two of the words are offered, and other words come first th
   assert.equal(noAgain.later.length, 3);
 });
 
-test("4. a word they have read right, or have learned, is not offered", () => {
+test("4. a word they have tried, or have learned, is not offered", () => {
   const no = keepForLater(learned, CHECKED);
   assert.deepEqual(texts(wordsToOffer(no)), ["மதுரை", "கடலூர்"]);
   assert.deepEqual(texts(wordsToOffer(readRight(no, word("மதுரை"), false, MON))), ["கடலூர்"]);
+  assert.deepEqual(texts(wordsToOffer(readWrong(no, word("மதுரை"), "மதிரை"))), ["கடலூர்"]);
 });
 
 test("5. a sign is known by its words, in any order, even if one was read differently", () => {

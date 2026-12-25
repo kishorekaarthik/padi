@@ -1,5 +1,5 @@
-/** Our own drawing of a bus stand sign, used in place of a photo for the sample lesson. */
-import { getSampleSign, Problem, type ChosenWord, type Sign } from "./api";
+/** Our own drawings of bus stand signs, used in place of a photo for the sample lesson and the demo. */
+import { getLaterSign, getSampleSign, Problem, type ChosenWord, type Sign } from "./api";
 
 /** picture takes the place of the learner's photo. chosen are the lesson's words. */
 export type SampleSign = { sign: Sign; chosen: ChosenWord[]; picture: Blob };
@@ -9,8 +9,13 @@ const [LEFT, TOP, ROW] = [70, 50, 150]; // the board, and the height of one line
 const LETTERS = '700 104px "Baloo Thambi 2"';
 const [YELLOW, INK] = ["#f6c945", "#1f2a28"];
 
-export async function loadSampleSign(): Promise<SampleSign> {
-  const { chosen, ...sign } = await getSampleSign();
+export const loadSampleSign = () => load(getSampleSign);
+
+/** For the demo of a later day. Two of its words are from the first sign. */
+export const loadLaterSign = () => load(getLaterSign);
+
+async function load(get: typeof getSampleSign): Promise<SampleSign> {
+  const { chosen, ...sign } = await get();
   return { sign, chosen, picture: await draw(sign.lines.map((line) => line.text)) };
 }
 

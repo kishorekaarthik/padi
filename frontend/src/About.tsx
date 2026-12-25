@@ -24,10 +24,12 @@ export function About() {
         <li>Tap the tick, then hold the mic button and read the word. The words are Selam, Kadalur and Madurai.</li>
         <li>Say another town twice to hear slow help.</li>
         <li>Hold the mic button and stay silent once.</li>
+        <li>After the lesson, tap "Demo: see Padi on a later day". She goes quiet at the words you know.</li>
       </ol>
       <h2>Privacy</h2>
       <p>
-        Photos and recordings go to Sarvam AI to be turned into text. Padi's server never saves them. Please don't
+        Photos and recordings go to Sarvam AI to be turned into text. Padi's server never saves them. What
+        you have learned stays in your own browser. Please don't
         photograph ID cards, bank papers or prescriptions.
       </p>
       <p className="links">

@@ -1,4 +1,5 @@
 /** Calls to Padi's backend. */
+import type { CheckedWord } from "./progress";
 import type { Speech } from "./speech";
 
 export type LessonWord = { text: string; parts: string[] };
@@ -112,6 +113,9 @@ export const readPhoto = (photo: Blob): Promise<Sign> => call("/api/photo", send
 /** Our own drawn sign, for trying Padi without a photo, and the words for its lesson. */
 export const getSampleSign = (): Promise<Sign & { chosen: ChosenWord[] }> => call("/api/sample-sign");
 
+/** The second drawn sign, for the demo of a later day. It has no lesson. */
+export const getLaterSign = (): Promise<Sign & { chosen: ChosenWord[] }> => call("/api/later-sign");
+
 /** What Padi says if the learner asks what the sign means. */
 export async function getMeaning({ lines, careful }: Sign): Promise<Speech[]> {
   const body = JSON.stringify({ lines: lines.map((line) => line.text), careful });
@@ -122,7 +126,7 @@ export async function getMeaning({ lines, careful }: Sign): Promise<Speech[]> {
 const MOST_TO_CHECK = 8; // the same limit as word_checks.py
 
 /** also is what Saaras hears for this word, if that is not quite the printed form. */
-export type ChosenWord = { text: string; also: string | null };
+export type ChosenWord = CheckedWord;
 
 /** Words that passed the checks, for a lesson. Empty if there are too few. */
 export async function chooseWords(words: string[]): Promise<ChosenWord[]> {
@@ -132,9 +136,16 @@ export async function chooseWords(words: string[]): Promise<ChosenWord[]> {
   return (await call<{ words: ChosenWord[] }>(`/api/choose-words?${query}`)).words;
 }
 
+/** Words from Padi's own list with these letters, picked by Sarvam 105B. */
+export async function getPracticeWords(letters: string[]): Promise<string[]> {
+  const query = new URLSearchParams();
+  letters.forEach((letter) => query.append("letters", letter));
+  return (await call<{ words: string[] }>(`/api/practice-words?${query}`)).words;
+}
+
 type GuideLine =
   | "ai_voice" | "no_cards" | "take_photo" | "looking" | "no_words" | "sign_says" | "ask_meaning" | "danger" | "offer"
-  | "no_lesson" | "goodbye_buttons" | "offline" | "other" | "limit_today" | "limit_hour";
+  | "you_know" | "show_word" | "correct" | "seen_before" | "welcome_back" | "read_well" | "no_lesson" | "goodbye_buttons" | "offline" | "other" | "limit_today" | "limit_hour";
 
 /** What Padi says on the photo screens. */
 export type PhotoGuide = Record<GuideLine, Speech[]>;
