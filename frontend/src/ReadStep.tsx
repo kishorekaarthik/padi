@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { checkReading, problemKind } from "./api";
+import { checkReading, problemKind, type ProblemKind, type Reading } from "./api";
 import { Conductor, type Pose } from "./Conductor";
-import { PROBLEMS, TEXT } from "./helperText";
 import { MicIcon, WaitIcon } from "./icons";
+import { useText } from "./language";
 import { RecordButton } from "./RecordButton";
 import { SoundWave } from "./SoundWave";
 import type { WordRecorder } from "./useWordRecorder";
@@ -12,23 +12,24 @@ type Props = {
   /** The picked words that have not been read aloud yet. */
   words: SignWordChoice[];
   recorder: WordRecorder;
-  onResult: (id: number, state: "works" | "left out") => void;
+  onResult: (id: number, state: "works" | "left out" | "skipped") => void;
   onDone: () => void;
 };
 
 /** The helper reads each word aloud, to find words that Saaras can't hear well. */
 export function ReadStep({ words, recorder, onResult, onDone }: Props) {
+  const text = useText();
   // Kept from the start, because the list outside changes with every result.
   const [queue] = useState(words);
   const [position, setPosition] = useState(0);
   const [misses, setMisses] = useState(0);
   const [checking, setChecking] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<ProblemKind | Reading["result"] | null>(null);
   const [askAgain, setAskAgain] = useState(false);
   const [finished, setFinished] = useState<"works" | "left out" | null>(null);
   const word = queue[position];
 
-  const show = (error: unknown) => setMessage(PROBLEMS[problemKind(error)]);
+  const show = (error: unknown) => setMessage(problemKind(error));
 
   useEffect(() => {
     recorder.open().catch(show);
@@ -36,13 +37,13 @@ export function ReadStep({ words, recorder, onResult, onDone }: Props) {
 
   function press() {
     if (checking || finished) return;
-    setMessage("");
+    setMessage(null);
     setAskAgain(false);
     try {
       recorder.press();
     } catch (error) {
       show(error);
-      recorder.open().then(() => setMessage("")).catch(show); // ask for the mic again
+      recorder.open().then(() => setMessage(null)).catch(show); // ask for the mic again
     }
   }
 
@@ -57,7 +58,7 @@ export function ReadStep({ words, recorder, onResult, onDone }: Props) {
         setFinished(state);
         onResult(word.id, state);
       }
-      setMessage(TEXT.readResult[answer.result]);
+      setMessage(answer.result);
       setAskAgain(answer.result !== "works");
     } catch (error) {
       show(error); // a failed call is not a try
@@ -67,13 +68,23 @@ export function ReadStep({ words, recorder, onResult, onDone }: Props) {
   }
 
   function next() {
-    if (position + 1 >= queue.length) return onDone();
     setPosition(position + 1);
     setMisses(0);
-    setMessage("");
+    setMessage(null);
     setFinished(null);
     setAskAgain(false);
   }
+
+  /** The word stays in the lesson, but Padi is gentler with it. See take_turn in lesson.py. */
+  function skip() {
+    onResult(word.id, "skipped");
+    next();
+  }
+
+  // Runs after the last result has been saved, so the list outside is up to date.
+  useEffect(() => {
+    if (position >= queue.length) onDone();
+  }, [position]);
 
   const status = checking ? "checking" : recorder.phase === "idle" ? "ready" : recorder.phase;
   let pose: Pose = "speaking";
@@ -81,21 +92,24 @@ export function ReadStep({ words, recorder, onResult, onDone }: Props) {
   else if (finished === "works") pose = "happy";
   else if (askAgain) pose = "again";
 
+  if (!word) return null;
+  const said = { ...text.problems, ...text.readResult };
+
   return (
     <>
-      <h1>{TEXT.readTitle}</h1>
+      <h1>{text.readTitle}</h1>
       <p className="count">{position + 1} / {queue.length}</p>
       <p className={`small-board ${finished ?? ""}`} lang="ta">{word.text}</p>
       <div className="guide">
         <div>
-          <p className="message" role="status">{message}</p>
-          {!message && status === "ready" && <p>{TEXT.readHint}</p>}
+          <p className="message" role="status">{message && said[message]}</p>
+          {!message && status === "ready" && <p>{text.readHint}</p>}
         </div>
         <Conductor pose={pose} />
       </div>
       <footer>
         {finished ? (
-          <button className="big-button" onClick={next}>{TEXT.next}</button>
+          <button className="big-button" onClick={next}>{text.next}</button>
         ) : (
           <div className="controls">
             {recorder.phase === "recording" && recorder.microphone.current && (
@@ -104,6 +118,7 @@ export function ReadStep({ words, recorder, onResult, onDone }: Props) {
             <RecordButton status={status} disabled={checking} onPress={press} onRelease={() => void release()}>
               {checking ? <WaitIcon /> : <MicIcon />}
             </RecordButton>
+            <button className="link skip" disabled={status !== "ready"} onClick={skip}>{text.skip}</button>
           </div>
         )}
       </footer>

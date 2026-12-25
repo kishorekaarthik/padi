@@ -12,6 +12,7 @@ from backend.checker import Verdict
 from backend.splitter import split_word
 
 MOST_MISSES = 3
+MOST_MISSES_UNCHECKED = 2  # for a word the helper skipped, which Saaras may hear wrongly
 MOST_NOT_HEARD = 3  # in a row
 MOST_WORDS = 5  # in one lesson
 PAUSE_BETWEEN_WORDS = 0.6  # seconds, when the words are read out at the end
@@ -23,6 +24,7 @@ class Outcome(Enum):
     READ = "read"
     HARD = "hard"  # missed three times, so it comes back first next time
     CHECK_MIC = "check mic"  # never heard, which is not the learner's fault
+    UNSURE = "unsure"  # missed, but the helper skipped the check, so Saaras may be wrong
 
 
 @dataclass(frozen=True)
@@ -33,6 +35,7 @@ class Speech:
     slow: bool = False
     part: int | None = None  # which part of the word to light up
     pause_after: float = 0.0  # seconds
+    at_button: bool = False  # Kala akka points at the mic button
 
 
 @dataclass(frozen=True)
@@ -48,6 +51,9 @@ class Turn:
     say: tuple[Speech, ...]
 
 
+MIC_BUTTON = Speech(lines.MIC_BUTTON, at_button=True)
+
+
 def opening(first_time: bool) -> tuple[Speech, ...]:
     """What Padi says before the first try. New users are told the voice is AI."""
     ai_voice = (Speech(lines.AI_VOICE),) if first_time else ()
@@ -55,8 +61,13 @@ def opening(first_time: bool) -> tuple[Speech, ...]:
         *ai_voice,
         Speech(lines.START),
         Speech(lines.SHOW_WORD),
-        Speech(lines.MIC_BUTTON),
+        MIC_BUTTON,
     )
+
+
+def reminder() -> tuple[Speech, ...]:
+    """What Padi says when the learner has been quiet for a while."""
+    return (MIC_BUTTON,)
 
 
 def next_word() -> tuple[Speech, ...]:
@@ -64,20 +75,24 @@ def next_word() -> tuple[Speech, ...]:
     return (Speech(lines.SHOW_WORD),)
 
 
+def goodbye(any_read: bool) -> tuple[Speech, ...]:
+    return (Speech(lines.END_SOME_READ if any_read else lines.END_NONE_READ),)
+
+
 def ending(first_try: Sequence[str], any_read: bool) -> tuple[Speech, ...]:
     """The words read on the first try, then the goodbye.
 
     any_read counts every correct reading, including those after help.
     """
-    goodbye = Speech(lines.END_SOME_READ if any_read else lines.END_NONE_READ)
     if not first_try:
-        return (goodbye,)
+        return goodbye(any_read)
     words = (Speech(word, pause_after=PAUSE_BETWEEN_WORDS) for word in first_try)
-    return (Speech(lines.SUMMARY[len(first_try)]), *words, goodbye)
+    return (Speech(lines.SUMMARY[len(first_try)]), *words, *goodbye(any_read))
 
 
-def slow_help(word: str) -> tuple[Speech, ...]:
+def slow_help(word: str, try_again: bool = True) -> tuple[Speech, ...]:
     """The slow word, then each part, then the word at normal speed."""
+    their_turn = (Speech(lines.THEIR_TURN),) if try_again else ()
     parts = tuple(
         Speech(part, part=number, pause_after=PAUSE_BETWEEN_PARTS)
         for number, part in enumerate(split_word(word))
@@ -87,7 +102,7 @@ def slow_help(word: str) -> tuple[Speech, ...]:
         Speech(word, slow=True, pause_after=PAUSE_BETWEEN_PARTS),
         *parts,
         Speech(word),
-        Speech(lines.THEIR_TURN),
+        *their_turn,
     )
 
 
@@ -95,7 +110,8 @@ def everything_for(words: Sequence[str]) -> tuple[Speech, ...]:
     """All the audio a lesson could need, each piece once, so it is ready beforehand."""
     after_a_try = (lines.CORRECT, lines.FIRST_MISS, lines.COULD_NOT_HEAR, lines.THIRD_MISS)
     summaries = (lines.SUMMARY[count] for count in range(1, len(words) + 1))
-    single_lines = (*after_a_try, *summaries, lines.END_SOME_READ, lines.END_NONE_READ)
+    errors = (lines.NO_INTERNET, lines.OTHER_ERROR)
+    single_lines = (*after_a_try, *summaries, lines.END_SOME_READ, lines.END_NONE_READ, *errors)
     needed = [*opening(first_time=True), *(Speech(line) for line in single_lines)]
     for word in words:
         needed.extend(slow_help(word))
@@ -103,8 +119,11 @@ def everything_for(words: Sequence[str]) -> tuple[Speech, ...]:
     return tuple({(speech.text, speech.slow): speech for speech in needed}.values())
 
 
-def take_turn(word: str, verdict: Verdict, before: Progress) -> Turn:
-    """Decide what Padi says next and whether the word is finished."""
+def take_turn(word: str, verdict: Verdict, before: Progress, checked: bool = True) -> Turn:
+    """Decide what Padi says next and whether the word is finished.
+
+    checked is False if the helper skipped reading this word aloud.
+    """
     if verdict is Verdict.NOT_HEARD:
         now = Progress(before.misses, before.not_heard + 1)
         if now.not_heard >= MOST_NOT_HEARD:
@@ -116,6 +135,8 @@ def take_turn(word: str, verdict: Verdict, before: Progress) -> Turn:
         return Turn(Progress(before.misses), Outcome.READ, (Speech(lines.CORRECT),))
 
     now = Progress(before.misses + 1)
+    if not checked and now.misses >= MOST_MISSES_UNCHECKED:
+        return Turn(now, Outcome.UNSURE, slow_help(word, try_again=False))
     if now.misses >= MOST_MISSES:
         return Turn(now, Outcome.HARD, (Speech(lines.THIRD_MISS), Speech(word)))
     if now.misses == 2:

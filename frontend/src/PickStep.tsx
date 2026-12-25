@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PencilIcon, TickIcon } from "./icons";
-import { TEXT } from "./helperText";
+import { useText } from "./language";
 import { fewestToPick, isTamilWord, MOST_WORDS, type SignWordChoice } from "./words";
 
 type Props = {
@@ -13,8 +13,9 @@ type Props = {
 
 /** Every Tamil word on the sign. The helper fixes spellings and picks the lesson. */
 export function PickStep({ words, onChange, onNext, note }: Props) {
+  const wording = useText();
   const [editing, setEditing] = useState<{ id: number; text: string } | null>(null);
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useState<"onlyTamil" | "sameWord" | null>(null);
   const count = words.filter((word) => word.picked).length;
   const fewest = fewestToPick(words);
   const most = Math.min(MOST_WORDS, words.filter((word) => word.state !== "left out").length);
@@ -26,18 +27,18 @@ export function PickStep({ words, onChange, onNext, note }: Props) {
     if (!editing) return;
     const text = editing.text.normalize("NFC").trim();
     const before = words.find((word) => word.id === editing.id);
-    if (!isTamilWord(text)) return setProblem(TEXT.onlyTamil);
-    if (words.some((word) => word.id !== editing.id && word.text === text)) return setProblem(TEXT.sameWord);
+    if (!isTamilWord(text)) return setProblem("onlyTamil");
+    if (words.some((word) => word.id !== editing.id && word.text === text)) return setProblem("sameWord");
     // A changed word is a new word, so it has to be read aloud again.
     if (before?.text !== text) change(editing.id, { text, state: "new", picked: before?.picked || count < MOST_WORDS });
-    setProblem("");
+    setProblem(null);
     setEditing(null);
   }
 
   return (
     <>
-      <h1>{TEXT.pickTitle}</h1>
-      {note ? <p className="note" role="status">{note}</p> : <p>{TEXT.pickHint}</p>}
+      <h1>{wording.pickTitle}</h1>
+      {note ? <p className="note" role="status">{note}</p> : <p>{wording.pickHint}</p>}
       <ul className="tiles">
         {words.map((word) =>
           editing?.id === word.id ? (
@@ -51,13 +52,13 @@ export function PickStep({ words, onChange, onNext, note }: Props) {
                 <input
                   autoFocus
                   lang="ta"
-                  aria-label={TEXT.fix}
+                  aria-label={wording.fix}
                   value={editing.text}
                   onChange={(event) => setEditing({ id: word.id, text: event.target.value })}
                 />
-                <button className="small-button">{TEXT.done}</button>
+                <button className="small-button">{wording.done}</button>
               </form>
-              <p className="problem" role="alert">{problem}</p>
+              <p className="problem" role="alert">{problem && wording[problem]}</p>
             </li>
           ) : (
             <li key={word.id} className={`${word.picked ? "picked" : ""} ${word.state === "left out" ? "left-out" : ""}`}>
@@ -73,7 +74,7 @@ export function PickStep({ words, onChange, onNext, note }: Props) {
               </button>
               <button
                 className="pencil"
-                aria-label={`${TEXT.fix}: ${word.text}`}
+                aria-label={`${wording.fix}: ${word.text}`}
                 disabled={editing !== null}
                 onClick={() => setEditing({ id: word.id, text: word.text })}
               >
@@ -84,9 +85,9 @@ export function PickStep({ words, onChange, onNext, note }: Props) {
         )}
       </ul>
       <footer className={editing ? "row hidden" : "row"}>
-        <p role="status">{TEXT.picked(count, fewest, most)}</p>
+        <p role="status">{wording.picked(count, fewest, most)}</p>
         <button className="big-button" disabled={editing !== null || count < fewest || count === 0} onClick={onNext}>
-          {TEXT.next}
+          {wording.next}
         </button>
       </footer>
     </>

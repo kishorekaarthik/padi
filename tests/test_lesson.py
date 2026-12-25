@@ -7,11 +7,13 @@ from backend.checker import Verdict
 from backend.lesson import (
     Outcome,
     Progress,
+    Speech,
     Turn,
     ending,
     everything_for,
     next_word,
     opening,
+    reminder,
     slow_help,
     take_turn,
 )
@@ -88,6 +90,23 @@ def test_correct_after_misses_still_counts_as_read(misses: int) -> None:
     assert turn.progress.misses == misses  # so the summary knows it wasn't the first try
 
 
+def test_skipped_word_gets_slow_help_and_moves_on_after_the_second_miss() -> None:
+    first = take_turn(WORD, MISS, Progress(), checked=False)
+    assert first == take_turn(WORD, MISS, Progress())
+    second = take_turn(WORD, MISS, first.progress, checked=False)
+    assert second.outcome is Outcome.UNSURE  # not hard
+    assert spoken(second) == [lines.SLOW_HELP, WORD, "சே", "லம்", WORD]  # no "your turn"
+
+
+def test_skipped_word_can_still_be_read_correctly() -> None:
+    assert take_turn(WORD, CORRECT, Progress(misses=1), checked=False).outcome is Outcome.READ
+
+
+def test_only_the_mic_button_line_points_at_the_button() -> None:
+    said = [*opening(True), *reminder(), *slow_help(WORD), *ending([WORD], True)]
+    assert {s.text for s in said if s.at_button} == {lines.MIC_BUTTON}
+
+
 def test_not_heard_is_never_a_miss() -> None:
     turn = play(NOT_HEARD, NOT_HEARD)
     assert turn.outcome is Outcome.TRY_AGAIN
@@ -115,7 +134,8 @@ def test_everything_padi_might_say_is_loaded_early() -> None:
     loaded = {(s.text, s.slow) for s in everything_for(words)}
     turns = [play(CORRECT), play(MISS), play(MISS, MISS), play(MISS, MISS, MISS), play(NOT_HEARD)]
     assert {(s.text, s.slow) for turn in turns for s in turn.say} <= loaded
-    others = [*opening(True), *next_word(), *ending([], False)]
+    others = [*opening(True), *next_word(), *reminder(), *ending([], False)]
+    others += [Speech(lines.NO_INTERNET), Speech(lines.OTHER_ERROR)]
     for count in range(1, len(words) + 1):
         others.extend(ending(words[:count], True))
     for word in words:

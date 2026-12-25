@@ -4,8 +4,8 @@ export type SignWordChoice = {
   id: number;
   text: string;
   picked: boolean;
-  /** "works" and "left out" are decided when the helper reads the word aloud. */
-  state: "new" | "works" | "left out";
+  /** Decided when the helper reads the word aloud, or skips that check. */
+  state: "new" | "works" | "left out" | "skipped";
 };
 
 export const MOST_WORDS = 5;

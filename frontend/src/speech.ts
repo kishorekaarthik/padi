@@ -7,6 +7,8 @@ export type Speech = {
   /** Which part of the word to light up, if any. */
   part: number | null;
   pause_after: number;
+  /** Kala akka points at the mic button. */
+  at_button: boolean;
 };
 
 const player = new Audio();
@@ -64,9 +66,18 @@ export function loudnessNow(): number {
   return loudness[Math.floor(player.currentTime / LOUDNESS_STEP)] ?? 0;
 }
 
+let skipRest: (() => void) | null = null;
+
+/** Cuts off the sound that is playing, so the learner never has to talk over Padi. */
+export function hush(): void {
+  player.pause();
+  skipRest?.();
+}
+
 async function playOne(speech: Speech): Promise<void> {
   let watch = 0;
   const finished = new Promise<void>((resolve, reject) => {
+    skipRest = resolve;
     const fail = () => reject(new Problem("voice"));
     player.onended = () => {
       if (player.ended) resolve(); // not a late message from the sound before
@@ -74,7 +85,8 @@ async function playOne(speech: Speech): Promise<void> {
     // The phone can stop the sound, for example for a call. Browsers also send
     // "pause" just before "ended", and that one must not skip the next sound.
     player.onpause = () => {
-      if (!player.ended) resolve();
+      // "paused" is checked in case this is a late message from the sound before.
+      if (player.paused && !player.ended) resolve();
     };
     player.onerror = fail;
     const url = sounds.get(address(speech)) ?? address(speech);
@@ -99,6 +111,7 @@ async function playOne(speech: Speech): Promise<void> {
   try {
     await finished;
   } finally {
+    skipRest = null;
     window.clearInterval(watch);
   }
 }

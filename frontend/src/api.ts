@@ -10,6 +10,11 @@ export type LessonPlan = {
   opening: Speech[];
   /** Said before each word after the first. */
   next_word: Speech[];
+  /** Said when the learner has been quiet for a while. */
+  reminder: Speech[];
+  /** Used if the ending can't be fetched. */
+  goodbye: { some_read: Speech[]; none_read: Speech[] };
+  errors: { offline: Speech[]; other: Speech[] };
   /** Every sound the lesson could need. */
   load: Speech[];
 };
@@ -18,7 +23,7 @@ export type Attempt = {
   heard: string;
   misses: number;
   not_heard: number;
-  outcome: "try again" | "read" | "hard" | "check mic";
+  outcome: "try again" | "read" | "hard" | "unsure" | "check mic";
   say: Speech[];
 };
 
@@ -95,17 +100,22 @@ export async function endLesson(firstTry: string[], anyRead: boolean): Promise<S
   return (await call<{ say: Speech[] }>(`/api/ending?${query}`)).say;
 }
 
-/** Pass null for the clip if it was too short or too quiet to hold a word. */
+/**
+ * Pass null for the clip if it was too short or too quiet to hold a word.
+ * checked is false if the helper skipped this word.
+ */
 export function tryWord(
   word: string,
   clip: Blob | null,
   misses: number,
   notHeard: number,
+  checked: boolean,
 ): Promise<Attempt> {
   const query = new URLSearchParams({
     word,
     misses: String(misses),
     not_heard: String(notHeard),
+    checked: String(checked),
   });
   return call(`/api/attempt?${query}`, clip ? send(clip) : { method: "POST" });
 }

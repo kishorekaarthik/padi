@@ -1,92 +1,157 @@
 /**
- * Everything written on the helper's screens. Edit the wording here and nowhere else.
+ * Everything written on the helper's screens, in Tamil and English. Edit it here and nowhere
+ * else. The learner's screens have no writing except the word being taught.
  * These lines are read, not spoken. Padi's spoken lines are in backend/spoken_lines.py.
  */
-import type { ProblemKind } from "./api";
+import type { ProblemKind, Reading } from "./api";
 
-export const TEXT = {
-  // Take a photo of a board
-  photoTitle: "ஒரு போர்டை படம் எடுங்க",
-  // A bus board or a shop board
-  photoHint: "பஸ் போர்டு, கடை போர்டு மாதிரி",
-  // Please don't photograph these
-  warningTitle: "இதெல்லாம் படம் எடுக்காதீங்க",
-  // ID card, ration card, bank papers, doctor's prescription
-  warnings: ["ஆதார், ID கார்டு", "ரேஷன் கார்டு", "பேங்க் பேப்பர்", "டாக்டர் சீட்டு"],
-  // Take a photo / Choose from the phone
-  take: "படம் எடுங்க",
-  choose: "ஃபோன்ல இருந்து",
-  back: "பின்னாடி", // Back
-  // Can you read the board clearly?
-  checkTitle: "போர்டு தெளிவா தெரியுதா?",
-  usePhoto: "ஆமா, இது போதும்", // Yes, this will do
-  retake: "மறுபடியும் எடுங்க", // Take it again
-  // Reading the words in the photo. Please wait a little
-  reading: "படத்துல இருக்கற வார்த்தைய படிக்கிறோம். கொஞ்சம் இருங்க",
+export type ProblemKey = ProblemKind | "noneLeft" | "checkMic";
 
-  // Pick the words to teach
-  pickTitle: "சொல்லிக்கொடுக்க வார்த்தை எடுங்க",
-  // If a spelling is wrong, touch the pencil to fix it. Leave out people's names
-  pickHint: "எழுத்து தப்பா இருந்தா பென்சிலை தொட்டு மாத்துங்க. ஆளுங்க பேரு வேண்டாம்.",
-  // {n} words ({least} to {most})
-  picked: (n: number, least: number, most: number) =>
-    least === most ? `${n} / ${most} வார்த்தை` : `${n} வார்த்தை (${least}–${most})`,
-  fix: "எழுத்தை மாத்துங்க", // Fix the spelling
-  done: "சரி", // OK
-  onlyTamil: "தமிழ் எழுத்து மட்டும் எழுதுங்க", // Tamil letters only
-  sameWord: "இந்த வார்த்தை ஏற்கனவே இருக்கு", // This word is already here
-  next: "அடுத்து", // Next
-  otherPhoto: "வேற படம்", // Another photo
-
-  // Now you read each word aloud
-  readTitle: "இப்போ நீங்க சத்தமா படிங்க",
-  // Hold the button and read this word. Let's see if it is heard properly.
-  // Don't write படிக்கு for "to Padi": it looks like a misspelt படிங்க.
-  readHint: "பட்டன அழுத்திட்டே இந்த வார்த்தைய படிங்க. சரியா கேக்குதான்னு பாக்கலாம்.",
-  readResult: {
-    works: "நல்லா கேட்டுச்சு", // Heard it well
-    "try again": "சரியா புரியல. இன்னொரு தடவை படிங்க", // Didn't catch that. Read it once more
-    // This word isn't coming through clearly. It's not your mistake. Let's leave it out today
-    "leave out": "இந்த வார்த்தை சரியா புரியல. உங்க மேல தப்பு இல்ல. இன்னைக்கு இத விட்டுடலாம்.",
-    "not heard": "சரியா கேக்கல, கொஞ்சம் சத்தமா சொல்லுங்க", // Couldn't hear. Say it a little louder
-  },
-  // Some words were left out. Please pick others
-  pickMore: "சில வார்த்தைய விட்டுட்டோம். வேற வார்த்தை எடுங்க.",
-  // None of these words worked. Try a photo of another board
-  noneLeft: "இந்த போர்டுல இருக்கற வார்த்தை எதுவும் சரியா கேக்கல. வேற போர்டை படம் எடுங்க.",
-
-  // Getting the voice ready
-  preparing: "படியோட குரல ரெடி பண்றோம்",
-  // Give the phone to the person who will read
-  handTitle: "ஃபோனை படிக்கிறவங்க கிட்ட குடுங்க",
-  // Tell them to hold the mic button while reading
-  handHint: "மைக் பட்டன அழுத்திட்டே படிக்கணும்னு அவங்க கிட்ட சொல்லுங்க.",
-  handed: "குடுத்தாச்சு", // Done, I gave it
-  again: "மறுபடியும்", // Try again
-
-  // On the learner's screen
-  start: "தொடங்கலாம்", // Let's start
-  // For the helper: no sound is heard. Please check the mic
-  checkMic: "உதவி பண்றவங்களுக்கு: சத்தம் கேக்கல. மைக்கை பாருங்க.",
+export type Wording = {
+  photoTitle: string;
+  photoHint: string;
+  warningTitle: string;
+  warnings: string[];
+  take: string;
+  choose: string;
+  back: string;
+  checkTitle: string;
+  usePhoto: string;
+  retake: string;
+  reading: string;
+  pickTitle: string;
+  pickHint: string;
+  picked: (n: number, least: number, most: number) => string;
+  fix: string;
+  done: string;
+  onlyTamil: string;
+  sameWord: string;
+  next: string;
+  otherPhoto: string;
+  pickMore: string;
+  readTitle: string;
+  readHint: string;
+  skip: string;
+  readResult: Record<Reading["result"], string>;
+  preparing: string;
+  handTitle: string;
+  handHint: string;
+  handed: string;
+  again: string;
+  problems: Record<ProblemKey, string>;
 };
 
-export const PROBLEMS: Record<ProblemKind, string> = {
-  // No Tamil words in this photo. Go closer to the board and try again
-  noTamil: "இந்த படத்துல தமிழ் வார்த்தை எதுவும் கிடைக்கல. போர்டு கிட்ட போய் இன்னொரு படம் எடுங்க.",
-  // This photo could not be opened. Try another
-  badPhoto: "இந்த படத்தை திறக்க முடியல. வேற படம் எடுத்து பாருங்க.",
-  // The camera did not open. Try again, or choose a photo from the phone
-  camera: "கேமரா திறக்கல. மறுபடியும் முயற்சி பண்ணுங்க, இல்லன்னா ஃபோன்ல இருக்கற படத்த எடுங்க.",
-  // No permission for the camera, that's all right. Choose a photo from the phone. To use the
-  // camera, allow it in Chrome. If there are floating buttons, turn them off
-  cameraBlocked:
-    "கேமராவுக்கு அனுமதி இல்ல, பரவாயில்ல. ஃபோன்ல இருக்கற படத்த எடுங்க. கேமரா வேணும்னா Chrome-ல அனுமதி குடுங்க. திரையில மிதக்குற பட்டன் இருந்தா அத ஆஃப் பண்ணுங்க.",
-  // No internet. Check the connection and try again
-  offline: "இன்டர்நெட் இல்ல. கனெக்ஷனை பாத்துட்டு மறுபடியும் முயற்சி பண்ணுங்க.",
-  // Not working right now. Try again in a little while
-  service: "இப்போ வேலை செய்யல. கொஞ்ச நேரம் கழிச்சு மறுபடியும் முயற்சி பண்ணுங்க.",
-  // Padi's voice did not play. Try again
-  voice: "படியோட குரல் வரல. மறுபடியும் முயற்சி பண்ணுங்க.",
-  // The mic is blocked. Allow it, or turn off floating buttons, then try again
-  mic: "மைக் வேலை செய்யல. மைக்குக்கு அனுமதி குடுங்க. திரையில மிதக்குற பட்டன் இருந்தா அத ஆஃப் பண்ணிட்டு மறுபடியும் முயற்சி பண்ணுங்க.",
+const range = (least: number, most: number) => (least === most ? "" : ` (${least}–${most})`);
+
+export const TAMIL: Wording = {
+  photoTitle: "ஒரு போர்டை படம் எடுங்க",
+  photoHint: "பஸ் போர்டு, கடை போர்டு மாதிரி",
+  warningTitle: "இதெல்லாம் படம் எடுக்காதீங்க",
+  warnings: ["ஆதார், ID கார்டு", "ரேஷன் கார்டு", "பேங்க் பேப்பர்", "டாக்டர் சீட்டு"],
+  take: "படம் எடுங்க",
+  choose: "ஃபோன்ல இருந்து",
+  back: "பின்னாடி",
+  checkTitle: "போர்டு தெளிவா தெரியுதா?",
+  usePhoto: "ஆமா, இது போதும்",
+  retake: "மறுபடியும் எடுங்க",
+  reading: "படத்துல இருக்கற வார்த்தைய படிக்கிறோம். கொஞ்சம் இருங்க",
+
+  pickTitle: "சொல்லிக்கொடுக்க வார்த்தை எடுங்க",
+  pickHint: "எழுத்து தப்பா இருந்தா பென்சிலை தொட்டு மாத்துங்க. ஆளுங்க பேரு வேண்டாம்.",
+  picked: (n, least, most) =>
+    least === most ? `${n} / ${most} வார்த்தை` : `${n} வார்த்தை${range(least, most)}`,
+  fix: "எழுத்தை மாத்துங்க",
+  done: "சரி",
+  onlyTamil: "தமிழ் எழுத்து மட்டும் எழுதுங்க",
+  sameWord: "இந்த வார்த்தை ஏற்கனவே இருக்கு",
+  next: "அடுத்து",
+  otherPhoto: "வேற படம்",
+  pickMore: "சில வார்த்தைய விட்டுட்டோம். வேற வார்த்தை எடுங்க.",
+
+  readTitle: "உதவி செய்யறவங்களுக்கு",
+  // Don't write படிக்கு for "to Padi": it looks like a misspelt படிங்க.
+  readHint: "பட்டன அழுத்திட்டே இந்த வார்த்தைய படிங்க. சரியா கேக்குதான்னு பாக்கலாம். இதுக்கு அப்புறம் பாடம் ஆரம்பிக்கும்.",
+  skip: "ஸ்கிப்",
+  readResult: {
+    works: "நல்லா கேட்டுச்சு",
+    "try again": "சரியா புரியல. இன்னொரு தடவை படிங்க",
+    "leave out": "இந்த வார்த்தை சரியா புரியல. உங்க மேல தப்பு இல்ல. இன்னைக்கு இத விட்டுடலாம்.",
+    "not heard": "சரியா கேக்கல, கொஞ்சம் சத்தமா சொல்லுங்க",
+  },
+
+  preparing: "படியோட குரல ரெடி பண்றோம்",
+  handTitle: "ஃபோனை படிக்கிறவங்க கிட்ட குடுங்க",
+  handHint: "மைக் பட்டன அழுத்திட்டே படிக்கணும்னு அவங்க கிட்ட சொல்லுங்க.",
+  handed: "குடுத்தாச்சு",
+  again: "மறுபடியும்",
+
+  problems: {
+    noTamil: "இந்த படத்துல தமிழ் வார்த்தை எதுவும் கிடைக்கல. போர்டு கிட்ட போய் இன்னொரு படம் எடுங்க.",
+    badPhoto: "இந்த படத்தை திறக்க முடியல. வேற படம் எடுத்து பாருங்க.",
+    camera: "கேமரா திறக்கல. மறுபடியும் முயற்சி பண்ணுங்க, இல்லன்னா ஃபோன்ல இருக்கற படத்த எடுங்க.",
+    cameraBlocked:
+      "கேமராவுக்கு அனுமதி இல்ல, பரவாயில்ல. ஃபோன்ல இருக்கற படத்த எடுங்க. கேமரா வேணும்னா Chrome-ல அனுமதி குடுங்க. திரையில மிதக்குற பட்டன் இருந்தா அத ஆஃப் பண்ணுங்க.",
+    offline: "இன்டர்நெட் இல்ல. கனெக்ஷனை பாத்துட்டு மறுபடியும் முயற்சி பண்ணுங்க.",
+    service: "இப்போ வேலை செய்யல. கொஞ்ச நேரம் கழிச்சு மறுபடியும் முயற்சி பண்ணுங்க.",
+    voice: "படியோட குரல் வரல. மறுபடியும் முயற்சி பண்ணுங்க.",
+    mic: "மைக் வேலை செய்யல. மைக்குக்கு அனுமதி குடுங்க. திரையில மிதக்குற பட்டன் இருந்தா அத ஆஃப் பண்ணிட்டு மறுபடியும் முயற்சி பண்ணுங்க.",
+    noneLeft: "இந்த போர்டுல இருக்கற வார்த்தை எதுவும் சரியா கேக்கல. வேற போர்டை படம் எடுங்க.",
+    checkMic: "பாடத்துல சில தடவை சத்தம் கேக்கல. மைக்கை பாருங்க.",
+  },
+};
+
+export const ENGLISH: Wording = {
+  photoTitle: "Take a photo of a sign",
+  photoHint: "Like a bus board or a shop board",
+  warningTitle: "Please don't photograph these",
+  warnings: ["Aadhaar, ID cards", "Ration cards", "Bank papers", "Prescriptions"],
+  take: "Take a photo",
+  choose: "Choose from phone",
+  back: "Back",
+  checkTitle: "Can you read the sign clearly?",
+  usePhoto: "Yes, use this",
+  retake: "Take it again",
+  reading: "Reading the words in the photo. Please wait a little",
+
+  pickTitle: "Pick the words to teach",
+  pickHint: "If a spelling is wrong, tap the pencil to fix it. Leave out people's names.",
+  picked: (n, least, most) =>
+    least === most ? `${n} of ${most} words` : `${n} words${range(least, most)}`,
+  fix: "Fix the spelling",
+  done: "OK",
+  onlyTamil: "Tamil letters only, please",
+  sameWord: "This word is already here",
+  next: "Next",
+  otherPhoto: "Another photo",
+  pickMore: "We left some words out. Please pick others.",
+
+  readTitle: "For the helper",
+  readHint: "Hold the button and read this word. This checks if Padi can hear it. The lesson comes next.",
+  skip: "Skip",
+  readResult: {
+    works: "Heard it well",
+    "try again": "That wasn't clear. Please read it once more",
+    "leave out": "Padi can't hear this word clearly. It's not your mistake. Let's leave it out today.",
+    "not heard": "Couldn't hear you. Please say it a little louder",
+  },
+
+  preparing: "Getting Padi's voice ready",
+  handTitle: "Give the phone to the learner",
+  handHint: "Tell them to hold the mic button while they read.",
+  handed: "Done, I gave it",
+  again: "Try again",
+
+  problems: {
+    noTamil: "No Tamil words found in this photo. Go closer to the sign and take another.",
+    badPhoto: "This photo can't be opened. Please try another.",
+    camera: "The camera didn't open. Try again, or choose a photo from the phone.",
+    cameraBlocked:
+      "The camera isn't allowed, and that's all right. Choose a photo from the phone. To use the camera, allow it in Chrome. If there is a floating button on the screen, turn it off.",
+    offline: "No internet. Check the connection and try again.",
+    service: "This isn't working right now. Please try again in a little while.",
+    voice: "Padi's voice didn't play. Please try again.",
+    mic: "The mic isn't working. Please allow it. If there is a floating button on the screen, turn it off and try again.",
+    noneLeft: "None of the words on this sign could be heard clearly. Try a photo of another sign.",
+    checkMic: "Padi couldn't hear anything a few times in the lesson. Please check the mic.",
+  },
 };

@@ -97,6 +97,11 @@ body:has(.helper) { background: #d9e9e3; }
 
 .link { padding: 0.6rem; border: 0; font: inherit; color: var(--board); background: none; text-decoration: underline; }
 
+.header-buttons { display: flex; align-items: center; gap: 0.4rem; }
+.language { min-height: 2.75rem; padding: 0 1rem; border: 2px solid var(--board); border-radius: 1.4rem; font: 600 1rem var(--tamil); color: var(--board); background: none; }
+.helper .skip { grid-column: 3; justify-self: end; min-height: 3rem; font-size: 1.1rem; }
+.helper .skip:disabled { opacity: 0.45; }
+
 .waiting { margin: auto; display: grid; justify-items: center; gap: 1rem; text-align: center; font-size: 1.2rem; }
 .helper .waiting .icon { width: 5rem; color: var(--board); }
 

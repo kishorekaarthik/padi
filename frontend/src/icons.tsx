@@ -16,6 +16,33 @@ export const MicIcon = () => (
   </Icon>
 );
 
+/** A mic with a line through it. */
+export const NoMicIcon = () => (
+  <Icon label="The mic is not working">
+    <rect className="solid" x="37" y="10" width="26" height="46" rx="13" />
+    <path className="line" d="M23 46v2a27 27 0 0 0 54 0v-2M50 76v13M36 90h28M14 12l74 76" />
+  </Icon>
+);
+
+/** Signal waves with a line through them. */
+export const NoInternetIcon = () => (
+  <Icon label="No internet">
+    <path className="line" d="M12 40a54 54 0 0 1 76 0M27 57a32 32 0 0 1 46 0M14 12l74 76" />
+    <circle className="solid" cx="50" cy="78" r="6" />
+  </Icon>
+);
+
+/** A finger tapping, with small rings where it touches. */
+export const TapIcon = () => (
+  <Icon label="Tap to start">
+    <path className="line ripple" d="M29 32a18 18 0 1 1 34 0" />
+    <path
+      className="solid finger"
+      d="M40 30a6 6 0 0 1 12 0v24l22 6q8 3 6 11l-4 17H46L28 66q-3-5 1-8 4-2 7 1l4 4Z"
+    />
+  </Icon>
+);
+
 export const SpeakerIcon = () => (
   <Icon label="Hear it again">
     <path className="solid" d="M16 41h14l19-15v48L30 59H16Z" />

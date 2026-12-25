@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { problemKind, type ProblemKind } from "./api";
 import { closeCamera, openCamera, takePicture } from "./camera";
-import { TEXT } from "./helperText";
 import { WaitIcon } from "./icons";
+import { useText } from "./language";
 
 type Props = {
   onPhoto: (photo: Blob) => void;
@@ -12,6 +12,7 @@ type Props = {
 
 /** A live view from the back camera, with one large button to take the photo. */
 export function CameraStep({ onPhoto, onProblem, onBack }: Props) {
+  const text = useText();
   const preview = useRef<HTMLVideoElement>(null);
   const camera = useRef<MediaStream | null>(null);
   const [live, setLive] = useState(false);
@@ -53,10 +54,10 @@ export function CameraStep({ onPhoto, onProblem, onBack }: Props) {
     <section className="camera">
       <video ref={preview} autoPlay muted playsInline onPlaying={() => setLive(true)} />
       {!live && <WaitIcon />}
-      <button className="camera-back" onClick={onBack}>{TEXT.back}</button>
+      <button className="camera-back" onClick={onBack}>{text.back}</button>
       <button
         className="shutter"
-        aria-label={TEXT.take}
+        aria-label={text.take}
         disabled={!live}
         onClick={() => void capture()}
       />

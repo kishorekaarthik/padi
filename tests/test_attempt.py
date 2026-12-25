@@ -25,6 +25,7 @@ def attempt(content: bytes = b"sound", **query: object) -> dict:
         ("சேல", {}, "try again", 1, 0),
         ("சேல", {"misses": 1}, "try again", 2, 0),
         ("சேல", {"misses": 2}, "hard", 3, 0),
+        ("சேல", {"misses": 1, "checked": False}, "unsure", 2, 0),
         ("", {"misses": 1}, "try again", 1, 1),
         ("", {"not_heard": 2}, "check mic", 0, 3),
         ("சேல", {"not_heard": 2}, "try again", 1, 0),
@@ -64,6 +65,9 @@ def test_lesson_plan_has_every_word_and_loads_each_sound_once() -> None:
     assert [word["text"] for word in body["words"]] == ["சேலம்", "கடலூர்"]
     sounds = [(speech["text"], speech["slow"]) for speech in body["load"]]
     assert len(sounds) == len(set(sounds))
+    # Errors and the goodbye must work without internet, so they are loaded early too.
+    for speeches in [body["reminder"], *body["errors"].values(), *body["goodbye"].values()]:
+        assert all((speech["text"], speech["slow"]) in sounds for speech in speeches)
 
 
 @pytest.mark.parametrize("words", [[], ["OPEN"], ["சேலம்"] * 6])

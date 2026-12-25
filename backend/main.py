@@ -18,7 +18,7 @@ from backend.sarvam.document_reader import read_photo, tamil_words
 from backend.sarvam.speech_to_text import transcribe
 from backend.sarvam.text_to_speech import NORMAL_PACE, SLOWEST_PACE, speak
 from backend.splitter import split_word
-from backend.spoken_lines import ALL_LINES
+from backend.spoken_lines import ALL_LINES, NO_INTERNET, OTHER_ERROR
 
 MAX_AUDIO_BYTES = 2_000_000  # far more than one spoken word needs
 MAX_PHOTO_BYTES = 5_000_000  # the browser shrinks photos to well under this
@@ -113,6 +113,15 @@ def plan_lesson(
         "first_opening": as_json(lesson.opening(first_time=True)),
         "opening": as_json(lesson.opening(first_time=False)),
         "next_word": as_json(lesson.next_word()),
+        "reminder": as_json(lesson.reminder()),
+        "goodbye": {
+            "some_read": as_json(lesson.goodbye(any_read=True)),
+            "none_read": as_json(lesson.goodbye(any_read=False)),
+        },
+        "errors": {
+            "offline": as_json([lesson.Speech(NO_INTERNET)]),
+            "other": as_json([lesson.Speech(OTHER_ERROR)]),
+        },
         "load": as_json(lesson.everything_for(words)),
     }
 
@@ -132,16 +141,18 @@ async def attempt(
     word: Word,
     misses: Annotated[int, Query(ge=0, lt=lesson.MOST_MISSES)] = 0,
     not_heard: Annotated[int, Query(ge=0, lt=lesson.MOST_NOT_HEARD)] = 0,
+    checked: bool = True,
 ) -> dict[str, object]:
     """Check one try at a word and say what happens next.
 
     An empty body means the browser found the clip too short or too quiet. That
-    is "couldn't hear", and Saaras is not called.
+    is "couldn't hear", and Saaras is not called. checked is false for a word the
+    helper skipped.
     """
     audio = await read_audio(request)
     heard = await hear(request, audio) if audio else ""
     verdict = check(heard, word) if heard else Verdict.NOT_HEARD
-    turn = lesson.take_turn(word, verdict, lesson.Progress(misses, not_heard))
+    turn = lesson.take_turn(word, verdict, lesson.Progress(misses, not_heard), checked)
     return {
         "heard": heard,
         "misses": turn.progress.misses,

@@ -15,7 +15,7 @@ import {
 } from "./conductorArt";
 import { loudnessNow } from "./speech";
 
-export type Pose = "speaking" | "listening" | "tapping" | "happy" | "again";
+export type Pose = "speaking" | "listening" | "tapping" | "happy" | "again" | "button";
 
 const LEFT: Point = [107, 200];
 const RIGHT: Point = [213, 200];
@@ -23,10 +23,11 @@ const POINTING_ELBOW: Point = [56, 222];
 
 const stillness = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-/** How far to turn her forearm so the finger points at the real board or tile. */
-function angleToBoard(drawing: SVGSVGElement): number {
-  const target =
-    document.querySelector(".lit") ??
+/** How far to turn her forearm so the finger points at the real board, tile or button. */
+function angleTo(drawing: SVGSVGElement, atButton: boolean): number {
+  const target = atButton
+    ? document.querySelector(".main-button")
+    : document.querySelector(".lit") ??
     document.querySelector(".board-face") ??
     document.querySelector(".small-board"); // on the helper's reading screen
   const toScreen = drawing.getScreenCTM();
@@ -36,6 +37,8 @@ function angleToBoard(drawing: SVGSVGElement): number {
   const across = box.x + box.width / 2 - elbow.x;
   const up = elbow.y - (box.y + box.height / 2);
   const angle = (Math.atan2(across, up) * 180) / Math.PI;
+  // The button is below her. She always swings her arm out to the side, never across her body.
+  if (atButton) return Math.max(-185, Math.min(-100, angle > 0 ? angle - 360 : angle));
   return Math.max(-60, Math.min(14, angle)); // any further right and her hand would hide her face
 }
 
@@ -62,15 +65,16 @@ export function Conductor({ pose, speaking = false, litPart = null }: Props) {
   const [aim, setAim] = useState(0);
   const resting: Mouth = pose === "happy" ? "smile" : pose === "again" ? "kind" : "closed";
   const mouth = useMouth(speaking, resting);
-  const pointing = pose === "speaking" || pose === "tapping";
+  const atButton = pose === "button";
+  const pointing = pose === "speaking" || pose === "tapping" || atButton;
 
   useLayoutEffect(() => {
     if (!pointing) return;
-    const update = () => drawing.current && setAim(angleToBoard(drawing.current));
+    const update = () => drawing.current && setAim(angleTo(drawing.current, atButton));
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, [pointing, litPart]);
+  }, [pointing, atButton, litPart]);
 
   const handOnBag = <Arm shoulder={RIGHT} elbow={[252, 250]} wrist={[236, 292]} hand={<RestingHand turn={0} />} />;
   const handOnHip = <Arm shoulder={LEFT} elbow={[66, 246]} wrist={[96, 280]} hand={<RestingHand turn={180} />} />;
@@ -103,7 +107,7 @@ export function Conductor({ pose, speaking = false, litPart = null }: Props) {
             }
           />
           {handOnBag}
-          <Head mouth={mouth} look={[-2.5, -2]} tilt={-4} brow={2} />
+          <Head mouth={mouth} look={[-2.5, atButton ? 3 : -2]} tilt={-4} brow={2} />
         </>
       )}
       {pose === "listening" && (

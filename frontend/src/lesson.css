@@ -303,14 +303,36 @@ body:has(.lesson) {
   transition: background 0.25s, box-shadow 0.25s;
 }
 
-:is(.lesson, .helper) .main-button.start {
-  grid-column: 1 / -1;
-  width: 100%;
-  max-width: 20rem;
-  height: 5rem;
-  justify-self: center;
-  border-radius: 2.5rem;
-  font: 700 2rem/1 var(--tamil);
+/* "Press here": a ring grows out of the button, and on the first screen a finger taps it */
+.lesson .main-button.pulse { position: relative; }
+.lesson .main-button.pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0.5rem var(--orange);
+  pointer-events: none;
+  animation: pulse 1.6s ease-out infinite;
+}
+.finger { animation: finger 1.6s ease-in-out infinite; }
+.ripple { animation: ripple 1.6s ease-out infinite; }
+
+.goodbye { display: flex; justify-content: center; gap: 1.75rem; }
+.lesson .goodbye .main-button { width: 8.5rem; height: 8.5rem; }
+.lesson .goodbye .give-back { background: #e4f0ec; box-shadow: none; }
+.goodbye .hand-over { width: 6.25rem; margin: 0; }
+
+/* A small picture of what went wrong. Padi says it too. */
+.trouble {
+  grid-column: 3;
+  justify-self: end;
+  width: 4rem;
+  height: 4rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #8a3d0c;
+  background: #fff3dc;
 }
 
 :is(.lesson, .helper) .main-button.recording {
@@ -382,12 +404,15 @@ body:has(.lesson) {
 .sound-wave i:nth-child(5) { margin-right: calc(var(--button) + 2.4rem); }
 
 .sound-wave + .hear-again { visibility: hidden; }
+.sound-wave ~ .trouble { display: none; }
 
-.helper-note {
-  min-height: 1.25rem;
-  margin: 0.75rem 0 0;
-  text-align: center;
+@keyframes pulse {
+  from { opacity: 0.7; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.4); }
 }
+
+@keyframes finger { 40% { transform: translateY(-7px); } 60% { transform: none; } }
+@keyframes ripple { 55% { opacity: 0; } 65% { opacity: 1; } }
 
 @keyframes drop {
   from { transform: translateY(-70cqw); }

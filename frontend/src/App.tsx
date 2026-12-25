@@ -12,7 +12,7 @@ const PRACTICE_WORDS = ["சேலம்", "கடலூர்", "சிதம�
 /** A lesson without a photo, for testing. */
 function PracticeLesson() {
   const recorder = useWordRecorder();
-  return <LessonRun words={PRACTICE_WORDS} recorder={recorder} onExit={() => window.location.reload()} />;
+  return <LessonRun words={PRACTICE_WORDS} unchecked={[]} recorder={recorder} onExit={() => window.location.reload()} />;
 }
 
 /**

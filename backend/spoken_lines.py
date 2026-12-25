@@ -13,6 +13,9 @@ THEIR_TURN = "இப்போ நீங்க சொல்லுங்க"
 THIRD_MISS = "பரவாயில்ல, இத அடுத்த தடவை பாக்கலாம்"
 COULD_NOT_HEAR = "சரியா கேக்கல, கொஞ்சம் சத்தமா சொல்லுங்க"
 MIC_BUTTON = "இந்த பட்டன அழுத்திட்டு படிங்க"
+DEMO = "முதல்ல நான் படிச்சு காட்டுறேன், பாருங்க"
+NO_INTERNET = "இன்டர்நெட் இல்ல, கொஞ்ச நேரம் கழிச்சு மறுபடியும் அழுத்துங்க"
+OTHER_ERROR = "ஏதோ சரியா வேலை செய்யல, மறுபடியும் அழுத்துங்க"
 
 # How many words were read on the first try, from 1 to 5.
 SUMMARY = {
@@ -34,6 +37,9 @@ ALL_LINES = frozenset(
         THIRD_MISS,
         COULD_NOT_HEAR,
         MIC_BUTTON,
+        DEMO,
+        NO_INTERNET,
+        OTHER_ERROR,
         *SUMMARY.values(),
         END_SOME_READ,
         END_NONE_READ,
