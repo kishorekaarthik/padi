@@ -40,9 +40,11 @@ Document AI can get a letter wrong, for example in a blurry or crowded photo. Pa
 
 These checks are only for lessons. The sign is read aloud just as Document AI read it. The checks also miss some mistakes, as the results below show.
 
-## When an answer is slow
+## When an answer takes too long
 
-If Saaras hasn't answered after 3.5 seconds, Padi asks once more at 4 seconds. If there is still no answer after 7.5 seconds, she says she couldn't hear, and it doesn't count as a miss. The page itself stops waiting after 8 seconds, for example on a slow connection. After 2 seconds, a thought bubble shows that Padi is thinking. A second try is paid for too.
+This is mostly for slow internet. In our test of 30 recordings, the middle time for a Saaras call was 0.29 seconds. We also saw a few waits of 7 to 11 seconds, but those were probably caused by our own test traffic, not by Saaras.
+
+If no answer has come after 3.5 seconds, Padi asks once more at 4 seconds. If there is still no answer after 7.5 seconds, she says she couldn't hear, and it doesn't count as a miss. The page itself stops waiting after 8 seconds, for example on a slow connection. After 2 seconds, a thought bubble shows that Padi is thinking. A second try is paid for too.
 
 ## Danger signs
 
