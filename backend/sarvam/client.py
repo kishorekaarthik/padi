@@ -18,6 +18,17 @@ from backend.sarvam.errors import NoAnswer, SarvamError
 T = TypeVar("T")
 
 RETRY_WAIT_SECONDS = 1.0
+# httpx closes a connection after 5 idle seconds. In a lesson, the tries are further apart than
+# that, so each one had to connect again first. That took about as long as Saaras itself.
+KEEP_CONNECTION_SECONDS = 300
+
+
+def open_connections() -> httpx.Client:
+    """Every call sets its own timeout, with options()."""
+    limits = httpx.Limits(
+        max_connections=100, max_keepalive_connections=20, keepalive_expiry=KEEP_CONNECTION_SECONDS
+    )
+    return httpx.Client(follow_redirects=True, limits=limits)
 
 
 @lru_cache(maxsize=1)
@@ -26,7 +37,7 @@ def get_client() -> SarvamAI:
     key = os.getenv("SARVAM_API_KEY", "").strip()
     if not key:
         raise SarvamError("SARVAM_API_KEY is missing. Add it to the .env file.")
-    return SarvamAI(api_subscription_key=key)
+    return SarvamAI(api_subscription_key=key, httpx_client=open_connections())
 
 
 def options(timeout_seconds: float) -> RequestOptions:

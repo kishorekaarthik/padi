@@ -5,12 +5,14 @@ import threading
 import time
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from types import SimpleNamespace
 
 import pytest
 from sarvamai import SarvamAI
 from sarvamai.environment import SarvamAIEnvironment
 
 from backend.sarvam import speech_to_text
+from backend.sarvam.client import open_connections
 from backend.sarvam.errors import NoAnswer
 
 SLOW, QUICK = 1.0, 0.0  # seconds
@@ -72,3 +74,32 @@ def test_padi_stops_waiting_after_two_slow_answers(delays: list[float]) -> None:
 def test_the_real_limits_stay_under_eight_seconds() -> None:
     longest = 2 * speech_to_text.QUICK_TIMEOUT_SECONDS + speech_to_text.QUICK_RETRY_WAIT_SECONDS
     assert longest <= 7.5
+
+
+def test_the_connection_is_kept_between_tries_in_a_lesson(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A learner takes longer than the usual 5 seconds between words. A new connection each time is slower."""
+    seen: list[int] = []
+
+    class Sarvam(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def do_GET(self) -> None:
+            seen.append(self.client_address[1])  # a new connection comes from a new port
+            self.send_response(200)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def log_message(self, *_: object) -> None:
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Sarvam)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    now, real = [0.0], time.monotonic
+    monkeypatch.setattr("httpcore._sync.http11.time", SimpleNamespace(monotonic=lambda: real() + now[0]))
+    with open_connections() as http:
+        for later in (0, 60, 120):
+            now[0] = later
+            http.get(f"http://127.0.0.1:{server.server_port}/")
+    server.shutdown()
+    server.server_close()
+    assert len(set(seen)) == 1
