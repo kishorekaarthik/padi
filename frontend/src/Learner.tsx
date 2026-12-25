@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { chooseWords, getPhotoGuide, problemKind, readPhoto, type ChosenWord, type PhotoGuide, type Sign } from "./api";
+import { chooseWords, getMeaning, getPhotoGuide, problemKind, readPhoto, type ChosenWord, type PhotoGuide, type Sign } from "./api";
 import { CameraStep } from "./CameraStep";
+import { AskAkka } from "./AskAkka";
 import { Conductor, type Pose } from "./Conductor";
-import { isFirstTime, markHeard } from "./firstTime";
+import { isFirstTime, markHeard, sayAgain } from "./firstTime";
 import { AgainIcon, CameraIcon, GearIcon, NoIcon, NoInternetIcon, NoPhotoIcon, PictureIcon, SpeakerIcon, StepsMark, TickIcon, WaitIcon } from "./icons";
 import { Lesson } from "./Lesson";
 import "./lesson.css";
@@ -16,6 +17,7 @@ import { useReminder } from "./useReminder";
 import { useScreenOn } from "./screenOn";
 import { useWordRecorder } from "./useWordRecorder";
 
+const TIMES_TO_EXPLAIN_BUTTON = 2; // more would be annoying
 const FEWEST_WORDS = 2; // with fewer, Padi only reads the sign aloud
 
 type Stage =
@@ -24,6 +26,7 @@ type Stage =
   | "looking" // Document AI is reading the photo
   | "retry" // no answer, so the same photo can be sent again
   | "reading" // Padi reads the sign aloud
+  | "explaining" // they asked what the sign means
   | "offer" // would you like to try?
   | "getting ready" // yes, but the sounds are still loading
   | "after"; // no lesson: hear the sign again, or take another photo
@@ -44,6 +47,7 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
   const [lesson, setLesson] = useState<SignLesson | null>(null);
   const words = useRef<ChosenWord[]>([]);
   const coming = useRef<Promise<SignLesson> | null>(null);
+  const meaning = useRef<Promise<Speech[]> | null>(null); // what the sign means, if they ask
   const visit = useRef(0); // goes up when the learner moves on, so older work stops
 
   async function loadGuide() {
@@ -124,13 +128,14 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
       return void speak(kind === "offline" ? guide?.offline : guide?.other);
     }
     if (!current()) return;
-    if (found.lines.length === 0) {
+    if (found.lines.length === 0 && !found.danger) {
       await looking;
       return current() ? askForAnother() : undefined;
     }
 
     // The words are checked and the lesson is loaded while Padi reads the sign aloud.
-    const chosen = chooseWords(found.words).catch(() => []);
+    // A danger sign is not for practising, so it gets no lesson.
+    const chosen = found.danger ? Promise.resolve([]) : chooseWords(found.words).catch(() => []);
     void chosen.then((good) => {
       if (!current() || good.length < FEWEST_WORDS) return;
       words.current = good;
@@ -138,6 +143,8 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
       coming.current.catch(() => (coming.current = null)); // tried again if they say yes
     });
     void prepareSounds(found.say, () => undefined).catch(() => undefined);
+    // For a danger sign, she only reads it and warns again. No model is asked.
+    meaning.current = found.danger ? Promise.resolve(found.say) : prepareMeaning(found);
     const cut = await cutOut(taken, around(found.lines.map((line) => line.box))).catch(() => taken);
     await looking;
     if (!current()) return;
@@ -145,7 +152,7 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
     setCloseUp(cut);
     setSign(found);
     setStage("reading");
-    await speak(guide?.sign_says);
+    if (found.lines.length > 0) await speak(guide?.sign_says);
     // Each line starts as soon as its own sound is here, so a slow connection matters less.
     for (const line of found.say) {
       await prepareSounds([line], () => undefined).catch(() => undefined);
@@ -155,7 +162,35 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
     const enough = (await chosen).length >= FEWEST_WORDS;
     if (!current()) return;
     setStage(enough ? "offer" : "after");
+    if (found.danger) return; // the warning is the last thing they should hear
+    if (sayAgain("askMeaning", TIMES_TO_EXPLAIN_BUTTON)) await speak(guide?.ask_meaning);
+    if (!current()) return; // they have already tapped something
     void speak(enough ? guide?.offer : guide?.no_lesson);
+  }
+
+  /** Never fails: without an answer, Padi reads the sign again, and the next tap tries again. */
+  function prepareMeaning(found: Sign): Promise<Speech[]> {
+    const work: Promise<Speech[]> = getMeaning(found)
+      .then(async (speeches) => {
+        await prepareSounds(speeches, () => undefined);
+        return speeches;
+      })
+      .catch(() => {
+        if (meaning.current === work) meaning.current = null; // not if there is a new photo by now
+        return found.say;
+      });
+    return work;
+  }
+
+  async function explain() {
+    if (!sign) return;
+    const back = stage;
+    const current = moveOn("explaining");
+    meaning.current ??= prepareMeaning(sign);
+    const speeches = await meaning.current;
+    if (!current()) return;
+    await speak(speeches);
+    if (current()) setStage(back);
   }
 
   function askForAnother() {
@@ -202,6 +237,7 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
     dropPictures(lesson);
     coming.current?.then(dropPictures, () => undefined);
     coming.current = null;
+    meaning.current = null;
     words.current = [];
     setLesson(null);
     setPhoto(null);
@@ -242,10 +278,11 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
     );
   }
 
-  const busy = stage === "looking" || stage === "reading" || stage === "getting ready";
+  const busy = ["looking", "reading", "explaining", "getting ready"].includes(stage);
   let pose: Pose = busy ? "speaking" : "button";
   if (saying && saying.part !== null) pose = "tapping";
   if (stage === "looking") pose = "listening";
+  const showingAsk = saying !== null && saying.text === guide?.ask_meaning[0]?.text;
 
   return (
     <main className="lesson">
@@ -268,14 +305,21 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
             {sign && <SignLines lines={sign.lines.map((line) => line.text)} lit={saying?.part ?? null} />}
           </div>
         )}
-        <Conductor pose={pose} speaking={saying !== null} litPart={saying?.part} />
+        <Conductor pose={pose} speaking={saying !== null} litPart={saying?.part} button={showingAsk ? ".ask-akka" : undefined} />
       </div>
       <div className="panel">
         <div className="choices">
-          {(stage === "offer" || stage === "after" || stage === "reading") && sign && (
-            <button className={stage === "reading" ? "hear-again on" : "hear-again"} disabled={busy} onClick={() => void hearAgain()}>
-              <SpeakerIcon />
-            </button>
+          {["offer", "after", "reading", "explaining"].includes(stage) && sign && (
+            <div className="about-sign">
+              <button className={stage === "reading" ? "hear-again on" : "hear-again"} disabled={busy} onClick={() => void hearAgain()}>
+                <SpeakerIcon />
+              </button>
+              {stage !== "reading" && (
+                <button className={`hear-again${stage === "explaining" ? " on" : ""}${showingAsk ? " here" : ""}`} disabled={busy} onClick={() => void explain()}>
+                  <AskAkka />
+                </button>
+              )}
+            </div>
           )}
           {stage === "offer" && (
             <>
@@ -289,7 +333,7 @@ export function Learner({ onHelper }: { onHelper: () => void }) {
           {stage === "retry" && photo && (
             <button className="main-button pulse" onClick={() => void readIt(photo)}><AgainIcon /></button>
           )}
-          {(stage === "looking" || stage === "getting ready") && <span className="main-button checking"><WaitIcon /></span>}
+          {(stage === "looking" || stage === "getting ready" || (stage === "explaining" && !saying)) && <span className="main-button checking"><WaitIcon /></span>}
           {trouble && <span className="trouble">{trouble === "camera" ? <NoPhotoIcon /> : <NoInternetIcon />}</span>}
           {trouble === "camera" && (
             <label className="hear-again" aria-label="Choose a photo from the phone">

@@ -8,20 +8,23 @@ from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
-from pydantic import StringConstraints
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from backend import lesson
 from backend.checker import Verdict, check
+from backend.danger import is_danger
 from backend.helper_check import MOST_TRIES, check_reading
 from backend.sarvam.client import SarvamError
 from backend.sarvam.document_reader import (
     LONGEST_LINE,
+    MOST_LINES,
     read_photo,
     tamil_lines,
     tamil_words,
 )
 from backend.sarvam.speech_to_text import transcribe
 from backend.sarvam.text_to_speech import NORMAL_PACE, SLOWEST_PACE, speak
+from backend.sign_meaning import find_meaning, needs_care
 from backend.splitter import split_word
 from backend.spoken_lines import ALL_LINES, NO_INTERNET, OTHER_ERROR
 from backend.word_checks import MOST_TO_CHECK, choose_words
@@ -36,10 +39,21 @@ AUDIO_TYPES = {"audio/webm": "webm", "audio/mp4": "mp4", "audio/ogg": "ogg"}
 PHOTO_TYPES = {b"\xff\xd8\xff": "jpeg", b"\x89PNG\r\n\x1a\n": "png"}
 
 TAMIL_WORD = r"^[\u0b80-\u0bff][\u0b80-\u0bff ]*$"
-SIGN_LINE = r"[\u0b80-\u0bff0-9A-Za-z ]+"  # Tamil, and short numbers such as 21G
+SIGN_LINE = r"[\u0b80-\u0bff0-9A-Za-z ,]+"  # Tamil, and short numbers such as 21G
 MOST_ENGLISH = 4  # letters in a sign line, so this route can't be used to speak English
 Word = Annotated[str, Query(max_length=40, pattern=TAMIL_WORD)]
 TamilWord = Annotated[str, StringConstraints(max_length=40, pattern=TAMIL_WORD)]  # in a list
+
+
+def sign_line(text: str) -> str:
+    """Refuse text that Padi could not have read from a sign, or said about one."""
+    english = len(re.findall("[A-Za-z]", text))
+    if len(text) > LONGEST_LINE or not re.fullmatch(SIGN_LINE, text) or english > MOST_ENGLISH:
+        raise ValueError("Not a line from a Tamil sign.")
+    return text
+
+
+SignLine = Annotated[str, AfterValidator(sign_line)]  # in a list
 
 app = FastAPI(title="Padi")
 log = logging.getLogger("uvicorn.error")  # shows in the same window as the server
@@ -78,7 +92,10 @@ async def photo_words(request: Request) -> dict[str, object]:
     """Return the Tamil on a sign. The photo is kept in memory and never saved.
 
     words is each word once. lines is the whole sign, with the part of the photo each
-    line is in, and say is how Padi reads it aloud.
+    line is in, and say is how Padi reads it aloud. danger means Padi warns
+    the learner right away and offers no lesson. careful means it is about medicine, money
+    or the law, so it must not be explained. Both count English words too, even though
+    Padi doesn't read those out.
     """
     photo = await read_body(request, MAX_PHOTO_BYTES, "The photo is too big.")
     kind = next((name for start, name in PHOTO_TYPES.items() if photo.startswith(start)), None)
@@ -89,11 +106,28 @@ async def photo_words(request: Request) -> dict[str, object]:
     except SarvamError as error:
         raise HTTPException(502, str(error)) from None
     lines = tamil_lines(blocks)
+    text = "\n".join(block.text for block in blocks)
+    danger = is_danger(text)
     return {
-        "words": tamil_words("\n".join(block.text for block in blocks)),
+        "words": tamil_words(text),
         "lines": [asdict(line) for line in lines],
-        "say": as_json(lesson.read_sign([line.text for line in lines])),
+        "say": as_json(lesson.read_sign([line.text for line in lines], danger)),
+        "danger": danger,
+        "careful": needs_care(text),
     }
+
+
+class SignText(BaseModel):
+    """The lines Padi read aloud, as /api/photo gave them."""
+
+    lines: list[SignLine] = Field(min_length=1, max_length=MOST_LINES)
+    careful: bool
+
+
+@app.post("/api/sign-meaning")
+def sign_meaning(sign: SignText) -> dict[str, object]:
+    """What Padi says if the learner asks what the sign means. Nothing is saved."""
+    return {"say": as_json(find_meaning(sign.lines, sign.careful).say)}
 
 
 @app.get("/api/photo-guide")
@@ -196,16 +230,17 @@ async def attempt(
 
 
 def check_padi_says(text: str) -> bool:
-    """Allow Padi's own lines, short Tamil words and lines of a sign. Refuse the rest.
+    """Allow Padi's own lines, short Tamil words, and a sign or its meaning. Refuse the rest.
 
-    Returns False for a line of a sign, which must not be saved.
+    Returns False for a line of a sign or its meaning, which must not be saved.
     """
     if text in ALL_LINES or (len(text) <= 40 and " " not in text and re.match(TAMIL_WORD, text)):
         return True
-    english = len(re.findall("[A-Za-z]", text))
-    if len(text) <= LONGEST_LINE and re.fullmatch(SIGN_LINE, text) and english <= MOST_ENGLISH:
-        return False
-    raise HTTPException(422, "Padi can only say its own lines and the words on a sign.")
+    try:
+        sign_line(text)
+    except ValueError:
+        raise HTTPException(422, "Padi can only say its own lines and the words on a sign.") from None
+    return False
 
 
 @app.post("/api/stall", status_code=204)

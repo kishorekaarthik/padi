@@ -10,9 +10,10 @@ The learner uses Padi alone. The screens have no buttons to read, and Padi speak
 
 1. **Take a photo of a sign.** Document AI reads the text, and Padi keeps the Tamil words.
 2. **Hear it.** Bulbul reads the whole sign aloud, and each line lights up. This helps right away, for example to catch a bus.
-3. **Try it.** Padi offers a short lesson of up to 3 words from the sign, in a new order. The learner's own photo of the sign stays above each word.
-4. **Read aloud.** Saaras listens, and plain Python code compares what it heard with the printed word. A language model never decides if the reading was right.
-5. **Get help.** After a second miss, Padi says the word slowly and in parts.
+3. **Ask what it means, if you want.** Tapping the picture of the conductor with a question mark gives one everyday sentence about the sign, written by Sarvam 105B. See the limits below.
+4. **Try it.** Padi offers a short lesson of up to 3 words from the sign, in a new order. The learner's own photo of the sign stays above each word.
+5. **Read aloud.** Saaras listens, and plain Python code compares what it heard with the printed word. A language model never decides if the reading was right.
+6. **Get help.** After a second miss, Padi says the word slowly and in parts.
 
 A family member can open the helper screens with the small gear button, to fix spellings and pick the words themselves.
 
@@ -34,6 +35,22 @@ Document AI can get a letter wrong, for example in a blurry or crowded photo. Pa
 - The learner's own photo of the sign is shown with the word, so they see the real letters too.
 
 These checks are only for lessons. The sign is read aloud just as Document AI read it. The checks also miss some mistakes, as the results below show.
+
+## Danger signs
+
+If a sign has a word such as அபாயம் (danger), மின்சாரம் (electricity), விஷம் (poison), தொடாதீர் (do not touch) or DANGER, Padi warns the learner right after reading it: it is dangerous, don't touch it and don't go near. That sign gets no lesson. A word list in code decides this, not a language model. It can miss a danger sign that uses other words, or that Document AI misreads.
+
+## What does this sign mean?
+
+This is the only place where a language model writes something Padi says. It has strict limits:
+
+- **Medicine, money and legal signs are never explained.** Padi reads the exact text again and says to check with someone. A word list in code finds these signs, and sarvam-prism is asked as well.
+- **Place names, shop names and bus boards** get a fixed line, without asking 105B.
+- **Code rejects** an answer that is too long, isn't in Tamil, isn't respectful, mostly repeats the sign, or has a number that isn't on the sign.
+- **sarvam-prism rejects** an answer that seems to change the meaning.
+- If two answers are rejected, Padi just reads the sign again.
+
+A wrong sentence can still get through. In a small test with typed signs, Prism rejected 16 of 19 wrong sentences and kept 21 of 21 good ones. We chose the limits on those same sentences, so expect worse on new signs. To see the answers for ten signs that were not used for this, run `.venv\Scripts\python scripts/evaluate_sign_meanings.py new`, which uses a few credits.
 
 ## Run it on your computer
 
@@ -92,7 +109,7 @@ So some misspelt words still get through. Prism gives each word a score from 0 t
 
 ## Privacy
 
-Recordings and photos are sent to Sarvam to be turned into text. The text of a sign is also sent to Sarvam to be spoken and checked. Padi's own server keeps recordings, photos and whole lines of a sign in memory only and never saves them. It does keep the computer voice's audio of single words, so the same word isn't paid for twice.
+Recordings and photos are sent to Sarvam to be turned into text. The text of a sign is also sent to Sarvam to be spoken, checked and explained. Padi's own server keeps recordings, photos and whole lines of a sign in memory only and never saves them. It does keep the computer voice's audio of single words, so the same word isn't paid for twice.
 
 ## Credits
 

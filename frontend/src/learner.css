@@ -28,6 +28,11 @@
 .sign-lines .lit { background: #17755f; box-shadow: inset 0 0 0 2px #ffffff, 0 0 0 3px #ffb765; }
 
 .choices { width: 100%; display: flex; align-items: center; justify-content: center; gap: 1.4rem; }
+.about-sign { flex: none; display: flex; flex-direction: column; gap: 0.8rem; }
+.about-sign .here { box-shadow: 0 0 0 0.3rem #e8622c; animation: fade 1.2s infinite; }
+.about-sign .ask-akka { width: 84%; overflow: visible; }
+.ask-akka .question { fill: none; stroke: #e8622c; stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; }
+.ask-akka .question.edge { stroke: #ffffff; stroke-width: 29; }
 .choices .hear-again { position: relative; flex: none; min-height: 0; }
 .choices .hear-again input { position: absolute; inset: 0; width: 100%; opacity: 0; }
 .choices .trouble { flex: none; }

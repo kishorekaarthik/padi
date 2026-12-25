@@ -24,9 +24,9 @@ const POINTING_ELBOW: Point = [56, 222];
 const stillness = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 /** How far to turn her forearm so the finger points at the real board, tile or button. */
-function angleTo(drawing: SVGSVGElement, atButton: boolean): number {
+function angleTo(drawing: SVGSVGElement, atButton: boolean, button: string): number {
   const target = atButton
-    ? document.querySelector(".main-button")
+    ? document.querySelector(button)
     : document.querySelector(".lit") ??
     document.querySelector(".board-face") ??
     document.querySelector(".small-board"); // on the helper's reading screen
@@ -57,10 +57,16 @@ function useMouth(speaking: boolean, resting: Mouth): Mouth {
   return stillness.matches ? "half" : mouth;
 }
 
-type Props = { pose: Pose; speaking?: boolean; litPart?: number | null };
+type Props = {
+  pose: Pose;
+  speaking?: boolean;
+  litPart?: number | null;
+  /** Which button she points at, in the "button" pose. */
+  button?: string;
+};
 
 /** The bus conductor who guides the lesson and the helper. She only shows what is happening. */
-export function Conductor({ pose, speaking = false, litPart = null }: Props) {
+export function Conductor({ pose, speaking = false, litPart = null, button = ".main-button" }: Props) {
   const drawing = useRef<SVGSVGElement>(null);
   const [aim, setAim] = useState(0);
   const resting: Mouth = pose === "happy" ? "smile" : pose === "again" ? "kind" : "closed";
@@ -70,11 +76,11 @@ export function Conductor({ pose, speaking = false, litPart = null }: Props) {
 
   useLayoutEffect(() => {
     if (!pointing) return;
-    const update = () => drawing.current && setAim(angleTo(drawing.current, atButton));
+    const update = () => drawing.current && setAim(angleTo(drawing.current, atButton, button));
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, [pointing, atButton, litPart]);
+  }, [pointing, atButton, button, litPart]);
 
   const handOnBag = <Arm shoulder={RIGHT} elbow={[252, 250]} wrist={[236, 292]} hand={<RestingHand turn={0} />} />;
   const handOnHip = <Arm shoulder={LEFT} elbow={[66, 246]} wrist={[96, 280]} hand={<RestingHand turn={180} />} />;

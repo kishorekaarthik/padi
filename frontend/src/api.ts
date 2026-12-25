@@ -79,12 +79,23 @@ export type Sign = {
   lines: { text: string; box: Box | null }[];
   /** How Padi reads the sign aloud. */
   say: Speech[];
+  /** Padi warns right after reading the sign (it is the last part of say), with no lesson. */
+  danger: boolean;
+  /** The sign has a word about medicine, money or the law, so it must not be explained. */
+  careful: boolean;
 };
 
 export const readPhoto = (photo: Blob): Promise<Sign> => call("/api/photo", send(photo));
 
 /** The Tamil words on a sign, for the helper. */
 export const readSign = async (photo: Blob): Promise<string[]> => (await readPhoto(photo)).words;
+
+/** What Padi says if the learner asks what the sign means. */
+export async function getMeaning({ lines, careful }: Sign): Promise<Speech[]> {
+  const body = JSON.stringify({ lines: lines.map((line) => line.text), careful });
+  const headers = { "Content-Type": "application/json" };
+  return (await call<{ say: Speech[] }>("/api/sign-meaning", { method: "POST", headers, body })).say;
+}
 
 const MOST_TO_CHECK = 8; // the same limit as word_checks.py
 
@@ -100,7 +111,7 @@ export async function chooseWords(words: string[]): Promise<ChosenWord[]> {
 }
 
 type GuideLine =
-  | "ai_voice" | "no_cards" | "take_photo" | "looking" | "no_words" | "sign_says" | "offer"
+  | "ai_voice" | "no_cards" | "take_photo" | "looking" | "no_words" | "sign_says" | "ask_meaning" | "danger" | "offer"
   | "no_lesson" | "goodbye_buttons" | "offline" | "other";
 
 /** What Padi says on the photo screens. */

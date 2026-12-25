@@ -1,6 +1,7 @@
 """Every line Padi can say. Edit the wording here and nowhere else.
 
-A language model never writes or changes these while the app runs.
+A language model never writes or changes these while the app runs. The one spoken
+sentence that isn't here is the meaning of a sign, which 105B writes (sign_meaning.py).
 """
 
 AI_VOICE = "நான் பேசுறது கம்ப்யூட்டர் குரல், நிஜ மனுஷன் இல்ல"
@@ -25,6 +26,10 @@ NO_WORDS = "எழுத்து சரியா தெரியல, கிட�
 SIGN_SAYS = "இதுல இப்படி எழுதியிருக்கு"
 OFFER = "இப்போ நீங்களே படிச்சு பாக்கலாமா?"
 NO_LESSON = "பரவாயில்ல, அடுத்த தடவை பாக்கலாம்"
+ONLY_A_NAME = "இது ஊர் இல்லன்னா கடை பேரு"
+ASK_SOMEONE = "இத யாராவது ஒருத்தர்கிட்ட கேட்டு உறுதி பண்ணிக்கோங்க"
+DANGER = "இது ஆபத்து, தொடாதீங்க, கிட்ட போகாதீங்க"
+ASK_MEANING = "இதுக்கு என்ன அர்த்தம்னு கேக்க, அக்கா படத்த அழுத்துங்க"
 GOODBYE_BUTTONS = "மறுபடியும் படிக்க ஆரஞ்சு பட்டன அழுத்துங்க, வேற போர்ட பாக்க கேமரா பட்டன அழுத்துங்க"
 
 # How many words were read on the first try, from 1 to 5.
@@ -57,6 +62,10 @@ ALL_LINES = frozenset(
         SIGN_SAYS,
         OFFER,
         NO_LESSON,
+        ONLY_A_NAME,
+        ASK_SOMEONE,
+        DANGER,
+        ASK_MEANING,
         GOODBYE_BUTTONS,
         *SUMMARY.values(),
         END_SOME_READ,
