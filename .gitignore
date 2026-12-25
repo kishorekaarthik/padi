@@ -47,3 +47,9 @@ node_modules/
 dist/
 __pycache__/
 .pytest_cache/
+
+# Spoken audio made by Bulbul, kept to save credits
+.cache/
+
+# Voice recordings for the Saaras test
+eval/clips/

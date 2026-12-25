@@ -6,23 +6,18 @@ body {
 }
 
 main {
-  min-height: 100dvh;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2rem;
+  max-width: 32rem;
+  margin: 0 auto;
   padding: 1rem;
   text-align: center;
 }
 
-button {
-  min-width: 14rem;
-  min-height: 6rem;
+.main-button {
+  width: 100%;
+  min-height: 8rem;
   border: 0;
   border-radius: 1.5rem;
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   color: white;
   background: #0b6e4f;
   /* Stop a long press from scrolling the page or selecting the label. */
@@ -31,15 +26,44 @@ button {
   -webkit-user-select: none;
 }
 
-button.recording {
+.main-button.starting,
+.main-button.checking {
+  background: #52606d;
+}
+
+.main-button.recording {
   background: #b45309;
 }
 
-button:disabled {
-  opacity: 0.6;
+p {
+  min-height: 1.5rem;
 }
 
-p {
+small {
+  display: block;
+  color: #52606d;
+}
+
+.settings label {
+  display: inline-block;
+  padding: 0.75rem;
+}
+
+.attempts {
+  list-style: none;
+  padding: 0;
+  text-align: left;
+}
+
+.attempts li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid #d9d2c3;
+}
+
+.attempts button {
   min-height: 3rem;
-  font-size: 1.5rem;
+  white-space: nowrap;
 }
