@@ -30,6 +30,7 @@ import { readTwice } from "./signFrame";
 import { markTried } from "./sound";
 import { SoundWave } from "./SoundWave";
 import { hush, prepareSounds, say, type Speech } from "./speech";
+import { mayPress, micLook } from "./theirTurn";
 import { useReminder } from "./useReminder";
 import { useScreenOn } from "./screenOn";
 import { useSignTurn, type SignTurn } from "./useSignTurn";
@@ -247,6 +248,13 @@ export function Learner() {
     }
     if (visit.current === mine) signTurn.clear();
     return result === "read";
+  }
+
+  /** They may press while Padi is still asking. Then she stops, so she isn't in the recording. */
+  function startReading() {
+    hush();
+    setSaying(null);
+    signTurn.press();
   }
 
   /** Our drawn signs are already known, so nothing is sent to be read or checked. */
@@ -499,6 +507,7 @@ export function Learner() {
   const busy = ["looking", "reading", "explaining", "getting ready"].includes(stage);
   let pose: Pose = busy ? "speaking" : "button";
   if (turn || (saying && saying.part !== null)) pose = "tapping";
+  if (turn && saying?.at_button) pose = "button"; // "press the button and read"
   if (turn && recorder.phase !== "idle") pose = "listening";
   if (turn && saying?.text === guide?.correct[0]?.text) pose = "happy";
   if (stage === "looking") pose = "listening";
@@ -557,9 +566,9 @@ export function Learner() {
               <SpeakerIcon />
             </button>
             <RecordButton
-              status={turnStatus(turn, recorder.phase)}
-              disabled={turn.status !== "waiting"}
-              onPress={signTurn.press}
+              status={micLook(turn.status, recorder.phase)}
+              disabled={!mayPress(turn.status)}
+              onPress={startReading}
               onRelease={() => void signTurn.release()}
             >
               {turn.status === "checking" && !saying ? <WaitIcon /> : <MicIcon />}
@@ -624,11 +633,6 @@ export function Learner() {
 
 const NOTHING: Speech[] = [];
 const LIMIT_LINE = { limitToday: "limit_today", limitHour: "limit_hour" } as const;
-
-function turnStatus({ status }: SignTurn, phase: "idle" | "starting" | "recording"): string {
-  if (phase !== "idle") return phase;
-  return status === "waiting" ? "pulse" : status === "checking" ? "checking" : "talking";
-}
 
 /** The Tamil on the sign, line by line. The line Padi is reading is lit, or the learner's word. */
 function SignLines({ lines, lit, turn }: { lines: string[]; lit: number | null; turn: SignTurn | null }) {

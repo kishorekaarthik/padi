@@ -1,12 +1,11 @@
 import { useRef, useState } from "react";
 import { tryWord } from "./api";
 import type { CheckedWord } from "./progress";
+import { WAIT_MS, type TurnStatus } from "./theirTurn";
 import type { WordRecorder } from "./useWordRecorder";
 
-const QUIET_MS = 6000; // then Padi reads the word herself
-
 /** line is where the word is on the sign. */
-export type SignTurn = { word: string; line: number | null; status: "asking" | "waiting" | "checking" };
+export type SignTurn = { word: string; line: number | null; status: TurnStatus };
 
 /** Quiet also means that Padi couldn't hear or had no answer. It never counts against anyone. */
 export type Answer = { result: "read" | "wrong" | "quiet"; heard: string };
@@ -28,7 +27,7 @@ export function useSignTurn(recorder: WordRecorder) {
     setTurn({ word: next.text, line, status: "asking" });
   }
 
-  /** Waits for one try, or until they have been quiet for a while. */
+  /** Waits for one try, or until they have been quiet for a while. They may have started already. */
   function wait(): Promise<Answer> {
     setStatus("waiting");
     return new Promise((resolve) => {
@@ -37,14 +36,14 @@ export function useSignTurn(recorder: WordRecorder) {
         finish.current = null;
         resolve(answer);
       };
-      timer.current = setTimeout(giveUp, QUIET_MS);
+      if (!recorder.isRecording()) timer.current = setTimeout(giveUp, WAIT_MS);
     });
   }
 
   const giveUp = () => finish.current?.(QUIET);
 
   function press() {
-    if (!finish.current || recorder.isRecording()) return;
+    if (!word.current || recorder.isRecording()) return;
     clearTimeout(timer.current); // recording also ends by itself after a silence
     try {
       recorder.press(() => void release());
@@ -69,6 +68,7 @@ export function useSignTurn(recorder: WordRecorder) {
   function clear() {
     giveUp();
     if (recorder.isRecording()) void recorder.release();
+    word.current = null;
     setTurn(null);
   }
 

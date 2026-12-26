@@ -41,7 +41,7 @@ DANGER = "இது ஆபத்து, தொடாதீங்க, கிட�
 DANGER_PLACE = "இது ஆபத்தான இடம், ஜாக்கிரதையா இருங்க"
 ASK_MEANING = "இதுக்கு என்ன அர்த்தம்னு கேக்க, அக்கா படத்த அழுத்துங்க"
 # When the learner knows some of the words, or comes back
-YOU_KNOW_THIS = "இந்த வார்த்தை உங்களுக்கு தெரியும், நீங்களே படிங்க"
+YOU_KNOW_THIS = "பட்டன அழுத்திட்டு நீங்களே படிங்க"
 SEEN_BEFORE = "இந்த போர்ட முன்னாடியே பாத்தோம்ல"
 WELCOME_BACK = "மறுபடியும் வந்ததுல சந்தோஷம், பழைய வார்த்தைய முதல்ல பாக்கலாம்"
 GOODBYE_BUTTONS = "மறுபடியும் படிக்க ஆரஞ்சு பட்டன அழுத்துங்க, வேற போர்ட பாக்க கேமரா பட்டன அழுத்துங்க"
@@ -91,7 +91,7 @@ ENGLISH = {
     DANGER_PLACE: "This is a dangerous place. Be careful.",
     ASK_MEANING: "To ask what this means, press the picture of akka.",
     GOODBYE_BUTTONS: "Press the orange button to read again, or the camera button for another sign.",
-    YOU_KNOW_THIS: "You know this word. Read it yourself.",
+    YOU_KNOW_THIS: "Press the button and read this one yourself.",
     SEEN_BEFORE: "We've seen this sign before, haven't we?",
     WELCOME_BACK: "Happy you came back! Let's look at the old word first.",
     LIMIT_TODAY: "That's enough for today. Let's meet again tomorrow.",

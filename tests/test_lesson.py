@@ -143,3 +143,12 @@ def test_a_blocked_mic_or_camera_is_explained_with_another_way_to_go_on() -> Non
     plan = TestClient(app).get("/api/lesson", params={"words": [WORD]}).json()
     assert [s["text"] for s in plan["errors"]["mic"]] == [lines.MIC_BLOCKED]
     assert lines.MIC_BLOCKED in {s["text"] for s in plan["load"]}  # ready before it is needed
+
+
+def test_at_a_word_on_a_sign_padi_always_says_to_press_the_button() -> None:
+    # Before 26 Dec she only said "read it yourself". A learner would read aloud without the
+    # button, Padi couldn't hear it, and then she read over them.
+    guide = photo_guide()
+    assert [s.text for s in guide["you_know"]] == ["பட்டன அழுத்திட்டு நீங்களே படிங்க"]
+    for name in ("you_know", "show_word"):
+        assert guide[name][-1].at_button and "பட்டன அழுத்திட்டு" in guide[name][-1].text
