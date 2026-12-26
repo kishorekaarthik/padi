@@ -1,0 +1,17 @@
+/* The /about page: English for visitors. No code runs on it, so it loads fast on a cheap phone. */
+body { margin: 0; font: 400 1.05rem/1.55 system-ui, sans-serif; color: #1f2a28; background: #f3f8f6; }
+main { box-sizing: border-box; max-width: 42rem; margin: 0 auto; padding: 1.5rem 1.1rem 2.5rem; }
+h1 { margin: 0 0 0.5rem; font-size: 2.2rem; line-height: 1.15; color: #0f5c4a; }
+h2 { margin: 2rem 0 0.5rem; font-size: 1.35rem; color: #0f5c4a; }
+p { margin: 0 0 0.7rem; }
+.lead { font-size: 1.15rem; }
+ol, ul { margin: 0 0 0.7rem; padding-left: 1.4rem; }
+li { padding: 0.2rem 0; }
+[lang="ta"] { white-space: nowrap; }
+a { color: #0f5c4a; font-weight: 600; }
+.links { margin: 1.2rem 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.3rem; }
+.links a { min-height: 3.5rem; display: flex; align-items: center; }
+.links .open { padding: 0 1.6rem; border-radius: 1.75rem; color: #ffffff; background: #0f5c4a; text-decoration: none; }
+details { margin-bottom: 0.6rem; padding: 0 1rem; border-radius: 0.9rem; background: #ffffff; }
+summary { padding: 1rem 0; font-weight: 600; cursor: pointer; }
+a:focus-visible, summary:focus-visible { outline: 3px solid #e8622c; outline-offset: 3px; }

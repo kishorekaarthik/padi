@@ -1,9 +1,10 @@
-/** English for visitors such as the judges. On a wide screen it is a panel, on a phone it is behind the "i" button. */
-import { useRef } from "react";
+/** English for visitors such as the judges. On a wide screen it is a panel, on a phone it is the /about page. */
 import "./about.css";
-import { CloseIcon, InfoIcon } from "./icons";
 
-const LINKS = [{ name: "Code on GitHub", address: "https://github.com/kishorekaarthik/padi" }];
+const LINKS = [
+  { name: "Questions and answers", address: "/about/" },
+  { name: "Code on GitHub", address: "https://github.com/kishorekaarthik/padi" },
+];
 
 export function About() {
   return (
@@ -41,33 +42,7 @@ export function About() {
   );
 }
 
-/** Only on phones, and only on the first screen. onOpen says when Padi should stay quiet. */
-export function AboutButton({ onOpen }: { onOpen: (open: boolean) => void }) {
-  const box = useRef<HTMLDialogElement>(null);
-  return (
-    <>
-      <button
-        className="about-button"
-        lang="en"
-        aria-label="About Padi, in English"
-        onClick={() => {
-          onOpen(true);
-          box.current?.showModal();
-        }}
-      >
-        <InfoIcon />
-      </button>
-      <dialog
-        className="about-box"
-        ref={box}
-        onClose={() => onOpen(false)}
-        onClick={(event) => event.target === box.current && box.current.close()} // a tap outside the text
-      >
-        <button className="about-close" lang="en" aria-label="Close" onClick={() => box.current?.close()}>
-          <CloseIcon />
-        </button>
-        <About />
-      </dialog>
-    </>
-  );
-}
+/** Only on phones, and only on the first screen. The learner doesn't need it, so it is small and at the top. */
+export const AboutLink = () => (
+  <a className="about-link" lang="en" href="/about/">About</a>
+);

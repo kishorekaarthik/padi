@@ -1,0 +1,38 @@
+"""The README and the /about page must give visitors the same steps and answers."""
+
+import html
+import re
+from pathlib import Path
+
+from backend.sarvam.word_suggester import load_word_list
+from backend.two_readers import WAIT_SECONDS
+
+ROOT = Path(__file__).resolve().parents[1]
+README = (ROOT / "README.md").read_text(encoding="utf-8")
+PAGE = (ROOT / "frontend" / "about" / "index.html").read_text(encoding="utf-8")
+
+
+def plain(text: str) -> str:
+    text = re.sub(r"\]\([^)]*\)|<[^>]+>|^\s*(?:#+|\d+\.|-) |\*\*|\[", " ", text, flags=re.MULTILINE)
+    text = re.sub(r"\s+", " ", html.unescape(text)).strip()
+    return re.sub(r" (?=[.,:;)?!\"])|(?<=[(\"]) ", "", text)
+
+
+def part(text: str, start: str, end: str) -> str:
+    return plain(text.split(start, 1)[1].split(end, 1)[0])
+
+
+def test_the_steps_are_the_same() -> None:
+    steps = part(README, "## Try it in 2 minutes", "\n## ")
+    assert steps and steps == part(PAGE, "<h2>Try it in 2 minutes</h2>", "<h2>")
+
+
+def test_the_answers_are_the_same() -> None:
+    answers = part(README, "\n## FAQ\n", "The same answers are on the website")
+    assert answers.count("?") >= 13
+    assert answers == part(PAGE, "<h2>FAQ</h2>", '<p class="links">')
+
+
+def test_numbers_that_come_from_the_code() -> None:
+    assert f"our own list of {len(load_word_list())} words" in README
+    assert f"takes more than {WAIT_SECONDS:g} seconds" in README

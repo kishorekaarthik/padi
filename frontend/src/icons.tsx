@@ -102,20 +102,6 @@ export const BackIcon = () => (
   </Icon>
 );
 
-export const InfoIcon = () => (
-  <Icon label="">
-    <circle className="line" cx="50" cy="50" r="40" />
-    <path className="line" d="M50 47v24" />
-    <circle className="solid" cx="50" cy="30" r="3" />
-  </Icon>
-);
-
-export const CloseIcon = () => (
-  <Icon label="">
-    <path className="line" d="M26 26l48 48M74 26L26 74" />
-  </Icon>
-);
-
 /** An open palm: not now. */
 export const NoIcon = () => (
   <Icon label="">

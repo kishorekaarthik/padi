@@ -1,0 +1,113 @@
+<!doctype html>
+<!-- English for visitors. The steps and answers are the same as in README.md, and a test checks that. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>About Padi</title>
+    <link rel="stylesheet" href="../src/aboutPage.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Padi <span lang="ta">படி</span></h1>
+      <p class="lead">
+        A voice tutor that helps people read the Tamil signs around them. In Tamil, padi means both "read" and "step".
+      </p>
+      <p class="links">
+        <a class="open" href="/">Open Padi</a>
+        <a href="https://github.com/kishorekaarthik/padi">Code on GitHub</a>
+      </p>
+      <h2>Try it in 2 minutes</h2>
+      <ol>
+        <li>Open Padi and tap <strong>"Try a sample sign"</strong>. You don't need a photo. Turn your sound on.</li>
+        <li>Padi reads the sign aloud. When she offers a lesson, tap the <strong>tick</strong>. If the browser asks for the microphone, allow it.</li>
+        <li>Hold the orange <strong>mic button</strong>, read the word aloud, then let go. The three words are Selam (<span lang="ta">சேலம்</span>), Kadalur (<span lang="ta">கடலூர்</span>) and Madurai (<span lang="ta">மதுரை</span>), in a mixed order.</li>
+        <li>On one word, say another town twice. You will hear slow help.</li>
+        <li>After the third word, tap <strong>"Demo: see Padi on a later day"</strong>. Padi acts as if you had already learned those words.</li>
+        <li>She reads Tiruchi (<span lang="ta">திருச்சி</span>) herself, then goes quiet at the two words you know. Read one of them, and stay silent at the other. After 10 quiet seconds, she reads it for you.</li>
+      </ol>
+      <p>Nothing from the sample lesson or the demo is saved.</p>
+      <h2>FAQ</h2>
+      <details>
+        <summary>Who is Padi for?</summary>
+        <p>Adults who speak Tamil and know some letters, but read slowly. They use it alone, so Padi says each step aloud. She doesn't teach reading from zero. No slow reader has tried her yet.</p>
+      </details>
+      <details>
+        <summary>How is it different from Google Lens or ChatGPT?</summary>
+        <p>Those are general tools. They can read a photo for you. Padi is made so that you need her less: she reads the sign, lets you practise its words aloud, and goes quiet at the words you know.</p>
+        <p>We haven't tested them side by side, so we don't say that Padi reads signs better.</p>
+      </details>
+      <details>
+        <summary>How does it adapt to each learner, and how can I see that quickly?</summary>
+        <p>Padi remembers three things: the words you read right, the letters you seem to find hard, and the signs you have seen. So she stays quiet at learned words, asks for one word more when a sign comes back, and picks practice words with your hard letters.</p>
+        <p>To see it in 2 minutes, do the sample lesson and then tap "Demo: see Padi on a later day".</p>
+      </details>
+      <details>
+        <summary>When is a word learned, and what if I forget it?</summary>
+        <p>A word is learned when you read it right on the first try on two different days. Each learned word is one marigold on the first screen.</p>
+        <p>If you misread it twice after that, it goes back to practice. Staying silent never counts against you.</p>
+      </details>
+      <details>
+        <summary>How does Padi read a sign?</summary>
+        <p>The photo goes to two readers at the same time: Sarvam's Document AI, and gemma4 on Sarvam's Token Factory. Padi only reads aloud the words they agree on. If they don't agree on a word like "not", she reads nothing and says to ask someone.</p>
+        <p>If gemma4 fails or takes more than 4 seconds, Padi uses Document AI alone, as she did before we added gemma4. Then nothing double-checks the words.</p>
+        <p>On 21 photos of 11 real signs, with 157 Tamil words, Padi now gets 49 right and 1 wrong, and leaves 107 unread. Before, it was 38 right, 7 wrong and 112 unread. On the 9 photos we added last, she went from 22 right to 18. So the second reader makes Padi more careful, not much better at reading.</p>
+      </details>
+      <details>
+        <summary>How does 105B choose practice words, and what information does it get?</summary>
+        <p>Code first finds up to 20 words with your hard letters in our own list of 213 words. Sarvam 105B picks the most useful ones. Code rejects any word that wasn't in those 20.</p>
+        <p>105B only gets those words and up to 6 hard letters. It doesn't get your photo, your voice or your progress. The hard letters are a guess, from words that were misread.</p>
+      </details>
+      <details>
+        <summary>Which Sarvam products are used, and for what?</summary>
+        <ul>
+          <li><strong>Document AI</strong> (sarvam-vision-v1) reads the sign.</li>
+          <li><strong>Token Factory</strong> (gemma4, an open model) reads it too, as a second reader.</li>
+          <li><strong>Saaras</strong> (saaras:v4) turns your reading into text.</li>
+          <li><strong>Bulbul</strong> (bulbul:v4-flash) is Padi's voice.</li>
+          <li><strong>Sarvam 105B</strong> picks practice words.</li>
+          <li><strong>Prism</strong> (sarvam-prism, Decisions API) checks if a word from the photo looks spelt right before it is used in a lesson.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Who decides if a reading is right?</summary>
+        <p>Plain Python code. Saaras writes down what it heard, and the code compares that with the word on the sign. A language model never decides.</p>
+        <p>It isn't perfect. In our test of 30 recordings, it caught 7 of 10 mistakes and wrongly marked 1 of 20 correct words.</p>
+      </details>
+      <details>
+        <summary>Where is progress saved? Are photos or recordings kept, and what is sent to Sarvam?</summary>
+        <p>Progress stays in your own browser: words, days, hard letters, and the words of signs you have seen. There is no account and no name.</p>
+        <p>Padi's server never saves photos or recordings. It does keep the computer voice's sound for single words, so they aren't paid for twice.</p>
+        <p>These are sent to Sarvam: photos, recordings, the text of the sign, and your hard letters. We can't promise how long Sarvam keeps them. Please don't photograph ID cards, bank papers or prescriptions.</p>
+      </details>
+      <details>
+        <summary>Can I rely on it for danger signs?</summary>
+        <p><strong>No.</strong> Padi can miss a danger sign. If she gives no warning, that doesn't mean the place is safe.</p>
+        <p>All 18 photos in our test got a warning, but they were 3 signs that we drew ourselves, in 6 versions each. No real danger sign has been tested. She also gives false warnings: 2 of 6 photos of an ordinary bus stand got one.</p>
+      </details>
+      <details>
+        <summary>What doesn't work well yet?</summary>
+        <ul>
+          <li><strong>Background voices.</strong> When we mixed in other people talking as loudly as the reader, all 20 correct words were marked wrong. With quieter voices, it was 5 of 20.</li>
+          <li><strong>Distant, blurry or small signs.</strong> Padi often can't read them. In our two far away photos, she read nothing from one, and one wrong word from the other.</li>
+          <li><strong>Close sounds.</strong> She can't reliably tell <span lang="ta">ல</span>, <span lang="ta">ள</span> and <span lang="ta">ழ</span> apart, and can miss a small mistake.</li>
+          <li><strong>Only one speaker has tested her reading checks:</strong> the developer. Older people and slow readers haven't.</li>
+          <li><strong>Real phones.</strong> The camera and the mic were each tried on one phone, but not the whole flow.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Why is the first load slow?</summary>
+        <p>Padi runs on a free plan. The server goes to sleep after 15 quiet minutes, and the next visitor waits about a minute while it wakes up. After that it is fast.</p>
+      </details>
+      <details>
+        <summary>What if the mic or camera is blocked?</summary>
+        <p>Padi says so in Tamil, shows a crossed-out picture and offers another way. Without a camera, you can choose a photo from the phone. Without a mic, you can still hear the sign.</p>
+        <p>To turn it on again, tap the icon beside the web address, allow the camera or microphone, and reload the page.</p>
+      </details>
+      <p class="links">
+        <a class="open" href="/">Open Padi</a>
+        <a href="https://github.com/kishorekaarthik/padi">Code on GitHub</a>
+      </p>
+    </main>
+  </body>
+</html>

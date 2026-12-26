@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getMeaning, getPhotoGuide, limitKind, problemKind, readPhoto, type Attempt, type ChosenWord, type LessonWord, type LimitKind, type PhotoGuide, type Sign } from "./api";
 import { CameraStep } from "./CameraStep";
-import { AboutButton } from "./About";
+import { AboutLink } from "./About";
 import { AskAkka } from "./AskAkka";
 import { Conductor, type Pose } from "./Conductor";
 import { cameraPulses, warningsIn } from "./danger";
@@ -76,7 +76,6 @@ export function Learner() {
   const [sample, setSample] = useState<SampleSign | null>(null); // the drawn sign, once it is ready
   const [later, setLater] = useState<SampleSign | null>(null); // the drawn sign for the demo
   const [source, setSource] = useState<Source>("photo");
-  const [aboutOpen, setAboutOpen] = useState(false); // someone is reading about Padi in English
   const guideComing = useRef<Promise<PhotoGuide> | null>(null);
   const words = useRef<ChosenWord[]>([]);
   const coming = useRef<Promise<SignLesson> | null>(null);
@@ -115,7 +114,7 @@ export function Learner() {
     };
   }, []);
 
-  const waiting = ["start", "camera", "looking", "retry", "welcome", "offer", "after"].includes(stage) && !lesson && !aboutOpen;
+  const waiting = ["start", "camera", "looking", "retry", "welcome", "offer", "after"].includes(stage) && !lesson;
   const warnings = useMemo(() => (sign?.danger ? warningsIn(sign.say) : NOTHING), [sign]);
   let reminder = guide?.take_photo ?? NOTHING;
   if ((stage === "offer" || stage === "welcome") && guide) reminder = guide.offer;
@@ -190,14 +189,6 @@ export function Learner() {
       markHeard("noCards");
     }
     await speak(lines.in_the_frame);
-  }
-
-  function openAbout(open: boolean) {
-    if (open) {
-      hush();
-      setSaying(null);
-    }
-    setAboutOpen(open);
   }
 
   function cameraFailed() {
@@ -539,7 +530,7 @@ export function Learner() {
           <StepsMark />
         </span>
         <Marigolds count={learnedWords(source === "demo" ? progressFor("demo") : progress).length} />
-        {stage === "start" && <AboutButton onOpen={openAbout} />}
+        {stage === "start" && <AboutLink />}
       </header>
       <div className="scene">
         <Scene />

@@ -4,6 +4,8 @@ import { saveClips } from "./dev/saveClips.ts";
 
 export default defineConfig({
   plugins: [react(), saveClips()],
+  // Two pages: Padi herself, and /about/ in English for visitors.
+  build: { rolldownOptions: { input: ["index.html", "about/index.html"] } },
   server: {
     host: "127.0.0.1",
     port: 5173,
