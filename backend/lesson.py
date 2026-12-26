@@ -80,6 +80,7 @@ def photo_guide() -> dict[str, tuple[Speech, ...]]:
         "hear_only": (Speech(lines.HEAR_ONLY, at_button=True),),
         "looking": (Speech(lines.LOOKING),),
         "no_words": (Speech(lines.NO_WORDS),),
+        "not_sure": (Speech(lines.NOT_SURE),),
         "sign_says": (Speech(lines.SIGN_SAYS),),
         "danger": (Speech(lines.DANGER), Speech(lines.DANGER_PLACE)),
         "ask_meaning": (Speech(lines.ASK_MEANING),),

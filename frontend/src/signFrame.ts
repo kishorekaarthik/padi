@@ -1,5 +1,6 @@
 /** Where the sign should be in a photo, and a second look if Document AI only saw a picture. */
 import type { Box, Sign } from "./api";
+import type { Speech } from "./speech";
 
 const SHAPE = 1.4; // width to height, like most shop signs and bus boards
 const WIDEST = 0.92; // of the photo
@@ -27,24 +28,34 @@ export function secondLook([left, top, right, bottom]: Box): Box {
   return [left + side, top + edge, right - side, bottom - edge];
 }
 
-type Seen<Photo> = { found: Sign; photo: Photo };
+/** unsure means that the text only came from the second look, so it may well be wrong. */
+type Seen<Photo> = { found: Sign; photo: Photo; unsure: boolean };
+
+/** What Padi says about such a sign: any warning, then that she isn't sure, then the text. */
+export const withDoubt = (say: Speech[], notSure: Speech[]): Speech[] => [
+  ...say.filter((speech) => speech.part === null),
+  ...notSure,
+  ...say.filter((speech) => speech.part !== null),
+];
 
 /**
  * Reads a photo. If there is only a picture in it, that part is enlarged and read once more.
  * A warning is given at once, without a second look. If the second look fails or finds
- * nothing either, the first answer counts, and Padi says that she can't read it.
+ * nothing either, the first answer counts, and Padi says that she can't read it. Words from the
+ * second look are left out, so they can't get into a lesson or be remembered.
  */
 export async function readTwice<Photo>(
   photo: Photo,
   read: (photo: Photo) => Promise<Sign>,
   enlarge: (photo: Photo, part: Box) => Promise<Photo>,
 ): Promise<Seen<Photo>> {
-  const first = { found: await read(photo), photo };
+  const first = { found: await read(photo), photo, unsure: false };
   if (first.found.danger || first.found.lines.length > 0 || !first.found.picture) return first;
   try {
     const closer = await enlarge(photo, secondLook(first.found.picture));
     const found = await read(closer);
-    return found.danger || found.lines.length > 0 ? { found, photo: closer } : first;
+    if (!found.danger && found.lines.length === 0) return first;
+    return { found: { ...found, words: [], can_explain: false }, photo: closer, unsure: found.lines.length > 0 };
   } catch {
     return first;
   }

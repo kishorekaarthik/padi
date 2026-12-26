@@ -32,6 +32,8 @@ IN_THE_FRAME = "போர்ட அந்த கட்டத்துக்க�
 LOOKING = "கொஞ்சம் இருங்க, போர்ட பாக்குறேன்"
 # Never ask anyone to go closer here. The sign Padi could not read may be a danger sign.
 NO_WORDS = "எழுத்து சரியா தெரியல. ஆபத்தான இடமா இருந்தா கிட்ட போகாதீங்க, பக்கத்துல யாரையாவது கேளுங்க"
+# Said first when the text only came from the second look at a photo, which is less sure
+NOT_SURE = "எனக்கு இப்படி தான் தெரியுது, சரியான்னு யார்கிட்டயாவது கேட்டுக்கோங்க"
 SIGN_SAYS = "இதுல இப்படி எழுதியிருக்கு"
 OFFER = "இப்போ நீங்களே படிச்சு பாக்கலாமா?"
 NO_LESSON = "பரவாயில்ல, அடுத்த தடவை பாக்கலாம்"
@@ -41,7 +43,7 @@ DANGER = "இது ஆபத்து, தொடாதீங்க, கிட�
 DANGER_PLACE = "இது ஆபத்தான இடம், ஜாக்கிரதையா இருங்க"
 ASK_MEANING = "இதுக்கு என்ன அர்த்தம்னு கேக்க, அக்கா படத்த அழுத்துங்க"
 # When the learner knows some of the words, or comes back
-YOU_KNOW_THIS = "பட்டன அழுத்திட்டு நீங்களே படிங்க"
+YOU_KNOW_THIS = "இந்த வார்த்தை உங்களுக்கு தெரியும், பட்டன அழுத்திட்டு நீங்களே படிங்க"
 SEEN_BEFORE = "இந்த போர்ட முன்னாடியே பாத்தோம்ல"
 WELCOME_BACK = "மறுபடியும் வந்ததுல சந்தோஷம், பழைய வார்த்தைய முதல்ல பாக்கலாம்"
 GOODBYE_BUTTONS = "மறுபடியும் படிக்க ஆரஞ்சு பட்டன அழுத்துங்க, வேற போர்ட பாக்க கேமரா பட்டன அழுத்துங்க"
@@ -82,6 +84,7 @@ ENGLISH = {
     IN_THE_FRAME: "Fit the sign inside that frame and take the photo.",
     LOOKING: "One moment, I'm looking at the sign.",
     NO_WORDS: "I can't make out the letters. If this could be a dangerous place, don't go near. Ask someone nearby.",
+    NOT_SURE: "This is how it looks to me. Please ask someone if it's right.",
     SIGN_SAYS: "This is what it says.",
     OFFER: "Shall we try reading it yourself now?",
     NO_LESSON: "No problem, we'll see next time.",
@@ -91,7 +94,7 @@ ENGLISH = {
     DANGER_PLACE: "This is a dangerous place. Be careful.",
     ASK_MEANING: "To ask what this means, press the picture of akka.",
     GOODBYE_BUTTONS: "Press the orange button to read again, or the camera button for another sign.",
-    YOU_KNOW_THIS: "Press the button and read this one yourself.",
+    YOU_KNOW_THIS: "You know this word. Press the button and read it yourself.",
     SEEN_BEFORE: "We've seen this sign before, haven't we?",
     WELCOME_BACK: "Happy you came back! Let's look at the old word first.",
     LIMIT_TODAY: "That's enough for today. Let's meet again tomorrow.",
@@ -128,6 +131,7 @@ ALL_LINES = frozenset(
         IN_THE_FRAME,
         LOOKING,
         NO_WORDS,
+        NOT_SURE,
         SIGN_SAYS,
         OFFER,
         NO_LESSON,

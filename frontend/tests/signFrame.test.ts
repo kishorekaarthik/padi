@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Box, Sign } from "../src/api.ts";
-import { readTwice, secondLook, signFrame } from "../src/signFrame.ts";
+import { readTwice, secondLook, signFrame, withDoubt } from "../src/signFrame.ts";
 
 const near = (box: Box, expected: Box) =>
   box.forEach((side, number) => assert.ok(Math.abs(side - expected[number]) < 0.001, `${box} is not ${expected}`));
@@ -33,14 +33,15 @@ async function look(...answers: (Sign | Error)[]) {
     if (answer instanceof Error) throw answer;
     return answer;
   };
-  const { found, photo } = await readTwice("photo", read, async (from) => `${from}, larger`);
-  return { found, photo, sent };
+  const seen = await readTwice("photo", read, async (from) => `${from}, larger`);
+  return { ...seen, sent };
 }
 
 test("a photo is only sent again if there was a picture and nothing to read", async () => {
   assert.deepEqual((await look(readable)).sent, ["photo"]);
   assert.deepEqual((await look(sign({}))).sent, ["photo"]);
-  assert.deepEqual(await look(picture, readable), { found: readable, photo: "photo, larger", sent: ["photo", "photo, larger"] });
+  const { sent, photo, found } = await look(picture, readable);
+  assert.deepEqual([sent, photo, found.lines], [["photo", "photo, larger"], "photo, larger", readable.lines]);
 });
 
 test("a warning never waits for a second look, and a second look can give one", async () => {
@@ -54,4 +55,20 @@ test("there is only one second look, and if it fails, nothing is read out", asyn
     const { found, sent } = await look(picture, second);
     assert.deepEqual([found.lines, sent.length], [[], 2]);
   }
+});
+
+test("text from the second look is unsure, and its words can't get into a lesson", async () => {
+  const sure = sign({ words: ["சேலம்"], lines: [{ text: "சேலம்", box: null }], can_explain: true });
+  const first = await look(sure);
+  assert.deepEqual([first.unsure, first.found.words, first.found.can_explain], [false, ["சேலம்"], true]);
+  const second = await look(picture, sure);
+  assert.deepEqual([second.unsure, second.found.words, second.found.can_explain], [true, [], false]);
+  assert.equal((await look(picture, picture)).unsure, false); // nothing is read out
+});
+
+test("Padi says that she isn't sure before she reads, but after a warning", () => {
+  const line = (text: string, part: number | null) => ({ text, part, slow: false, pause_after: 0, at_button: false, english: null });
+  const [warning, first, second, notSure] = [line("ஆபத்து", null), line("ஒன்று", 0), line("ரெண்டு", 1), line("தெரியுது", null)];
+  assert.deepEqual(withDoubt([first, second], [notSure]), [notSure, first, second]);
+  assert.deepEqual(withDoubt([warning, first], [notSure]), [warning, notSure, first]);
 });

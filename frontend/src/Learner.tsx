@@ -26,7 +26,7 @@ import { changeProgress, loadProgress } from "./saved";
 import { BoardInViewfinder, Scene } from "./scenery";
 import { loadLaterSign, loadSampleSign, type SampleSign } from "./sampleSign";
 import { chooseForLesson, dropPictures, FEWEST_WORDS, practiceWords, prepareSignLesson, type SignLesson } from "./signLesson";
-import { readTwice } from "./signFrame";
+import { readTwice, withDoubt } from "./signFrame";
 import { markTried } from "./sound";
 import { SoundWave } from "./SoundWave";
 import { hush, prepareSounds, say, type Speech } from "./speech";
@@ -264,9 +264,11 @@ export function Learner() {
     setPhoto(taken);
     const looking = speakLine("looking");
     let found: Sign;
+    let unsure = false; // read only at the second look
     try {
       if (known) found = known.sign;
-      else ({ found, photo: taken } = await readTwice(taken, readPhoto, enlarge));
+      else ({ found, photo: taken, unsure } = await readTwice(taken, readPhoto, enlarge));
+      if (unsure) found.say = withDoubt(found.say, (await getGuide()).not_sure);
     } catch (error) {
       await looking;
       if (!current()) return;
@@ -286,10 +288,10 @@ export function Learner() {
     }
 
     // The words are checked and the lesson is loaded while Padi reads the sign aloud.
-    // A danger sign is not for practising, so it gets no lesson.
+    // A danger sign is not for practising, so it gets no lesson. Nor does text that may be wrong.
     const before = progressFor(from);
     let chosen = Promise.resolve(known?.chosen ?? []);
-    if (!known && !found.danger) chosen = chooseForLesson(before, found.words).catch(() => []);
+    if (!known && !found.danger && !unsure) chosen = chooseForLesson(before, found.words).catch(() => []);
     void chosen.then((good) => {
       if (!current() || good.length < FEWEST_WORDS) return;
       words.current = good;
@@ -323,12 +325,12 @@ export function Learner() {
       stopped ??= missing;
       if (!missing) await speak([speech]);
     }
-    // A danger warning comes before everything else.
+    // A danger warning comes before everything else, then whether she is unsure.
     for (const { speech } of steps.filter((step) => step.speech.part === null)) await padiReads(speech);
     if (!current()) return;
     if (!found.danger && findSign(before, found.words)) await speakLine("seen_before");
     if (!current()) return;
-    if (found.lines.length > 0) await speakLine("sign_says");
+    if (found.lines.length > 0 && !unsure) await speakLine("sign_says");
     let read = 0; // by the learner
     for (const { speech, yours } of steps.filter((step) => step.speech.part !== null)) {
       if (!current()) return;

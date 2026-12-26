@@ -149,6 +149,10 @@ def test_at_a_word_on_a_sign_padi_always_says_to_press_the_button() -> None:
     # Before 26 Dec she only said "read it yourself". A learner would read aloud without the
     # button, Padi couldn't hear it, and then she read over them.
     guide = photo_guide()
-    assert [s.text for s in guide["you_know"]] == ["பட்டன அழுத்திட்டு நீங்களே படிங்க"]
+    assert [s.text for s in guide["you_know"]] == ["இந்த வார்த்தை உங்களுக்கு தெரியும், பட்டன அழுத்திட்டு நீங்களே படிங்க"]
     for name in ("you_know", "show_word"):
         assert guide[name][-1].at_button and "பட்டன அழுத்திட்டு" in guide[name][-1].text
+
+
+def test_padi_has_a_line_for_text_she_is_not_sure_about() -> None:
+    assert [s.text for s in photo_guide()["not_sure"]] == ["எனக்கு இப்படி தான் தெரியுது, சரியான்னு யார்கிட்டயாவது கேட்டுக்கோங்க"]
