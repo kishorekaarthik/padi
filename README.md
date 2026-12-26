@@ -6,12 +6,12 @@ Built for the Sarvam Year End Hackathon, December 2026.
 
 ## How it works
 
-The learner uses Padi alone. The lesson has no buttons to read, and Padi speaks every step.
+The learner uses Padi alone. No button needs to be read, and Padi says aloud what to do next. If the phone blocks the mic or the camera, she explains that in Tamil too, and offers another way to go on.
 
-1. **Take a photo of a sign.** Document AI reads the text, and Padi keeps the Tamil words.
+1. **Take a photo of a sign.** A frame on the camera screen shows where the sign should be, and only that part is sent. Document AI reads the text, and Padi keeps the Tamil words. It works best when the sign fills the frame. Otherwise Document AI often takes the whole photo for a picture (see "When Padi can't read a sign").
 2. **Hear it.** Bulbul reads the whole sign aloud, and each line lights up. This helps right away, for example to catch a bus.
 3. **Get a warning, if it is a danger sign.** Padi says so before anything else, and gives no lesson. See "Danger signs" below.
-4. **Try it.** For other signs, Padi offers a short lesson of up to 3 words from the sign, in a new order. The learner's own photo of the sign stays above each word.
+4. **Try it.** For other signs, Padi offers a short lesson of up to 3 words from the sign, in a new order. The learner's own photo of the sign stays above each word from it.
 5. **Read aloud.** Saaras listens, and plain Python code compares what it heard with the printed word. A language model never decides if the reading was right.
 6. **Get help.** After a second miss, Padi says the word slowly and in parts, then moves on.
 
@@ -22,9 +22,9 @@ On a wide screen, an English panel explains Padi, and her own lines get English 
 ## Padi reads less as you learn
 
 - **A word is learned** when the learner reads it right on the first try on two different days. The start screen shows one marigold for each learned word.
-- **Padi goes quiet at learned words.** On a new sign she reads everything else, points at a learned word and waits. After one miss or 6 quiet seconds, she reads it herself. She never says that it was wrong.
+- **Padi goes quiet at learned words.** On a new sign she reads everything else, points at a learned word and waits. She says to press the button, and the mic pulses. After one miss or 10 quiet seconds, she reads it herself. She never says that it was wrong.
 - **A learned word can go back to practice**, after it has been misread twice. Staying quiet doesn't count.
-- **A sign that comes back** is recognised by its words. Each time, the learner reads one word more than they read right last time. The words that passed the checks are not checked again, which saves credits.
+- **A sign that comes back** is recognised by its words. The learner is then offered one word more than they read right last time, as long as another word on the sign has passed the word checks. The words that passed the checks are not checked again, which saves credits.
 - **After "no" to a lesson**, two of its words are offered the next time Padi opens.
 - **Practice words** fill a lesson when there is room. Code finds words in our own checked list with letters the learner finds hard, and Sarvam 105B picks the most useful ones. Code rejects anything that isn't on the list.
 - **Danger signs** always start with the warning, and never wait for the learner.
@@ -37,11 +37,28 @@ The first version needed a helper to check the words before each lesson. I chang
 
 ## Status
 
-Work in progress. The steps above work in a laptop browser at phone size. The camera has been tried on a real phone (Redmi 8A Dual), but this full flow has not yet, and nobody who reads slowly has tried it.
+Work in progress. The steps above work in a laptop browser at phone size, for signs that Document AI can read. The camera has been tried on a real phone (Redmi 8A Dual), but this full flow has not yet, and nobody who reads slowly has tried it.
 
 "Padi reads less as you learn" was tested in a laptop browser with pretend days. One run used real Sarvam calls, one real sign photo and a computer voice as the learner. No real person has used it over several days yet.
 
 While developing, `/#lesson` goes straight to the sample sign's lesson, `/#lesson-debug` also shows what Saaras heard, `/#test` checks a recording and `/#record` makes test clips. To pretend it is another day, open `/?day=2026-12-27`. The built app doesn't contain these pages or the pretend day.
+
+## When Padi can't read a sign
+
+Document AI is made for documents. When a sign is only a part of the photo, it often tags the whole photo as a picture and writes a description, which can be invented. Padi handles this in three steps:
+
+1. **All text is checked for danger words, also in a description.** If there is one, she warns at once.
+2. **Without a warning, she looks once more.** The browser cuts out the picture, or its middle if it is nearly the whole photo, makes it larger and sends it again. This costs another 0.5 credits.
+3. **If that fails too, she never reads the description aloud.** She says that she can't make out the letters, not to go near if it could be a dangerous place, and to ask someone nearby.
+
+Tested on 26 December 2026 with real Document AI, on 6 versions of each of 2 real signs: sharp, blurry, dark, tilted, far away and partly cut. Each photo was sent once, so another try can give a different answer.
+
+| | Before | Now |
+|---|---|---|
+| Sign 1, a wall sign placed in a street photo: some of it read | 1 of 6 | 3 of 6 |
+| Sign 2, a bus stand entrance: some of it read | 0 of 6 | 1 of 6 |
+
+"Some of it read" is not the same as read correctly. None of these 4 was fully right: each had a wrong, cut or extra letter, and Padi reads aloud what she got. In a separate test, sign 1 was held inside the frame: the sharp version was read without a mistake, and the blurry one was not read. Sign 2 was not read inside the frame either.
 
 ## Padi can misread a sign
 
@@ -62,12 +79,24 @@ If no answer has come after 3.5 seconds, Padi asks once more at 4 seconds. If th
 
 ## Danger signs
 
-If a sign has a word such as அபாயம் (danger), எச்சரிக்கை (warning), மின்சாரம் (electricity), விஷம் (poison), தொடாதீர் (do not touch) or DANGER, Padi warns the learner before she reads the sign:
+**If Padi gives no warning, that doesn't mean the place is safe.** She can only warn about words that Document AI finds and that are on our list.
+
+If a sign has a word such as அபாயம் (danger), எச்சரிக்கை (warning), ஜாக்கிரதை or கவனம் (careful), மின்சாரம் (electricity), விஷம் (poison), தொடாதீர் (do not touch) or DANGER, Padi shows a large warning picture and warns the learner before she reads the sign:
 
 - **Electricity, poison and "do not touch" signs:** "இது ஆபத்து, தொடாதீங்க, கிட்ட போகாதீங்க" (this is dangerous, don't touch it, don't go near). Padi also says this when it isn't clear what the danger is.
-- **Dangerous places, such as deep water or a road bend:** "இது ஆபத்தான இடம், ஜாக்கிரதையா இருங்க" (this is a dangerous place, be careful).
+- **Dangerous places, such as deep water, a pit, railway tracks, dogs or a road bend:** "இது ஆபத்தான இடம், ஜாக்கிரதையா இருங்க" (this is a dangerous place, be careful).
 
-No lesson can be made from a danger sign. Word lists in code decide all of this, not a language model. They can miss a danger sign that uses other words, or that Document AI misreads.
+No lesson can be made from a danger sign. Word lists in code decide all of this, not a language model. They can miss a danger sign that uses other words, or that Document AI misreads. "No entry" and roadworks signs are only read aloud, without a warning, unless they also have a danger word.
+
+Tested on 26 December 2026 with 3 danger signs that we drew ourselves, each in 6 versions: sharp, blurry, dark, tilted, far away and partly cut.
+
+| | Before | Now |
+|---|---|---|
+| Danger photos with a warning | 5 of 18 | 18 of 18 |
+| Photos of an ordinary bus stand with a false warning | 0 of 6 | 4 of 6 |
+
+- The word list was improved after we saw these 3 signs, so expect worse on others. No real danger sign has been photographed yet.
+- The false warnings come from Document AI, which described electric wires in the background. When unsure, Padi warns.
 
 ## What does this sign mean? (off by default)
 
@@ -134,7 +163,7 @@ Every paid Sarvam call is counted before it is made (`backend/credits.py`). When
 | `MAX_AUDIO_SECONDS` | 20 | Longer recordings are refused. For MP4 from Safari, only the file size is checked |
 | `REDIS_URL` | empty | Render Key Value, where the day's total is kept. Without it, a restart starts the total at 0 |
 
-One photo lesson used about 1.1 credits: 3 words, with 2 tries each. Measure it again with `scripts/estimate_lesson_cost.py`. The count is our own estimate from Sarvam's price list, not Sarvam's bill.
+One photo lesson used about 1.1 credits on 25 December: 3 words, with 2 tries each. A photo that has to be looked at twice adds 0.5. Measure it again with `scripts/estimate_lesson_cost.py`. The count is our own estimate from Sarvam's price list, not Sarvam's bill.
 
 People on the same mobile network can share one address, so they can also share the hourly limit.
 
