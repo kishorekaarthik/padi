@@ -1,8 +1,16 @@
 # Padi (படி)
 
+[![CI](https://github.com/kishorekaarthik/padi/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kishorekaarthik/padi/actions/workflows/ci.yml)
+
+**Try it: https://padi-tamil.onrender.com** (after a quiet time, the first visit can take about a minute)
+
 Padi means both "read" and "step" in Tamil. It is a voice first web app for adults who speak Tamil but read it slowly. They practise with words from signs in their own life, such as bus boards and shop names.
 
 Built for the Sarvam Year End Hackathon, December 2026.
+
+![The sample lesson on a wide screen. Padi celebrates the word Kadalur with a garland on the board. English notes for visitors are on the left.](docs/screenshot.png)
+
+*The sample lesson, after a word was read right. The sign is our own drawing.*
 
 ## How it works
 
@@ -22,7 +30,7 @@ On a wide screen, an English panel explains Padi, and her own lines get English 
 ## Padi reads less as you learn
 
 - **A word is learned** when the learner reads it right on the first try on two different days. The start screen shows one marigold for each learned word.
-- **Padi goes quiet at learned words.** On a new sign she reads everything else, points at a learned word and waits. She says to press the button, and the mic pulses. After one miss or 10 quiet seconds, she reads it herself. She never says that it was wrong.
+- **Padi goes quiet at learned words.** On a new sign she reads everything else, points at a learned word and waits. She says that they know this word and should press the button to read it, and the mic pulses. After one miss or 10 quiet seconds, she reads it herself. She never says that it was wrong.
 - **A learned word can go back to practice**, after it has been misread twice. Staying quiet doesn't count.
 - **A sign that comes back** is recognised by its words. The learner is then offered one word more than they read right last time, as long as another word on the sign has passed the word checks. The words that passed the checks are not checked again, which saves credits.
 - **After "no" to a lesson**, two of its words are offered the next time Padi opens.
@@ -49,6 +57,7 @@ Document AI is made for documents. When a sign is only a part of the photo, it o
 
 1. **All text is checked for danger words, also in a description.** If there is one, she warns at once.
 2. **Without a warning, she looks once more.** The browser cuts out the picture, or its middle if it is nearly the whole photo, makes it larger and sends it again. This costs another 0.5 credits.
+   If she can read something now, she first says that this is only how it looks to her, and to ask someone if it's right. No lesson is offered from those words.
 3. **If that fails too, she never reads the description aloud.** She says that she can't make out the letters, not to go near if it could be a dangerous place, and to ask someone nearby.
 
 Tested on 26 December 2026 with real Document AI, on 6 versions of each of 2 real signs: sharp, blurry, dark, tilted, far away and partly cut. Each photo was sent once, so another try can give a different answer.
@@ -58,7 +67,7 @@ Tested on 26 December 2026 with real Document AI, on 6 versions of each of 2 rea
 | Sign 1, a wall sign placed in a street photo: some of it read | 1 of 6 | 3 of 6 |
 | Sign 2, a bus stand entrance: some of it read | 0 of 6 | 1 of 6 |
 
-"Some of it read" is not the same as read correctly. None of these 4 was fully right: each had a wrong, cut or extra letter, and Padi reads aloud what she got. In a separate test, sign 1 was held inside the frame: the sharp version was read without a mistake, and the blurry one was not read. Sign 2 was not read inside the frame either.
+"Some of it read" is not the same as read correctly. None of these 4 was fully right: each had a wrong, cut or extra letter, and Padi reads aloud what she got. For the 3 that needed a second look, she now says first that it may be wrong. In a separate test, sign 1 was held inside the frame: the sharp version was read without a mistake, and the blurry one was not read. Sign 2 was not read inside the frame either.
 
 ## Padi can misread a sign
 
@@ -93,10 +102,10 @@ Tested on 26 December 2026 with 3 danger signs that we drew ourselves, each in 6
 | | Before | Now |
 |---|---|---|
 | Danger photos with a warning | 5 of 18 | 18 of 18 |
-| Photos of an ordinary bus stand with a false warning | 0 of 6 | 4 of 6 |
+| Photos of an ordinary bus stand with a false warning | 0 of 6 | 2 of 6 |
 
 - The word list was improved after we saw these 3 signs, so expect worse on others. No real danger sign has been photographed yet.
-- The false warnings come from Document AI, which described electric wires in the background. When unsure, Padi warns.
+- The false warnings come from Document AI's descriptions of the street. One mentioned electric wires, and one a railway track that isn't there. Padi ignores wires only if they are described as background and nothing else means danger. That brought false warnings down from 4 to 2. When unsure, she still warns.
 
 ## What does this sign mean? (off by default)
 
@@ -115,8 +124,15 @@ To try it, put `SIGN_MEANINGS=on` in `.env` and restart the backend. To see the 
 
 You need Python, Node.js and a [Sarvam](https://www.sarvam.ai) API key. I use Python 3.14 and Node.js 24.
 
-1. Copy `.env.example` to `.env` and add your key.
-2. Start the backend (Windows PowerShell):
+1. Get the code:
+
+   ```powershell
+   git clone https://github.com/kishorekaarthik/padi.git
+   cd padi
+   ```
+
+2. Copy `.env.example` to `.env` and add your key.
+3. Start the backend (Windows PowerShell):
 
    ```powershell
    python -m venv .venv
@@ -124,7 +140,7 @@ You need Python, Node.js and a [Sarvam](https://www.sarvam.ai) API key. I use Py
    .venv\Scripts\python -m uvicorn backend.main:app --port 8000
    ```
 
-3. Start the frontend in a second terminal:
+4. Start the frontend in a second terminal, also in the `padi` folder:
 
    ```powershell
    cd frontend
@@ -132,11 +148,22 @@ You need Python, Node.js and a [Sarvam](https://www.sarvam.ai) API key. I use Py
    npm run dev
    ```
 
-4. Open http://127.0.0.1:5173.
+5. Open http://127.0.0.1:5173.
 
 Run the backend tests with `.venv\Scripts\python -m pytest`, and the tests for what Padi remembers with `npm test` in the `frontend` folder. To check the real Sarvam connections, which uses a few credits, run `.venv\Scripts\python scripts/smoke_test.py --photo path/to/sign.jpg`.
 
 `scripts/evaluate_saaras.py` measures how many reading mistakes are caught and how many correct words are wrongly marked. Its notes explain the CSV it needs.
+
+### What runs on every push
+
+GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)) runs on `main`, on the backup branch `padi-learns`, and on pull requests to `main`:
+
+- The backend tests, and the tests for what Padi remembers and shows.
+- The type check and the build of the page.
+- A Docker build. It starts the app and checks that `/api/health` and the page answer.
+- A search for leaked API keys in all files and the whole Git history (`scripts/check_api_keys.py`).
+
+What it doesn't cover: there is no Sarvam key in it, so no real Sarvam call is made. It can't show how well signs are read, how Padi sounds, or whether the camera and mic work on a phone. The results in this README come from separate tests that were run by hand.
 
 ## Put it online
 

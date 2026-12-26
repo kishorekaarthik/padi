@@ -42,6 +42,8 @@ private_words*
 *.tif
 *.tiff
 *.dng
+# The one picture in the README. It shows our own drawn sign
+!docs/screenshot.png
 
 # Installed packages and build output
 .venv/
