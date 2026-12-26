@@ -21,6 +21,7 @@ OTHER_ERROR = "ஏதோ சரியா வேலை செய்யல, மற
 # Reading a sign aloud
 TAKE_PHOTO = "போர்ட படம் எடுக்க இந்த பட்டன அழுத்துங்க"
 NO_CARDS = "ஆதார் கார்டு, பேங்க் பேப்பர் எல்லாம் படம் எடுக்காதீங்க"
+IN_THE_FRAME = "போர்ட அந்த கட்டத்துக்குள்ள வெச்சு படம் எடுங்க"
 LOOKING = "கொஞ்சம் இருங்க, போர்ட பாக்குறேன்"
 # Never ask anyone to go closer here. The sign Padi could not read may be a danger sign.
 NO_WORDS = "எழுத்து சரியா தெரியல. ஆபத்தான இடமா இருந்தா கிட்ட போகாதீங்க, பக்கத்துல யாரையாவது கேளுங்க"
@@ -67,6 +68,7 @@ ENGLISH = {
     OTHER_ERROR: "Something isn't working right. Please press again.",
     TAKE_PHOTO: "Press this button to take a photo of a sign.",
     NO_CARDS: "Please don't photograph Aadhaar cards or bank papers.",
+    IN_THE_FRAME: "Fit the sign inside that frame and take the photo.",
     LOOKING: "One moment, I'm looking at the sign.",
     NO_WORDS: "I can't make out the letters. If this could be a dangerous place, don't go near. Ask someone nearby.",
     SIGN_SAYS: "This is what it says.",
@@ -108,6 +110,7 @@ ALL_LINES = frozenset(
         OTHER_ERROR,
         TAKE_PHOTO,
         NO_CARDS,
+        IN_THE_FRAME,
         LOOKING,
         NO_WORDS,
         SIGN_SAYS,

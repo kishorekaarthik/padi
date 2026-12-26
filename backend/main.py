@@ -25,6 +25,7 @@ from backend.sarvam.document_reader import (
     read_photo,
     tamil_lines,
     tamil_words,
+    unread_picture,
 )
 from backend.sarvam.errors import LimitReached, NoAnswer, SarvamError
 from backend.sarvam.speech_to_text import transcribe
@@ -155,7 +156,9 @@ def about_sign(blocks: list[Block]) -> dict[str, object]:
     warning, and that words is empty, so no lesson can be made from it. careful means it
     is about medicine, money or the law, so it must not be explained. Both count English
     words too, even though Padi doesn't read those out. danger also counts text that Document AI
-    tagged as a picture, which is never read out because it may be invented. can_explain is the SIGN_MEANINGS setting.
+    tagged as a picture, which is never read out because it may be invented. picture is where
+    such a picture is, if there is nothing to read and no warning. can_explain is the
+    SIGN_MEANINGS setting.
     """
     lines = tamil_lines(blocks)
     text = "\n".join(block.text for block in blocks if not block.picture)
@@ -166,6 +169,7 @@ def about_sign(blocks: list[Block]) -> dict[str, object]:
         "say": as_json(lesson.read_sign([line.text for line in lines], warning)),
         "danger": warning is not None,
         "careful": needs_care(text),
+        "picture": None if warning else unread_picture(blocks),
         "can_explain": meanings_are_on(),
     }
 

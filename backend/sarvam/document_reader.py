@@ -109,6 +109,17 @@ def _clean(text: str) -> str:
     return "".join(char for char in text if char not in INVISIBLE)
 
 
+def unread_picture(blocks: Sequence[Block]) -> Box | None:
+    """Where the largest picture is, if there is no Tamil text to read. It may be a sign.
+
+    The browser then cuts out that part, makes it larger and sends it once more.
+    """
+    if tamil_lines(blocks):
+        return None
+    boxes = [block.box for block in blocks if block.picture and block.box]
+    return max(boxes, key=lambda box: (box[2] - box[0]) * (box[3] - box[1]), default=None)
+
+
 def tamil_lines(blocks: list[Block]) -> list[Line]:
     """The lines Padi reads aloud: Tamil words, with any short numbers beside them.
 

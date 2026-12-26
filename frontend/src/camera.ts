@@ -4,6 +4,7 @@
  */
 import { Problem } from "./api";
 import { toSmallJpg } from "./photo";
+import { signFrame } from "./signFrame";
 
 /** Asks for the back camera. Full HD is enough for a sign and light on memory. */
 export async function openCamera(): Promise<MediaStream> {
@@ -23,7 +24,10 @@ export function closeCamera(camera: MediaStream | null): void {
   camera?.getTracks().forEach((track) => track.stop());
 }
 
-/** One picture from the live preview, already small. */
+/** One picture from the live preview, already small. Only the part inside the frame is kept. */
 export function takePicture(preview: HTMLVideoElement): Promise<Blob> {
-  return toSmallJpg(preview, preview.videoWidth, preview.videoHeight);
+  const { videoWidth: width, videoHeight: height } = preview;
+  if (!width || !height) return Promise.reject(new Problem("badPhoto"));
+  const [left, top, right, bottom] = signFrame(width, height);
+  return toSmallJpg(preview, (right - left) * width, (bottom - top) * height, left * width, top * height);
 }

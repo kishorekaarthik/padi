@@ -6,7 +6,7 @@ const JPG_QUALITY = 0.85;
 
 /**
  * Draws a picture, or the part of it that starts at left and top, at most LONGEST_SIDE
- * long, and returns it as a JPG. It is never enlarged.
+ * long, and returns it as a JPG. It is only enlarged if mostLarger is above 1.
  */
 export async function toSmallJpg(
   picture: HTMLImageElement | HTMLVideoElement,
@@ -14,9 +14,10 @@ export async function toSmallJpg(
   height: number,
   left = 0,
   top = 0,
+  mostLarger = 1,
 ): Promise<Blob> {
   if (!width || !height) throw new Problem("badPhoto");
-  const scale = Math.min(1, LONGEST_SIDE / Math.max(width, height));
+  const scale = Math.min(mostLarger, LONGEST_SIDE / Math.max(width, height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(width * scale);
   canvas.height = Math.round(height * scale);
@@ -57,6 +58,13 @@ export async function cutOut(photo: Blob, box: Box | null): Promise<Blob> {
     return toSmallJpg(picture, (right - left) * width, (bottom - top) * height, left * width, top * height);
   });
 }
+
+/** Cuts out one part of a photo and makes it larger, so that Document AI may see the letters. */
+export const enlarge = (photo: Blob, [left, top, right, bottom]: Box): Promise<Blob> =>
+  withPicture(photo, (picture) => {
+    const { naturalWidth: width, naturalHeight: height } = picture;
+    return toSmallJpg(picture, (right - left) * width, (bottom - top) * height, left * width, top * height, 3);
+  });
 
 /** The smallest box around all of these, or null if any of them is not known. */
 export function around(boxes: (Box | null)[]): Box | null {

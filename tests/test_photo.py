@@ -53,8 +53,24 @@ def test_no_tamil_gives_an_empty_list(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(main, "read_photo", lambda *args: [Block("OPEN 24 HOURS", None)])
     assert api.post("/api/photo", content=JPEG).json() == {
         "words": [], "lines": [], "say": [], "danger": False, "careful": False,
-        "can_explain": False,
+        "picture": None, "can_explain": False,
     }
+
+
+def test_a_picture_without_a_sign_to_read_can_be_looked_at_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    small, large = (0.0, 0.0, 0.2, 0.2), (0.0, 0.1, 1.0, 1.0)
+    invented = [Block("ஒரு தெரு", small, True), Block("ஒரு பேருந்து நிலையம்", large, True)]
+
+    def look(*blocks: Block) -> dict:
+        monkeypatch.setattr(main, "read_photo", lambda *_: list(blocks))
+        return api.post("/api/photo", content=JPEG).json()
+
+    body = look(*invented)
+    # Text that Document AI tagged as a picture is never read out, or used for a lesson.
+    assert (body["words"], body["lines"], body["say"]) == ([], [], [])
+    assert body["picture"] == list(large)
+    assert look(*invented, Block("சேலம்", None))["picture"] is None  # there is something to read
+    assert look(Block("மின்சாரம்", large, True))["picture"] is None  # a warning can't wait
 
 
 def test_failure_gives_a_clear_error(monkeypatch: pytest.MonkeyPatch) -> None:

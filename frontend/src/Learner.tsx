@@ -12,7 +12,7 @@ import { AgainIcon, CameraIcon, MicIcon, NoIcon, NoInternetIcon, NoPhotoIcon, Pi
 import { Lesson } from "./Lesson";
 import "./lesson.css";
 import "./learner.css";
-import { around, cutOut, shrinkPhoto } from "./photo";
+import { around, cutOut, enlarge, shrinkPhoto } from "./photo";
 import { LimitNote } from "./LimitNote";
 import { Marigolds } from "./Marigolds";
 import { PhotoPreview } from "./PhotoPreview";
@@ -26,6 +26,7 @@ import { changeProgress, loadProgress } from "./saved";
 import { BoardInViewfinder, Scene } from "./scenery";
 import { loadLaterSign, loadSampleSign, type SampleSign } from "./sampleSign";
 import { chooseForLesson, dropPictures, FEWEST_WORDS, practiceWords, prepareSignLesson, type SignLesson } from "./signLesson";
+import { readTwice } from "./signFrame";
 import { markTried } from "./sound";
 import { SoundWave } from "./SoundWave";
 import { hush, prepareSounds, say, type Speech } from "./speech";
@@ -67,7 +68,7 @@ export function Learner() {
   const [closeUp, setCloseUp] = useState<Blob | null>(null); // only the sign, cut out of the photo
   const [sign, setSign] = useState<Sign | null>(null);
   const [saying, setSaying] = useState<Speech | null>(null);
-  const [trouble, setTrouble] = useState<"camera" | "offline" | null>(null); // shown as a picture
+  const [trouble, setTrouble] = useState<"camera" | "offline" | "unread" | null>(null); // the first two are shown as pictures
   const [limit, setLimit] = useState<LimitKind | null>(null); // the Sarvam credits for now are used up
   const [lesson, setLesson] = useState<SignLesson | null>(null);
   const [sample, setSample] = useState<SampleSign | null>(null); // the drawn sign, once it is ready
@@ -116,6 +117,8 @@ export function Learner() {
   const warnings = useMemo(() => (sign?.danger ? warningsIn(sign.say) : NOTHING), [sign]);
   let reminder = guide?.take_photo ?? NOTHING;
   if ((stage === "offer" || stage === "welcome") && guide) reminder = guide.offer;
+  if (stage === "camera" && guide) reminder = guide.in_the_frame;
+  if (trouble === "unread" && guide) reminder = guide.no_words;
   if (stage === "looking" && guide) reminder = guide.looking; // a slow answer from Document AI
   if (stage === "retry" && guide) reminder = trouble === "offline" ? guide.offline : guide.other;
   if (limit && guide) reminder = guide[LIMIT_LINE[limit]];
@@ -182,7 +185,7 @@ export function Learner() {
       if (!(await speak(lines.no_cards))) return;
       markHeard("noCards");
     }
-    await speak(lines.take_photo);
+    await speak(lines.in_the_frame);
   }
 
   function openAbout(open: boolean) {
@@ -252,7 +255,8 @@ export function Learner() {
     const looking = speakLine("looking");
     let found: Sign;
     try {
-      found = known?.sign ?? (await readPhoto(taken));
+      if (known) found = known.sign;
+      else ({ found, photo: taken } = await readTwice(taken, readPhoto, enlarge));
     } catch (error) {
       await looking;
       if (!current()) return;
@@ -364,6 +368,7 @@ export function Learner() {
   function askForAnother() {
     forget();
     moveOn("start");
+    setTrouble("unread"); // it may be a danger sign, so nothing calls them to the camera
     void speakLine("no_words");
   }
 
@@ -478,7 +483,8 @@ export function Learner() {
   if (turn && recorder.phase !== "idle") pose = "listening";
   if (turn && saying?.text === guide?.correct[0]?.text) pose = "happy";
   if (stage === "looking") pose = "listening";
-  if (sign?.danger && pose === "button") pose = "speaking"; // at the warning, not the camera
+  const maybeDanger = sign?.danger || trouble === "unread";
+  if (maybeDanger && pose === "button") pose = "speaking"; // not at the camera
   const showingAsk = saying !== null && saying.text === guide?.ask_meaning[0]?.text;
 
   return (
@@ -561,13 +567,13 @@ export function Learner() {
             </>
           )}
           {(stage === "start" || stage === "after") && (
-            <button className={cameraPulses(sign?.danger ?? false, limit !== null) ? "main-button pulse" : "main-button"} aria-label="Take a photo" onClick={() => void openCamera()}><CameraIcon /></button>
+            <button className={cameraPulses(maybeDanger, limit !== null) ? "main-button pulse" : "main-button"} aria-label="Take a photo" onClick={() => void openCamera()}><CameraIcon /></button>
           )}
           {stage === "retry" && photo && (
             <button className="main-button pulse" onClick={() => void readIt(photo)}><AgainIcon /></button>
           )}
           {(stage === "looking" || stage === "getting ready" || (stage === "explaining" && !saying)) && <span className="main-button checking"><WaitIcon /></span>}
-          {trouble && <span className="trouble">{trouble === "camera" ? <NoPhotoIcon /> : <NoInternetIcon />}</span>}
+          {(trouble === "camera" || trouble === "offline") && <span className="trouble">{trouble === "camera" ? <NoPhotoIcon /> : <NoInternetIcon />}</span>}
           {trouble === "camera" && (
             <label className="hear-again" aria-label="Choose a photo from the phone">
               <PictureIcon />

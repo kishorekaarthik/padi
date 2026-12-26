@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { problemKind, type ProblemKind } from "./api";
 import { closeCamera, openCamera, takePicture } from "./camera";
 import { BackIcon, WaitIcon } from "./icons";
+import { FrameOverlay } from "./FrameOverlay";
 
 type Props = {
   onPhoto: (photo: Blob) => void;
@@ -9,11 +10,12 @@ type Props = {
   onBack: () => void;
 };
 
-/** A live view from the back camera, with one large button to take the photo. */
+/** A live view from the back camera, with a frame for the sign and one large button. */
 export function CameraStep({ onPhoto, onProblem, onBack }: Props) {
   const preview = useRef<HTMLVideoElement>(null);
   const camera = useRef<MediaStream | null>(null);
   const [live, setLive] = useState(false);
+  const [size, setSize] = useState<[number, number] | null>(null); // changes if the phone is turned
 
   useEffect(() => {
     let left = false; // the learner went back before the camera opened
@@ -50,7 +52,15 @@ export function CameraStep({ onPhoto, onProblem, onBack }: Props) {
 
   return (
     <section className="camera">
-      <video ref={preview} autoPlay muted playsInline onPlaying={() => setLive(true)} />
+      <video
+        ref={preview}
+        autoPlay
+        muted
+        playsInline
+        onPlaying={() => setLive(true)}
+        onResize={({ currentTarget: video }) => setSize([video.videoWidth, video.videoHeight])}
+      />
+      {live && size && <FrameOverlay width={size[0]} height={size[1]} />}
       {!live && <WaitIcon />}
       <button className="camera-back" aria-label="பின்னாடி" onClick={onBack}><BackIcon /></button>
       <button

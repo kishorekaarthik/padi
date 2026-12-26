@@ -75,6 +75,7 @@ def photo_guide() -> dict[str, tuple[Speech, ...]]:
         "ai_voice": (Speech(lines.AI_VOICE),),
         "no_cards": (Speech(lines.NO_CARDS),),
         "take_photo": (Speech(lines.TAKE_PHOTO, at_button=True),),
+        "in_the_frame": (Speech(lines.IN_THE_FRAME),),
         "looking": (Speech(lines.LOOKING),),
         "no_words": (Speech(lines.NO_WORDS),),
         "sign_says": (Speech(lines.SIGN_SAYS),),
