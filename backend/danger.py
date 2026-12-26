@@ -104,13 +104,34 @@ def danger_line(text: str) -> str | None:
     return lines.DANGER
 
 
+# Most streets have electric wires, and Document AI likes to describe them.
+WIRES = re.compile(r"மின்\s*(?:சார(?:க்)?\s*)?கம்பி(?:கள்)?")
+BACKGROUND = re.compile(r"பின்னணி|பின்புற|பின்னால்|(?<![a-z])background", re.IGNORECASE)
+QUOTES = re.compile("[\"“”‘’«»]")
+
+
+def _without_background_wires(description: str) -> str:
+    """Drop wires that a description puts in the background, so they alone give no warning.
+
+    "Background" must come first in the same sentence. A sentence that quotes something is left
+    as it is, because that may be the sign. Every other danger word still counts.
+    """
+    kept = []
+    for sentence in re.split(r"(?<=[.!?\n])", unicodedata.normalize("NFC", description)):
+        behind = BACKGROUND.search(sentence)
+        if behind and not QUOTES.search(sentence):
+            sentence = sentence[: behind.end()] + WIRES.sub(" ", sentence[behind.end() :])
+        kept.append(sentence)
+    return "".join(kept)
+
+
 def photo_warning(on_sign: str, in_pictures: str) -> str | None:
     """The warning for a photo. in_pictures is text that Document AI tagged as a picture.
 
     That text may be invented, but it is often the sign itself, so a danger word in it counts
     too. It can also describe the street around the sign, so it never gives the softer line.
     """
-    if danger_line(in_pictures):
+    if danger_line(_without_background_wires(in_pictures)):
         return lines.DANGER
     return danger_line(on_sign)
 

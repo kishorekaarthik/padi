@@ -178,3 +178,40 @@ def test_padi_never_asks_anyone_to_go_closer() -> None:
     assert "கிட்ட போகாதீங்க" in lines.NO_WORDS
     guide = api.get("/api/photo-guide").json()["no_words"]
     assert [(speech["text"], speech["at_button"]) for speech in guide] == [(lines.NO_WORDS, False)]
+
+
+# The first is what Document AI wrote about sign_02, an ordinary bus stand, on 26 Dec.
+@pytest.mark.parametrize(
+    "description",
+    [
+        "பல வாகனங்கள் காணப்படுகின்றன. பின்னணியில் மின்சார கம்பிகள் மற்றும் மரங்கள் உள்ளன.",
+        "பின்னணியில் மின் கம்பிகள் மற்றும் சில மரங்கள் உள்ளன.",
+        "பின்னணியில் மரங்கள், மின்சாரக் கம்பிகள் மற்றும் மின்கம்பிகள் உள்ளன.",
+    ],
+)
+def test_wires_described_as_background_give_no_warning(description: str) -> None:
+    assert photo_warning("", description) is None
+    assert photo_warning("சேலம்", description) is None
+    # Any danger word on the sign still warns, wherever Document AI put it.
+    assert photo_warning("ஆபத்து", description) == lines.DANGER
+    assert photo_warning("மின்கம்பி", description) == lines.DANGER
+    assert photo_warning("", f"{description} பலகையில் அபாயம் என்று உள்ளது.") == lines.DANGER
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "மின்சாரக் கம்பிகள்",  # may be the sign itself
+        "இருபுறமும் மின்சாரக் கம்பிகள் உள்ளன.",  # not called the background
+        "பின்னணியில் மரங்கள் உள்ளன. மின் கம்பிகள் உள்ளன.",  # another sentence
+        "மின் கம்பிகள் உள்ளன, பின்னணியில் மரங்கள் உள்ளன.",  # only the trees are behind
+        'பின்னணியில் உள்ள பலகையில் "மின்கம்பி" என்று எழுதப்பட்டுள்ளது.',  # quotes a sign
+        "பின்னணியில் மின்சாரம் பாயும் கம்பிகள்", "பின்னணியில் உயர் அழுத்த மின் கம்பிகள்", "பின்னணியில் தண்டவாளம்",
+    ],
+)
+def test_other_wires_and_dangers_in_a_description_still_warn(text: str) -> None:
+    assert photo_warning("", text) == lines.DANGER
+
+
+def test_wires_on_the_sign_itself_always_warn() -> None:
+    assert photo_warning("பின்னணியில் மின் கம்பிகள்", "") == lines.DANGER
