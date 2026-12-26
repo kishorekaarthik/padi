@@ -20,7 +20,7 @@ import {
   findSign, keepForLater, learnedWords, NOTHING_YET, readRight, readWrong, rememberSign, turnsOnSign, wordsToOffer,
   type Progress, type Turn,
 } from "./progress";
-import { readingSteps } from "./reading";
+import { beforeTheLines, readingSteps } from "./reading";
 import { RecordButton } from "./RecordButton";
 import { changeProgress, loadProgress } from "./saved";
 import { BoardInViewfinder, Scene } from "./scenery";
@@ -269,6 +269,8 @@ export function Learner() {
       if (known) found = known.sign;
       else ({ found, photo: taken, unsure } = await readTwice(taken, readPhoto, enlarge));
       if (unsure) found.say = withDoubt(found.say, (await getGuide()).not_sure);
+      // Last of all, and again each time they hear the sign again.
+      if (found.bus && found.lines.length > 0) found.say = [...found.say, ...(await getGuide()).ask_conductor];
     } catch (error) {
       await looking;
       if (!current()) return;
@@ -326,13 +328,14 @@ export function Learner() {
       if (!missing) await speak([speech]);
     }
     // A danger warning comes before everything else, then whether she is unsure.
-    for (const { speech } of steps.filter((step) => step.speech.part === null)) await padiReads(speech);
+    const opening = beforeTheLines(sounds).length;
+    for (const { speech } of steps.slice(0, opening)) await padiReads(speech);
     if (!current()) return;
     if (!found.danger && findSign(before, found.words)) await speakLine("seen_before");
     if (!current()) return;
     if (found.lines.length > 0 && !unsure) await speakLine("sign_says");
     let read = 0; // by the learner
-    for (const { speech, yours } of steps.filter((step) => step.speech.part !== null)) {
+    for (const { speech, yours } of steps.slice(opening)) {
       if (!current()) return;
       const turn = yours && !stopped ? turns.find((one) => one.text === speech.text) : undefined;
       if (turn && (await micWorks) && current() && (await giveTurn(turn, speech.part, from))) read += 1;

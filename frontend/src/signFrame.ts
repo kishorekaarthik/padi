@@ -1,5 +1,6 @@
 /** Where the sign should be in a photo, and a second look if Document AI only saw a picture. */
 import type { Box, Sign } from "./api";
+import { beforeTheLines } from "./reading.ts";
 import type { Speech } from "./speech";
 
 const SHAPE = 1.4; // width to height, like most shop signs and bus boards
@@ -33,16 +34,17 @@ type Seen<Photo> = { found: Sign; photo: Photo; unsure: boolean };
 
 /** What Padi says about such a sign: any warning, then that she isn't sure, then the text. */
 export const withDoubt = (say: Speech[], notSure: Speech[]): Speech[] => [
-  ...say.filter((speech) => speech.part === null),
+  ...beforeTheLines(say),
   ...notSure,
-  ...say.filter((speech) => speech.part !== null),
+  ...say.slice(beforeTheLines(say).length),
 ];
 
 /**
  * Reads a photo. If there is only a picture in it, that part is enlarged and read once more.
  * A warning is given at once, without a second look. If the second look fails or finds
  * nothing either, the first answer counts, and Padi says that she can't read it. Words from the
- * second look are left out, so they can't get into a lesson or be remembered.
+ * second look are left out, so they can't get into a lesson or be remembered. If either look shows
+ * that it is a bus, it counts as one: the second often misses the company's name.
  */
 export async function readTwice<Photo>(
   photo: Photo,
@@ -55,7 +57,7 @@ export async function readTwice<Photo>(
     const closer = await enlarge(photo, secondLook(first.found.picture));
     const found = await read(closer);
     if (!found.danger && found.lines.length === 0) return first;
-    return { found: { ...found, words: [], can_explain: false }, photo: closer, unsure: found.lines.length > 0 };
+    return { found: { ...found, bus: found.bus || first.found.bus, words: [], can_explain: false }, photo: closer, unsure: found.lines.length > 0 };
   } catch {
     return first;
   }

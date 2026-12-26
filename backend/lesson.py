@@ -81,6 +81,7 @@ def photo_guide() -> dict[str, tuple[Speech, ...]]:
         "looking": (Speech(lines.LOOKING),),
         "no_words": (Speech(lines.NO_WORDS),),
         "not_sure": (Speech(lines.NOT_SURE),),
+        "ask_conductor": (Speech(lines.ASK_CONDUCTOR),),
         "sign_says": (Speech(lines.SIGN_SAYS),),
         "danger": (Speech(lines.DANGER), Speech(lines.DANGER_PLACE)),
         "ask_meaning": (Speech(lines.ASK_MEANING),),

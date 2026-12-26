@@ -8,6 +8,7 @@ import re
 import time
 import unicodedata
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from backend.checker import INVISIBLE
@@ -40,6 +41,8 @@ LONG_NUMBER = re.compile(r"\d(?:[\s\-./]?\d){4,}")
 # What Padi reads aloud: Tamil words, and short numbers such as the bus number 21G.
 # Numbers joined to something else are left out: COVID-19, 25/12, 10.30.
 READ_ALOUD = re.compile(rf"{TAMIL}|(?<![\w\-./])\d{{1,4}}[A-Za-z]?(?![\w\-./]\w|\w)")
+# On a bus, a number is most likely the route: up to 3 digits, such as 310, 21G or M70.
+READ_ALOUD_ON_BUS = re.compile(rf"{TAMIL}|(?<![\w\-./])[A-Z]?\d{{1,3}}[A-Za-z]?(?![\w\-./]\w|\w)")
 MOST_LINES = 12
 LONGEST_LINE = 100  # characters
 
@@ -120,26 +123,28 @@ def unread_picture(blocks: Sequence[Block]) -> Box | None:
     return max(boxes, key=lambda box: (box[2] - box[0]) * (box[3] - box[1]), default=None)
 
 
-def tamil_lines(blocks: list[Block]) -> list[Line]:
+def tamil_lines(blocks: Sequence[Block], on_bus: bool = False) -> list[Line]:
     """The lines Padi reads aloud: Tamil words, with any short numbers beside them.
 
     A line with only a short number, such as a bus number, is kept if the sign also
     has Tamil. Phone numbers, English, Markdown marks and picture blocks are dropped.
+    on_bus reads route numbers better: the same number on two boards is not a long number.
     """
     lines: list[Line] = []
     for block in blocks:
         if block.picture:
             continue
-        for row in LONG_NUMBER.sub(" ", _clean(block.text)).split("\n"):
+        text = _clean(block.text)
+        for row in (text if on_bus else LONG_NUMBER.sub(" ", text)).split("\n"):
             words: list[str] = []
-            for word in READ_ALOUD.findall(row):
+            for word in (READ_ALOUD_ON_BUS if on_bus else READ_ALOUD).findall(LONG_NUMBER.sub(" ", row)):
                 if words and len(" ".join([*words, word])) > LONGEST_LINE:
                     lines.append(Line(" ".join(words), block.box))
                     words = []
                 words.append(word)
             if words:
                 lines.append(Line(" ".join(words), block.box))
-    if not any(TAMIL_WORD.search(line.text) for line in lines):
+    if not on_bus and not any(TAMIL_WORD.search(line.text) for line in lines):
         return []
     return lines[:MOST_LINES]
 

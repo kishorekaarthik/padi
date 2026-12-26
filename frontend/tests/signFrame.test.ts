@@ -22,7 +22,7 @@ test("the second look is at the picture, or at its middle if it is nearly the wh
 });
 
 const sign = (more: Partial<Sign>): Sign =>
-  ({ words: [], lines: [], say: [], danger: false, careful: false, can_explain: false, picture: null, ...more });
+  ({ words: [], lines: [], say: [], danger: false, careful: false, bus: false, can_explain: false, picture: null, ...more });
 const picture = sign({ picture: [0, 0, 1, 1] });
 const readable = sign({ lines: [{ text: "சேலம்", box: null }] });
 
@@ -66,9 +66,18 @@ test("text from the second look is unsure, and its words can't get into a lesson
   assert.equal((await look(picture, picture)).unsure, false); // nothing is read out
 });
 
+test("it counts as a bus if either look shows the company's name", async () => {
+  const boards = sign({ lines: [{ text: "வடலூர்", box: null }] });
+  assert.equal((await look({ ...picture, bus: true }, boards)).found.bus, true);
+  assert.equal((await look(picture, { ...boards, bus: true })).found.bus, true);
+  assert.equal((await look(picture, boards)).found.bus, false);
+});
+
 test("Padi says that she isn't sure before she reads, but after a warning", () => {
   const line = (text: string, part: number | null) => ({ text, part, slow: false, pause_after: 0, at_button: false, english: null });
   const [warning, first, second, notSure] = [line("ஆபத்து", null), line("ஒன்று", 0), line("ரெண்டு", 1), line("தெரியுது", null)];
   assert.deepEqual(withDoubt([first, second], [notSure]), [notSure, first, second]);
   assert.deepEqual(withDoubt([warning, first], [notSure]), [warning, notSure, first]);
+  const conductor = line("கேட்டுக்கோங்க", null); // on a bus, this stays last
+  assert.deepEqual(withDoubt([warning, first, conductor], [notSure]), [warning, notSure, first, conductor]);
 });

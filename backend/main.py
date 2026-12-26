@@ -16,6 +16,7 @@ from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 from backend import lesson
 from backend.audio_length import webm_seconds
 from backend.checker import Verdict, check
+from backend.bus import board_lines, is_bus_front
 from backend.danger import photo_warning
 from backend.sample import LATER_BLOCKS, SAMPLE_BLOCKS, SAMPLE_WORDS
 from backend.sarvam.document_reader import (
@@ -157,20 +158,23 @@ def about_sign(blocks: list[Block]) -> dict[str, object]:
     is about medicine, money or the law, so it must not be explained. Both count English
     words too, even though Padi doesn't read those out. danger also counts text that Document AI
     tagged as a picture, which is never read out because it may be invented. picture is where
-    such a picture is, if there is nothing to read and no warning. can_explain is the
-    SIGN_MEANINGS setting.
+    such a picture is, if there is nothing to read and no warning. bus means that Padi tells the
+    learner to ask the conductor, and that the bus company's name is left out. can_explain is the
+    SIGN_MEANINGS setting, but never on a bus, where only the conductor knows.
     """
-    lines = tamil_lines(blocks)
+    bus = is_bus_front(blocks)
+    lines = board_lines(blocks) if bus else tamil_lines(blocks)
     text = "\n".join(block.text for block in blocks if not block.picture)
     warning = photo_warning(text, "\n".join(block.text for block in blocks if block.picture))
     return {
-        "words": [] if warning else tamil_words(text),
+        "words": [] if warning else tamil_words("\n".join(line.text for line in lines) if bus else text),
         "lines": [asdict(line) for line in lines],
         "say": as_json(lesson.read_sign([line.text for line in lines], warning)),
         "danger": warning is not None,
         "careful": needs_care(text),
-        "picture": None if warning else unread_picture(blocks),
-        "can_explain": meanings_are_on(),
+        "picture": None if warning or lines else unread_picture([block for block in blocks if block.picture]),
+        "bus": bus,
+        "can_explain": meanings_are_on() and not bus,
     }
 
 

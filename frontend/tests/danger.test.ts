@@ -16,4 +16,6 @@ test("the reminder at a danger sign is the warning, not the lines of the sign", 
   const say = [said("இது ஆபத்து, தொடாதீங்க, கிட்ட போகாதீங்க", null), said("அபாயம்", 0)];
   assert.deepEqual(warningsIn(say).map(({ text }) => text), ["இது ஆபத்து, தொடாதீங்க, கிட்ட போகாதீங்க"]);
   assert.deepEqual(warningsIn([said("சேலம்", 0)]), []);
+  // On a dangerous bus, the line about the conductor comes last and is not a warning.
+  assert.deepEqual(warningsIn([...say, said("கேட்டுக்கோங்க", null)]), [say[0]]);
 });

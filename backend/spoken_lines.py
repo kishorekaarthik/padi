@@ -34,6 +34,8 @@ LOOKING = "கொஞ்சம் இருங்க, போர்ட பாக�
 NO_WORDS = "எழுத்து சரியா தெரியல. ஆபத்தான இடமா இருந்தா கிட்ட போகாதீங்க, பக்கத்துல யாரையாவது கேளுங்க"
 # Said first when the text only came from the second look at a photo, which is less sure
 NOT_SURE = "எனக்கு இப்படி தான் தெரியுது, சரியான்னு யார்கிட்டயாவது கேட்டுக்கோங்க"
+# After the boards on the front of a bus (bus.py). Padi never says which town it goes to
+ASK_CONDUCTOR = "ஏறுறதுக்கு முன்னாடி கண்டக்டர்கிட்ட ஒரு தடவை கேட்டுக்கோங்க"
 SIGN_SAYS = "இதுல இப்படி எழுதியிருக்கு"
 OFFER = "இப்போ நீங்களே படிச்சு பாக்கலாமா?"
 NO_LESSON = "பரவாயில்ல, அடுத்த தடவை பாக்கலாம்"
@@ -85,6 +87,7 @@ ENGLISH = {
     LOOKING: "One moment, I'm looking at the sign.",
     NO_WORDS: "I can't make out the letters. If this could be a dangerous place, don't go near. Ask someone nearby.",
     NOT_SURE: "This is how it looks to me. Please ask someone if it's right.",
+    ASK_CONDUCTOR: "Before you get on, please check once with the conductor.",
     SIGN_SAYS: "This is what it says.",
     OFFER: "Shall we try reading it yourself now?",
     NO_LESSON: "No problem, we'll see next time.",
@@ -132,6 +135,7 @@ ALL_LINES = frozenset(
         LOOKING,
         NO_WORDS,
         NOT_SURE,
+        ASK_CONDUCTOR,
         SIGN_SAYS,
         OFFER,
         NO_LESSON,

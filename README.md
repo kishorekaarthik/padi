@@ -17,7 +17,7 @@ Built for the Sarvam Year End Hackathon, December 2026.
 The learner uses Padi alone. No button needs to be read, and Padi says aloud what to do next. If the phone blocks the mic or the camera, she explains that in Tamil too, and offers another way to go on.
 
 1. **Take a photo of a sign.** A frame on the camera screen shows where the sign should be, and only that part is sent. Document AI reads the text, and Padi keeps the Tamil words. It works best when the sign fills the frame. Otherwise Document AI often takes the whole photo for a picture (see "When Padi can't read a sign").
-2. **Hear it.** Bulbul reads the whole sign aloud, and each line lights up. This helps right away, for example to catch a bus.
+2. **Hear it.** Bulbul reads the whole sign aloud, and each line lights up. On a bus, she then says to ask the conductor. See "On the front of a bus" below.
 3. **Get a warning, if it is a danger sign.** Padi says so before anything else, and gives no lesson. See "Danger signs" below.
 4. **Try it.** For other signs, Padi offers a short lesson of up to 3 words from the sign, in a new order. The learner's own photo of the sign stays above each word from it.
 5. **Read aloud.** Saaras listens, and plain Python code compares what it heard with the printed word. A language model never decides if the reading was right.
@@ -68,6 +68,17 @@ Tested on 26 December 2026 with real Document AI, on 6 versions of each of 2 rea
 | Sign 2, a bus stand entrance: some of it read | 0 of 6 | 1 of 6 |
 
 "Some of it read" is not the same as read correctly. None of these 4 was fully right: each had a wrong, cut or extra letter, and Padi reads aloud what she got. For the 3 that needed a second look, she now says first that it may be wrong. In a separate test, sign 1 was held inside the frame: the sharp version was read without a mistake, and the blurry one was not read. Sign 2 was not read inside the frame either.
+
+## On the front of a bus
+
+A wrong town could put someone on the wrong bus, so Padi has stricter rules there (`backend/bus.py`):
+
+- She knows a bus front by the words போக்குவரத்துக் கழகம் (transport corporation).
+- She doesn't read the company's name or its town, such as விழுப்புரம் or மதுரை, because the bus may not go there. If that town is also on another board, she reads it.
+- She reads the other boards and the route number, but never says which town the bus goes to. Then she says to ask the conductor before getting on.
+- Phone numbers and number plates are left out. Danger warnings still come first.
+
+These rules were tested with typed words from 4 real buses. **They haven't worked on a real photo yet:** Document AI took all 4 bus photos (small pictures, 265 to 532 pixels wide) for pictures, so Padi read nothing aloud from them. She said that she can't make out the letters.
 
 ## Padi can misread a sign
 
