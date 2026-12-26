@@ -34,7 +34,7 @@ from backend.sarvam.word_suggester import MOST_LETTERS, suggest_words
 from backend.settings import is_live, limit
 from backend.sign_meaning import find_meaning, meanings_are_on, needs_care
 from backend.splitter import split_word
-from backend.spoken_lines import ALL_LINES, COULD_NOT_HEAR, ENGLISH, LIMIT_HOUR, LIMIT_TODAY, NO_INTERNET, OTHER_ERROR
+from backend.spoken_lines import ALL_LINES, COULD_NOT_HEAR, ENGLISH, LIMIT_HOUR, LIMIT_TODAY, MIC_BLOCKED, NO_INTERNET, OTHER_ERROR
 from backend.visitors import KnowTheVisitor
 from backend.word_checks import MOST_TO_CHECK, LessonWord, choose_words, in_new_order
 
@@ -247,6 +247,7 @@ def plan_lesson(
         "errors": {
             "offline": as_json([lesson.Speech(NO_INTERNET)]),
             "other": as_json([lesson.Speech(OTHER_ERROR)]),
+            "mic": as_json([lesson.Speech(MIC_BLOCKED)]),
             "slow": as_json([lesson.Speech(COULD_NOT_HEAR)]),
             "limit_today": as_json([lesson.Speech(LIMIT_TODAY)]),
             "limit_hour": as_json([lesson.Speech(LIMIT_HOUR)]),

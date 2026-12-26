@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { endLesson, limitKind, MicProblem, problemKind, tryWord, type Attempt, type LessonPlan, type LessonWord, type LimitKind, type MicReason } from "./api";
+import { endLesson, limitKind, MicProblem, Problem, problemKind, tryWord, type Attempt, type LessonPlan, type LessonWord, type LimitKind, type MicReason } from "./api";
 import { Conductor, type Pose } from "./Conductor";
 import {
   AgainIcon,
@@ -27,6 +27,7 @@ import { ThingsToTry } from "./ThingsToTry";
 import { useScreenOn } from "./screenOn";
 import { useReminder } from "./useReminder";
 import type { WordRecorder } from "./useWordRecorder";
+import { pointAt } from "./wayOut";
 
 const PAUSE_AFTER_WORD_MS = 900; // time to enjoy the garland before the next word
 const THINKING_AFTER_MS = 2000; // a quick answer needs no "thinking" picture
@@ -57,6 +58,8 @@ type Props = {
   /** For the sample lesson: the demo of a later day, under the goodbye buttons. */
   afterwards?: ReactNode;
   recorder: WordRecorder;
+  /** Another way to go on if the mic can't be used, and what Padi says about it. */
+  withoutMic: { picture: ReactNode; lines: Speech[]; go: () => void };
   /** After each try that Padi could hear. wrong is true if it was a miss. */
   onTry?: (word: LessonWord, result: Attempt, wrong: boolean) => void;
   onExit: () => void;
@@ -67,7 +70,7 @@ type Props = {
  * The only writing on this screen is the word being taught, because the learner may
  * not be able to read anything else. Padi says the rest, and Kala akka shows it.
  */
-export function Lesson({ plan, pictures, also, lastWords, showTips, afterwards, recorder, onTry, onExit }: Props) {
+export function Lesson({ plan, pictures, also, lastWords, showTips, afterwards, recorder, withoutMic, onTry, onExit }: Props) {
   const [status, setStatus] = useState<Status>("setup");
   /** The last attempt at each finished word, in order. */
   const [results, setResults] = useState<Attempt[]>([]);
@@ -83,7 +86,9 @@ export function Lesson({ plan, pictures, also, lastWords, showTips, afterwards, 
   const word = plan.words[shown];
   const holding = recorder.phase !== "idle";
 
-  const reminding = useReminder(status === "ready" && !holding, saying === null, plan.reminder, setSaying);
+  const micBlocked = status === "setup" && trouble === "mic";
+  const reminder = micBlocked ? withoutMic.lines : plan.reminder;
+  const reminding = useReminder(micBlocked || (status === "ready" && !holding), saying === null, reminder, setSaying);
 
   useScreenOn(status, holding, saying);
 
@@ -111,8 +116,9 @@ export function Lesson({ plan, pictures, also, lastWords, showTips, afterwards, 
     setLimit(stopped);
     setMicReason(error instanceof MicProblem ? error.reason : null);
     setTrouble(kind === "mic" || kind === "offline" ? kind : null);
-    setStatus("talking");
+    setStatus(kind === "mic" ? "setup" : "talking"); // the way out shows while she explains it
     let lines = kind === "offline" ? plan.errors.offline : plan.errors.other;
+    if (kind === "mic") lines = [...plan.errors.mic, ...withoutMic.lines];
     if (stopped) lines = stopped === "limitToday" ? plan.errors.limit_today : plan.errors.limit_hour;
     await say(lines, setSaying).catch(() => undefined);
   }
@@ -140,7 +146,9 @@ export function Lesson({ plan, pictures, also, lastWords, showTips, afterwards, 
       await recorder.open();
     } catch (error) {
       await tell(error);
-      return setStatus("setup"); // the next tap tries again
+      // With a blocked mic, the way out is there already, and may have been used by now.
+      if (problemKind(error) !== "mic") setStatus("setup"); // the next tap tries again
+      return;
     }
     setResults([]);
     setLast(null);
@@ -167,13 +175,12 @@ export function Lesson({ plan, pictures, also, lastWords, showTips, afterwards, 
     setMicReason(null);
     try {
       recorder.press(() => void release());
-    } catch (error) {
-      // Ask for the mic again while Padi says what happened.
-      const failed = recorder.open().then(() => null, (reason: unknown) => reason);
-      await tell(error);
-      const still = await failed;
-      setTrouble(still ? "mic" : null);
-      setMicReason(still instanceof MicProblem ? still.reason : null);
+    } catch {
+      // The phone took the mic away. If it can be opened again, the next press works.
+      setStatus("talking");
+      const closed = await recorder.open().then(() => null, (reason: unknown) => reason);
+      if (closed) return tell(closed);
+      await tell(new Problem("service"));
       setStatus("ready");
     }
   }
@@ -269,9 +276,10 @@ export function Lesson({ plan, pictures, also, lastWords, showTips, afterwards, 
         />
         <Conductor
           pose={pose}
-          speaking={talking || (reminding && !holding) || (status === "finished" && saying !== null)}
+          speaking={talking || (micBlocked && saying !== null) || (reminding && !holding) || (status === "finished" && saying !== null)}
           litPart={litPart}
           thinking={thinking}
+          button={micBlocked ? pointAt(saying, plan.errors.mic) : undefined}
         />
       </div>
       <div className="panel">
@@ -280,11 +288,12 @@ export function Lesson({ plan, pictures, also, lastWords, showTips, afterwards, 
         {showTips && !ended && !limit && !micReason && <ThingsToTry />}
         {status === "setup" && (
           <div className="choices">
-            <button className="main-button pulse" onClick={() => void start()}>
+            <button className={micBlocked ? "main-button" : "main-button pulse"} onClick={() => void start()}>
               <TapIcon />
             </button>
             {/* Without this, someone whose mic is blocked can't tell what is wrong. */}
             {trouble && <span className="trouble">{trouble === "mic" ? <NoMicIcon /> : <NoInternetIcon />}</span>}
+            {micBlocked && <button className="hear-again way-out" onClick={withoutMic.go}>{withoutMic.picture}</button>}
           </div>
         )}
         {status === "finished" && (

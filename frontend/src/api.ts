@@ -15,7 +15,7 @@ export type LessonPlan = {
   reminder: Speech[];
   /** Used if the ending can't be fetched. */
   goodbye: { some_read: Speech[]; none_read: Speech[] };
-  errors: { offline: Speech[]; other: Speech[]; slow: Speech[]; limit_today: Speech[]; limit_hour: Speech[] };
+  errors: { offline: Speech[]; other: Speech[]; mic: Speech[]; slow: Speech[]; limit_today: Speech[]; limit_hour: Speech[] };
   /** Every sound the lesson could need. */
   load: Speech[];
 };
@@ -146,7 +146,7 @@ export async function getPracticeWords(letters: string[]): Promise<string[]> {
 }
 
 type GuideLine =
-  | "ai_voice" | "no_cards" | "take_photo" | "in_the_frame" | "looking" | "no_words" | "sign_says" | "ask_meaning" | "danger" | "offer"
+  | "ai_voice" | "no_cards" | "take_photo" | "in_the_frame" | "camera_blocked" | "hear_only" | "looking" | "no_words" | "sign_says" | "ask_meaning" | "danger" | "offer"
   | "you_know" | "show_word" | "correct" | "seen_before" | "welcome_back" | "read_well" | "no_lesson" | "goodbye_buttons" | "offline" | "other" | "limit_today" | "limit_hour";
 
 /** What Padi says on the photo screens. */

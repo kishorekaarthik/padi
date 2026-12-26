@@ -18,6 +18,13 @@ DEMO = "முதல்ல நான் படிச்சு காட்டு
 NO_INTERNET = "இன்டர்நெட் இல்ல, கொஞ்ச நேரம் கழிச்சு மறுபடியும் அழுத்துங்க"
 OTHER_ERROR = "ஏதோ சரியா வேலை செய்யல, மறுபடியும் அழுத்துங்க"
 
+# When the phone doesn't let Padi use the mic or the camera. Each pair says what is wrong, then
+# another way to go on.
+MIC_BLOCKED = "மைக் வேலை செய்யல, அதனால நீங்க படிக்கிறது எனக்கு கேக்காது. யாரையாவது மைக்க ஆன் பண்ண சொல்லுங்க"
+HEAR_ONLY = "இல்லன்னா, போர்ட கேக்க மட்டும் இந்த ஸ்பீக்கர் பட்டன அழுத்துங்க"
+CAMERA_BLOCKED = "கேமரா திறக்கல, அதனால படம் எடுக்க முடியாது. யாரையாவது கேமராவ ஆன் பண்ண சொல்லுங்க"
+FROM_PHONE = "இல்லன்னா, போன்ல இருக்குற படத்த எடுக்க இந்த பட்டன அழுத்துங்க"
+
 # Reading a sign aloud
 TAKE_PHOTO = "போர்ட படம் எடுக்க இந்த பட்டன அழுத்துங்க"
 NO_CARDS = "ஆதார் கார்டு, பேங்க் பேப்பர் எல்லாம் படம் எடுக்காதீங்க"
@@ -68,6 +75,10 @@ ENGLISH = {
     OTHER_ERROR: "Something isn't working right. Please press again.",
     TAKE_PHOTO: "Press this button to take a photo of a sign.",
     NO_CARDS: "Please don't photograph Aadhaar cards or bank papers.",
+    MIC_BLOCKED: "The mic isn't working, so I can't hear you read. Ask someone to turn the mic on.",
+    HEAR_ONLY: "Or, to just hear the sign, press this speaker button.",
+    CAMERA_BLOCKED: "The camera won't open, so we can't take a photo. Ask someone to turn the camera on.",
+    FROM_PHONE: "Or press this button to choose a photo that is already on the phone.",
     IN_THE_FRAME: "Fit the sign inside that frame and take the photo.",
     LOOKING: "One moment, I'm looking at the sign.",
     NO_WORDS: "I can't make out the letters. If this could be a dangerous place, don't go near. Ask someone nearby.",
@@ -110,6 +121,10 @@ ALL_LINES = frozenset(
         OTHER_ERROR,
         TAKE_PHOTO,
         NO_CARDS,
+        MIC_BLOCKED,
+        HEAR_ONLY,
+        CAMERA_BLOCKED,
+        FROM_PHONE,
         IN_THE_FRAME,
         LOOKING,
         NO_WORDS,

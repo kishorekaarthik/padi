@@ -1,5 +1,7 @@
 """Every path through one word."""
 
+from fastapi.testclient import TestClient
+
 from backend import spoken_lines as lines
 from backend.checker import Verdict
 from backend.lesson import (
@@ -11,10 +13,12 @@ from backend.lesson import (
     everything_for,
     next_word,
     opening,
+    photo_guide,
     reminder,
     slow_help,
     take_turn,
 )
+from backend.main import app
 
 WORD = "சேலம்"
 CORRECT, MISS, NOT_HEARD = Verdict.CORRECT, Verdict.MISS, Verdict.NOT_HEARD
@@ -129,3 +133,13 @@ def test_everything_padi_might_say_is_loaded_early() -> None:
 def test_every_line_has_an_english_subtitle() -> None:
     assert set(lines.ENGLISH) == lines.ALL_LINES
     assert all(text.isascii() for text in lines.ENGLISH.values())
+
+
+def test_a_blocked_mic_or_camera_is_explained_with_another_way_to_go_on() -> None:
+    guide = photo_guide()
+    # First what is wrong, at the crossed-out picture. Then the way out, at its button.
+    assert [(s.text, s.at_button) for s in guide["camera_blocked"]] == [(lines.CAMERA_BLOCKED, False), (lines.FROM_PHONE, True)]
+    assert [(s.text, s.at_button) for s in guide["hear_only"]] == [(lines.HEAR_ONLY, True)]
+    plan = TestClient(app).get("/api/lesson", params={"words": [WORD]}).json()
+    assert [s["text"] for s in plan["errors"]["mic"]] == [lines.MIC_BLOCKED]
+    assert lines.MIC_BLOCKED in {s["text"] for s in plan["load"]}  # ready before it is needed

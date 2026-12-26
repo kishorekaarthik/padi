@@ -34,6 +34,7 @@ import { useReminder } from "./useReminder";
 import { useScreenOn } from "./screenOn";
 import { useSignTurn, type SignTurn } from "./useSignTurn";
 import { useWordRecorder } from "./useWordRecorder";
+import { pointAt } from "./wayOut";
 
 const TIMES_TO_EXPLAIN_BUTTON = 2; // more would be annoying
 const MIC_WAIT_MS = 6000; // if the phone asks about the mic and nobody answers, Padi reads on
@@ -118,6 +119,7 @@ export function Learner() {
   let reminder = guide?.take_photo ?? NOTHING;
   if ((stage === "offer" || stage === "welcome") && guide) reminder = guide.offer;
   if (stage === "camera" && guide) reminder = guide.in_the_frame;
+  if (trouble === "camera" && guide) reminder = guide.camera_blocked;
   if (trouble === "unread" && guide) reminder = guide.no_words;
   if (stage === "looking" && guide) reminder = guide.looking; // a slow answer from Document AI
   if (stage === "retry" && guide) reminder = trouble === "offline" ? guide.offline : guide.other;
@@ -199,7 +201,7 @@ export function Learner() {
   function cameraFailed() {
     moveOn("start");
     setTrouble("camera");
-    void speakLine("other");
+    void speakLine("camera_blocked");
   }
 
   /** For visitors without a Tamil sign. After this, it goes the same way as a photo. */
@@ -380,6 +382,17 @@ export function Learner() {
     if (current()) setStage(back);
   }
 
+  /** The mic can't be used, so there is no lesson. They can still hear the sign. */
+  async function justHear() {
+    if (!sign) return;
+    dropPictures(lesson);
+    coming.current = null;
+    setLesson(null);
+    const current = moveOn("reading");
+    await speak(sign.say);
+    if (current()) setStage("after");
+  }
+
   /** Two words from last time come first, then one with letters they find hard. */
   async function prepareReturnLesson(): Promise<SignLesson> {
     const more = await practiceWords(progress, 1, offered.map((word) => word.text));
@@ -397,7 +410,6 @@ export function Learner() {
       await greeting;
       if (!current()) return;
       setLesson(ready);
-      setCloseUp(null);
       setPhoto(null); // the lesson has its own small pictures, so free the memory
     } catch (error) {
       coming.current = null;
@@ -442,6 +454,11 @@ export function Learner() {
     setSign(null);
   }
 
+  function leaveLesson() {
+    forget();
+    moveOn("start");
+  }
+
   async function choose(file: File) {
     const current = moveOn("looking");
     const small = await shrinkPhoto(file).catch(() => null);
@@ -460,11 +477,13 @@ export function Learner() {
         showTips={source === "sample"}
         afterwards={source === "sample" && later && <DemoButton sign={later} onTry={() => tryDemo(later)} />}
         recorder={recorder}
+        withoutMic={
+          sign
+            ? { picture: <SpeakerIcon />, lines: guide?.hear_only ?? NOTHING, go: () => void justHear() }
+            : { picture: <CameraIcon />, lines: guide?.take_photo ?? NOTHING, go: leaveLesson }
+        }
         onTry={onTry}
-        onExit={() => {
-          forget();
-          moveOn("start");
-        }}
+        onExit={leaveLesson}
       />
     );
   }
@@ -486,6 +505,9 @@ export function Learner() {
   const maybeDanger = sign?.danger || trouble === "unread";
   if (maybeDanger && pose === "button") pose = "speaking"; // not at the camera
   const showingAsk = saying !== null && saying.text === guide?.ask_meaning[0]?.text;
+  let button = showingAsk ? ".ask-akka" : undefined;
+  if (trouble === "camera") button = pointAt(saying, guide?.camera_blocked ?? NOTHING);
+  const shownPhoto = closeUp ?? photo;
 
   return (
     <main
@@ -504,19 +526,19 @@ export function Learner() {
       </header>
       <div className="scene">
         <Scene />
-        {!photo && offered.length === 0 && <BoardInViewfinder />}
-        {!photo && offered.length > 0 && (
+        {!shownPhoto && offered.length === 0 && <BoardInViewfinder />}
+        {!shownPhoto && offered.length > 0 && (
           <div className="sign-view last-time">
             <SignLines lines={offered.map((word) => word.text)} lit={null} turn={null} />
           </div>
         )}
-        {photo && (
+        {shownPhoto && (
           <div className="sign-view">
-            {sign?.danger ? <WarningPicture /> : <PhotoPreview photo={closeUp ?? photo} />}
+            {sign?.danger ? <WarningPicture /> : <PhotoPreview photo={shownPhoto} />}
             {sign && sign.lines.length > 0 && <SignLines lines={sign.lines.map((line) => line.text)} lit={saying?.part ?? null} turn={turn} />}
           </div>
         )}
-        <Conductor pose={pose} speaking={saying !== null} litPart={turn?.line ?? saying?.part} button={showingAsk ? ".ask-akka" : undefined} />
+        <Conductor pose={pose} speaking={saying !== null} litPart={turn?.line ?? saying?.part} button={button} />
       </div>
       <div className="panel">
         {limit && <LimitNote kind={limit} />}
@@ -567,7 +589,7 @@ export function Learner() {
             </>
           )}
           {(stage === "start" || stage === "after") && (
-            <button className={cameraPulses(maybeDanger, limit !== null) ? "main-button pulse" : "main-button"} aria-label="Take a photo" onClick={() => void openCamera()}><CameraIcon /></button>
+            <button className={cameraPulses(maybeDanger, limit !== null || trouble === "camera") ? "main-button pulse" : "main-button"} aria-label="Take a photo" onClick={() => void openCamera()}><CameraIcon /></button>
           )}
           {stage === "retry" && photo && (
             <button className="main-button pulse" onClick={() => void readIt(photo)}><AgainIcon /></button>
@@ -575,7 +597,7 @@ export function Learner() {
           {(stage === "looking" || stage === "getting ready" || (stage === "explaining" && !saying)) && <span className="main-button checking"><WaitIcon /></span>}
           {(trouble === "camera" || trouble === "offline") && <span className="trouble">{trouble === "camera" ? <NoPhotoIcon /> : <NoInternetIcon />}</span>}
           {trouble === "camera" && (
-            <label className="hear-again" aria-label="Choose a photo from the phone">
+            <label className="hear-again way-out" aria-label="Choose a photo from the phone">
               <PictureIcon />
               <input
                 type="file"

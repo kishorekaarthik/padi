@@ -76,6 +76,8 @@ def photo_guide() -> dict[str, tuple[Speech, ...]]:
         "no_cards": (Speech(lines.NO_CARDS),),
         "take_photo": (Speech(lines.TAKE_PHOTO, at_button=True),),
         "in_the_frame": (Speech(lines.IN_THE_FRAME),),
+        "camera_blocked": (Speech(lines.CAMERA_BLOCKED), Speech(lines.FROM_PHONE, at_button=True)),
+        "hear_only": (Speech(lines.HEAR_ONLY, at_button=True),),
         "looking": (Speech(lines.LOOKING),),
         "no_words": (Speech(lines.NO_WORDS),),
         "sign_says": (Speech(lines.SIGN_SAYS),),
@@ -147,7 +149,7 @@ def everything_for(words: Sequence[str]) -> tuple[Speech, ...]:
     """All the audio a lesson could need, each piece once, so it is ready beforehand."""
     after_a_try = (lines.CORRECT, lines.FIRST_MISS, lines.COULD_NOT_HEAR, lines.THIRD_MISS)
     summaries = (lines.SUMMARY[count] for count in range(1, len(words) + 1))
-    errors = (lines.NO_INTERNET, lines.OTHER_ERROR, lines.LIMIT_TODAY, lines.LIMIT_HOUR)
+    errors = (lines.NO_INTERNET, lines.OTHER_ERROR, lines.MIC_BLOCKED, lines.LIMIT_TODAY, lines.LIMIT_HOUR)
     single_lines = (*after_a_try, *summaries, lines.END_SOME_READ, lines.END_NONE_READ, *errors)
     needed = [*opening(first_time=True), *(Speech(line) for line in single_lines)]
     for word in words:

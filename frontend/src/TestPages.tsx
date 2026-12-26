@@ -17,7 +17,9 @@ function PracticeLesson() {
   }
 
   if (!lesson) return <main><button className="main-button" onClick={() => void start()}>Start</button></main>;
-  return <Lesson {...lesson} recorder={recorder} onExit={() => window.location.reload()} />;
+  const reload = () => window.location.reload();
+  const withoutMic = { picture: null, lines: [], go: reload };
+  return <Lesson {...lesson} recorder={recorder} withoutMic={withoutMic} onExit={reload} />;
 }
 
 /**

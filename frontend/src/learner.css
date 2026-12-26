@@ -44,6 +44,12 @@
 .choices .hear-again { position: relative; flex: none; min-height: 0; }
 .choices .hear-again input { position: absolute; inset: 0; width: 100%; opacity: 0; }
 .choices .trouble { flex: none; }
+/* The mic or the camera is blocked: what is wrong, the main button, then another way to go on */
+.choices:has(.way-out) { gap: 1.1rem; }
+.choices:has(.way-out) .trouble { order: -1; width: 5rem; height: 5rem; }
+.lesson .choices:has(.way-out) .main-button { width: 6.5rem; height: 6.5rem; }
+.choices .way-out { width: 6rem; height: 6rem; color: #ffffff; background: var(--board); animation: way-out 1.6s ease-out infinite; }
+@keyframes way-out { from { box-shadow: 0 0 0 0 #0f5c4a99; } to { box-shadow: 0 0 0 1rem #0f5c4a00; } }
 .lesson .choices .main-button { flex: none; }
 .lesson .main-button.plain { color: var(--board); background: #e4f0ec; box-shadow: none; }
 /* Yes is bigger than no */
