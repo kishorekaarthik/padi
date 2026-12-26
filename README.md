@@ -16,7 +16,7 @@ Built for the Sarvam Year End Hackathon, December 2026.
 
 The learner uses Padi alone. No button needs to be read, and Padi says aloud what to do next. If the phone blocks the mic or the camera, she explains that in Tamil too, and offers another way to go on.
 
-1. **Take a photo of a sign.** A frame on the camera screen shows where the sign should be, and only that part is sent. Document AI reads the text, and Padi keeps the Tamil words. It works best when the sign fills the frame. Otherwise Document AI often takes the whole photo for a picture (see "When Padi can't read a sign").
+1. **Take a photo of a sign.** A frame on the camera screen shows where the sign should be, and only that part is sent. Document AI and gemma4 both read it, and Padi keeps the Tamil words that both saw. See "Two readers for each photo" below. It works best when the sign fills the frame. Otherwise Document AI often takes the whole photo for a picture (see "When Padi can't read a sign").
 2. **Hear it.** Bulbul reads the whole sign aloud, and each line lights up. On a bus, she then says to ask the conductor. See "On the front of a bus" below.
 3. **Get a warning, if it is a danger sign.** Padi says so before anything else, and gives no lesson. See "Danger signs" below.
 4. **Try it.** For other signs, Padi offers a short lesson of up to 3 words from the sign, in a new order. The learner's own photo of the sign stays above each word from it.
@@ -56,29 +56,54 @@ While developing, `/#lesson` goes straight to the sample sign's lesson, `/#lesso
 Document AI is made for documents. When a sign is only a part of the photo, it often tags the whole photo as a picture and writes a description, which can be invented. Padi handles this in three steps:
 
 1. **All text is checked for danger words, also in a description.** If there is one, she warns at once.
-2. **Without a warning, she looks once more.** The browser cuts out the picture, or its middle if it is nearly the whole photo, makes it larger and sends it again. This costs another 0.5 credits.
+2. **Without a warning, she looks once more.** The browser cuts out the picture, or its middle if it is nearly the whole photo, makes it larger and sends it again. This costs about another 0.5 credits. She doesn't do this if the two readers disagreed about a word like "not".
    If she can read something now, she first says that this is only how it looks to her, and to ask someone if it's right. No lesson is offered from those words.
-3. **If that fails too, she never reads the description aloud.** She says that she can't make out the letters, not to go near if it could be a dangerous place, and to ask someone nearby.
+3. **If that fails too, she never reads the description aloud on its own.** She says that she can't make out the letters, not to go near if it could be a dangerous place, and to ask someone nearby.
 
-Tested on 26 December 2026 with real Document AI, on 6 versions of each of 2 real signs: sharp, blurry, dark, tilted, far away and partly cut. Each photo was sent once, so another try can give a different answer.
+## Two readers for each photo
 
-| | Before | Now |
-|---|---|---|
-| Sign 1, a wall sign placed in a street photo: some of it read | 1 of 6 | 3 of 6 |
-| Sign 2, a bus stand entrance: some of it read | 0 of 6 | 1 of 6 |
+Each photo goes to two readers at the same time: Document AI, and gemma4 on Sarvam's Token Factory. Code compares them (`backend/two_readers.py`), and Padi only reads aloud the Tamil words that **both** saw.
 
-"Some of it read" is not the same as read correctly. None of these 4 was fully right: each had a wrong, cut or extra letter, and Padi reads aloud what she got. For the 3 that needed a second look, she now says first that it may be wrong. In a separate test, sign 1 was held inside the frame: the sharp version was read without a mistake, and the blurry one was not read. Sign 2 was not read inside the frame either.
+- **Hidden text counts, but never alone.** What Document AI writes about a picture may be invented. So a word from it is read only if gemma4 saw the same word.
+- **Any danger word is enough.** For warnings, all text from both readers is checked, not only what they agree on.
+- **"No", "not" and "banned" are special.** Without கூடாது, a "do not enter" sign says "enter". If the readers don't agree on such a word, nothing on the sign is read. Padi says that she can't make it out, and to ask someone.
+- **A part of a sign is never passed off as the whole.** If either reader saw more, or Document AI only described the photo, she says afterwards that she couldn't make out some letters, and to ask someone. She can't know about words that both missed.
+- **Lessons** only use words that both saw.
+- **If gemma4 fails or takes over 4 seconds**, Padi goes on with Document AI alone, as before. `TWO_READERS=off` does the same for every photo.
+
+First we compared saved answers for 21 photos of 11 real signs with the correct words, typed by hand: 157 Tamil words.
+
+| Saved answers, read once | Right | Wrong | Invented | Not read |
+|---|---|---|---|---|
+| Document AI, as Padi worked before | 38 | 7 | 0 | 112 |
+| gemma4 alone | 75 | 18 | 8 | 64 |
+| Words that both saw, without the hidden text | 29 | 0 | 0 | 128 |
+| Words that both saw, with the hidden text | 70 | 0 | 0 | 87 |
+| gemma4, only on clear photos | 33 | 2 | 0 | 122 |
+
+Then we built the fourth way and sent the same photos again, on 26 December 2026:
+
+| New answers | Right | Wrong | Invented | Not read |
+|---|---|---|---|---|
+| Padi now | 49 | 1 | 0 | 107 |
+
+- **This is only 11 signs, and we chose the rule on these same photos.** Expect worse on others.
+- Both readers can make the same mistake. In the far away photo of sign 1, both saw வீட்டிரு for வீட்டிலிரு, and Padi read it aloud.
+- The answers change from one try to the next. That is why the new run read fewer words than the saved answers.
+- Two small rules were added after the new run, and its saved answers were put through the final code again. The table shows that result.
+- **Time:** in 45 looks, gemma4 took 0.4 seconds in the middle and 2.1 at most. It always answered before Document AI (2.3 in the middle, 8.6 at most), so it made nobody wait longer.
 
 ## On the front of a bus
 
 A wrong town could put someone on the wrong bus, so Padi has stricter rules there (`backend/bus.py`):
 
-- She knows a bus front by the words போக்குவரத்துக் கழகம் (transport corporation).
+- She knows a bus front by the words போக்குவரத்துக் கழகம் (transport corporation), or when Document AI describes the front of a bus.
 - She doesn't read the company's name or its town, such as விழுப்புரம் or மதுரை, because the bus may not go there. If that town is also on another board, she reads it.
 - She reads the other boards and the route number, but never says which town the bus goes to. Then she says to ask the conductor before getting on.
+- If she can't read the boards, she says so, and then to ask the conductor.
 - Phone numbers and number plates are left out. Danger warnings still come first.
 
-These rules were tested with typed words from 4 real buses. **They haven't worked on a real photo yet:** Document AI took all 4 bus photos (small pictures, 265 to 532 pixels wide) for pictures, so Padi read nothing aloud from them. She said that she can't make out the letters.
+Tested on 4 small photos of real buses (265 to 532 pixels wide) with 17 town names. Before, Padi read none of them. With two readers she reads 4, none of them wrong, and says each time that some are missing. She doesn't know which towns she missed, so asking the conductor matters. No larger photo has been tried.
 
 ## Padi can misread a sign
 
@@ -89,7 +114,7 @@ Document AI can get a letter wrong, for example in a blurry or crowded photo. Pa
 - If fewer than 2 words pass, Padi only reads the sign aloud and gives no lesson.
 - The learner's own photo of the sign is shown with the word, so they see the real letters too.
 
-These checks are only for lessons. The sign is read aloud just as Document AI read it. The checks also miss some mistakes, as the results below show.
+These checks are only for lessons. The sign is read aloud just as both readers saw it. The checks also miss some mistakes, as the results below show.
 
 ## When an answer takes too long
 
@@ -99,14 +124,14 @@ If no answer has come after 3.5 seconds, Padi asks once more at 4 seconds. If th
 
 ## Danger signs
 
-**If Padi gives no warning, that doesn't mean the place is safe.** She can only warn about words that Document AI finds and that are on our list.
+**If Padi gives no warning, that doesn't mean the place is safe.** She can only warn about words that one of the two readers finds and that are on our list.
 
 If a sign has a word such as அபாயம் (danger), எச்சரிக்கை (warning), ஜாக்கிரதை or கவனம் (careful), மின்சாரம் (electricity), விஷம் (poison), தொடாதீர் (do not touch) or DANGER, Padi shows a large warning picture and warns the learner before she reads the sign:
 
 - **Electricity, poison and "do not touch" signs:** "இது ஆபத்து, தொடாதீங்க, கிட்ட போகாதீங்க" (this is dangerous, don't touch it, don't go near). Padi also says this when it isn't clear what the danger is.
 - **Dangerous places, such as deep water, a pit, railway tracks, dogs or a road bend:** "இது ஆபத்தான இடம், ஜாக்கிரதையா இருங்க" (this is a dangerous place, be careful).
 
-No lesson can be made from a danger sign. Word lists in code decide all of this, not a language model. They can miss a danger sign that uses other words, or that Document AI misreads. "No entry" and roadworks signs are only read aloud, without a warning, unless they also have a danger word.
+No lesson can be made from a danger sign. Word lists in code decide all of this, not a language model. They can miss a danger sign that uses other words, or that both readers misread. "No entry" and roadworks signs are only read aloud, without a warning, unless they also have a danger word.
 
 Tested on 26 December 2026 with 3 danger signs that we drew ourselves, each in 6 versions: sharp, blurry, dark, tilted, far away and partly cut.
 
@@ -197,11 +222,12 @@ Every paid Sarvam call is counted before it is made (`backend/credits.py`). When
 |---|---|---|
 | `CREDITS_PER_DAY` | 100 | For the whole app, from midnight to midnight in India. 0 stops every paid call |
 | `CREDITS_PER_VISITOR_HOUR` | 10 | For each internet address |
+| `TWO_READERS` | on | `off` stops sending photos to gemma4. Padi then uses Document AI alone |
 | `MAX_PHOTO_KB` | 2000 | Bigger photos are refused |
 | `MAX_AUDIO_SECONDS` | 20 | Longer recordings are refused. For MP4 from Safari, only the file size is checked |
 | `REDIS_URL` | empty | Render Key Value, where the day's total is kept. Without it, a restart starts the total at 0 |
 
-One photo lesson used about 1.1 credits on 25 December: 3 words, with 2 tries each. A photo that has to be looked at twice adds 0.5. Measure it again with `scripts/estimate_lesson_cost.py`. The count is our own estimate from Sarvam's price list, not Sarvam's bill.
+One photo lesson used about 1.1 credits on 25 December: 3 words, with 2 tries each. A photo that has to be looked at twice adds 0.5. Since 26 December, gemma4 adds about 0.01 for each look. We count 0.05, to be safe. Measure it again with `scripts/estimate_lesson_cost.py`. The count is our own estimate from Sarvam's price list, not Sarvam's bill.
 
 People on the same mobile network can share one address, so they can also share the hourly limit.
 
@@ -237,7 +263,7 @@ So some misspelt words still get through. Prism gives each word a score from 0 t
 
 ## Privacy
 
-Recordings and photos are sent to Sarvam to be turned into text. The text of a sign is also sent to Sarvam to be spoken and checked, and to be explained if that setting is on. Padi's own server keeps recordings, photos and whole lines of a sign in memory only and never saves them. It does keep the computer voice's audio of single words, so the same word isn't paid for twice. To count the hourly limit, it keeps each visitor's internet address in memory for up to an hour. The address is never saved or logged by Padi.
+Recordings and photos are sent to Sarvam to be turned into text. Each photo goes to Document AI and also to gemma4, an open model that runs on Sarvam's Token Factory. The text of a sign is also sent to Sarvam to be spoken and checked, and to be explained if that setting is on. Padi's own server keeps recordings, photos and whole lines of a sign in memory only and never saves them. It does keep the computer voice's audio of single words, so the same word isn't paid for twice. To count the hourly limit, it keeps each visitor's internet address in memory for up to an hour. The address is never saved or logged by Padi.
 
 What the learner has learned stays in their own browser: words, days, hard letters, and the words of signs they have seen. The words of a shop sign can include the owner's name. There are no photos, no recordings and no learner's name. To pick practice words, the browser sends up to 6 hard letters to Padi's server and on to Sarvam. The server doesn't save them.
 

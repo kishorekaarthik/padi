@@ -26,7 +26,7 @@ import { changeProgress, loadProgress } from "./saved";
 import { BoardInViewfinder, Scene } from "./scenery";
 import { loadLaterSign, loadSampleSign, type SampleSign } from "./sampleSign";
 import { chooseForLesson, dropPictures, FEWEST_WORDS, practiceWords, prepareSignLesson, type SignLesson } from "./signLesson";
-import { readTwice, withDoubt } from "./signFrame";
+import { readTwice, withCare, withDoubt } from "./signFrame";
 import { markTried } from "./sound";
 import { SoundWave } from "./SoundWave";
 import { hush, prepareSounds, say, type Speech } from "./speech";
@@ -70,7 +70,7 @@ export function Learner() {
   const [closeUp, setCloseUp] = useState<Blob | null>(null); // only the sign, cut out of the photo
   const [sign, setSign] = useState<Sign | null>(null);
   const [saying, setSaying] = useState<Speech | null>(null);
-  const [trouble, setTrouble] = useState<"camera" | "offline" | "unread" | null>(null); // the first two are shown as pictures
+  const [trouble, setTrouble] = useState<"camera" | "offline" | "unread" | "unread bus" | null>(null); // the first two are shown as pictures
   const [limit, setLimit] = useState<LimitKind | null>(null); // the Sarvam credits for now are used up
   const [lesson, setLesson] = useState<SignLesson | null>(null);
   const [sample, setSample] = useState<SampleSign | null>(null); // the drawn sign, once it is ready
@@ -122,6 +122,7 @@ export function Learner() {
   if (stage === "camera" && guide) reminder = guide.in_the_frame;
   if (trouble === "camera" && guide) reminder = guide.camera_blocked;
   if (trouble === "unread" && guide) reminder = guide.no_words;
+  if (trouble === "unread bus" && guide) reminder = guide.unread_bus;
   if (stage === "looking" && guide) reminder = guide.looking; // a slow answer from Document AI
   if (stage === "retry" && guide) reminder = trouble === "offline" ? guide.offline : guide.other;
   if (limit && guide) reminder = guide[LIMIT_LINE[limit]];
@@ -269,8 +270,10 @@ export function Learner() {
       if (known) found = known.sign;
       else ({ found, photo: taken, unsure } = await readTwice(taken, readPhoto, enlarge));
       if (unsure) found.say = withDoubt(found.say, (await getGuide()).not_sure);
-      // Last of all, and again each time they hear the sign again.
-      if (found.bus && found.lines.length > 0) found.say = [...found.say, ...(await getGuide()).ask_conductor];
+      if (found.partial || found.bus) {
+        const lines = await getGuide();
+        found.say = withCare(found, lines.some_missing, lines.ask_conductor);
+      }
     } catch (error) {
       await looking;
       if (!current()) return;
@@ -286,7 +289,7 @@ export function Learner() {
     if (!current()) return;
     if (found.lines.length === 0 && !found.danger) {
       await looking;
-      return current() ? askForAnother() : undefined;
+      return current() ? askForAnother(found.bus) : undefined;
     }
 
     // The words are checked and the lesson is loaded while Padi reads the sign aloud.
@@ -380,11 +383,11 @@ export function Learner() {
     if (current()) setStage(back);
   }
 
-  function askForAnother() {
+  function askForAnother(bus = false) {
     forget();
     moveOn("start");
-    setTrouble("unread"); // it may be a danger sign, so nothing calls them to the camera
-    void speakLine("no_words");
+    setTrouble(bus ? "unread bus" : "unread"); // it may be a danger sign, so nothing calls them to the camera
+    void speakLine(bus ? "unread_bus" : "no_words");
   }
 
   async function hearAgain() {

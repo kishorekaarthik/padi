@@ -53,7 +53,7 @@ def test_no_tamil_gives_an_empty_list(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(main, "read_photo", lambda *args: [Block("OPEN 24 HOURS", None)])
     assert api.post("/api/photo", content=JPEG).json() == {
         "words": [], "lines": [], "say": [], "danger": False, "careful": False,
-        "picture": None, "bus": False, "can_explain": False,
+        "picture": None, "bus": False, "partial": False, "can_explain": False,
     }
 
 

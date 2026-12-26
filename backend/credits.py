@@ -26,6 +26,7 @@ log = logging.getLogger("uvicorn.error")
 # Prices on 25 Dec 2026, pay as you go. One credit is one rupee.
 # https://docs.sarvam.ai/api/getting-started/pricing
 PHOTO = 0.50  # Document AI, one page
+PHOTO_COPIED = 0.05  # gemma4, one photo: at most this. About 0.014 in our tests
 PER_SECOND_HEARD = 0.49 / 60  # Saaras
 PER_LETTER_SPOKEN = 2.00 / 1000  # Bulbul v4 Flash
 PER_TOKEN_PRISM = 4 / 1_000_000

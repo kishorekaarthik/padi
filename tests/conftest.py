@@ -16,4 +16,5 @@ def fresh_start(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv(name, "")  # set but empty, so .env can't fill it in
     # Never the real key, so no test can use credits. On GitHub there is no .env at all.
     monkeypatch.setenv("SARVAM_API_KEY", "made-up")
+    monkeypatch.setenv("TWO_READERS", "off")  # the tests for both turn it on
     credits.forget_everything()

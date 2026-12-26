@@ -39,6 +39,10 @@ export const withDoubt = (say: Speech[], notSure: Speech[]): Speech[] => [
   ...say.slice(beforeTheLines(say).length),
 ];
 
+/** After the lines: what she couldn't read, then what to do at a bus. Said again if they hear the sign again. */
+export const withCare = ({ say, lines, partial, bus }: Sign, someMissing: Speech[], askConductor: Speech[]): Speech[] =>
+  lines.length === 0 ? say : [...say, ...(partial ? someMissing : []), ...(bus ? askConductor : [])];
+
 /**
  * Reads a photo. If there is only a picture in it, that part is enlarged and read once more.
  * A warning is given at once, without a second look. If the second look fails or finds
@@ -56,8 +60,9 @@ export async function readTwice<Photo>(
   try {
     const closer = await enlarge(photo, secondLook(first.found.picture));
     const found = await read(closer);
-    if (!found.danger && found.lines.length === 0) return first;
-    return { found: { ...found, bus: found.bus || first.found.bus, words: [], can_explain: false }, photo: closer, unsure: found.lines.length > 0 };
+    const bus = found.bus || first.found.bus;
+    if (!found.danger && found.lines.length === 0) return { ...first, found: { ...first.found, bus } };
+    return { found: { ...found, bus, words: [], can_explain: false }, photo: closer, unsure: found.lines.length > 0 };
   } catch {
     return first;
   }

@@ -45,7 +45,7 @@ def options(timeout_seconds: float) -> RequestOptions:
     return {"timeout_in_seconds": timeout_seconds, "max_retries": 0}
 
 
-def call_with_retry(product: str, call: Callable[[], T], cost: float = 0.0, wait: float | None = None) -> T:
+def call_with_retry(product: str, call: Callable[[], T], cost: float = 0.0, wait: float | None = None, tries: int = 2) -> T:
     """Run a Sarvam call, retrying once if the failure looks temporary.
 
     The SDK alone does not retry timeouts or dropped connections, so we do it here.
@@ -53,20 +53,20 @@ def call_with_retry(product: str, call: Callable[[], T], cost: float = 0.0, wait
     asking about a photo that is already paid for. wait is the pause in seconds before the
     second try.
     """
-    for attempt in (1, 2):
+    for attempt in range(1, tries + 1):
         if cost:
             spend(cost)
         try:
             return call()
         except httpx.TransportError as error:  # timeouts and connection failures
-            if attempt == 2:
+            if attempt == tries:
                 raise NoAnswer(
                     f"{product}: no answer from Sarvam ({type(error).__name__})."
                 ) from None
         except ApiError as error:
             status = error.status_code or 0
             temporary = status == 429 or status >= 500
-            if attempt == 2 or not temporary:
+            if attempt == tries or not temporary:
                 kind = NoAnswer if temporary else SarvamError
                 raise kind(f"{product}: {_explain(status)}") from None
         time.sleep(RETRY_WAIT_SECONDS if wait is None else wait)

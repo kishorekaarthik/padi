@@ -123,7 +123,7 @@ def unread_picture(blocks: Sequence[Block]) -> Box | None:
     return max(boxes, key=lambda box: (box[2] - box[0]) * (box[3] - box[1]), default=None)
 
 
-def tamil_lines(blocks: Sequence[Block], on_bus: bool = False) -> list[Line]:
+def tamil_lines(blocks: Sequence[Block], on_bus: bool = False, most: int = MOST_LINES) -> list[Line]:
     """The lines Padi reads aloud: Tamil words, with any short numbers beside them.
 
     A line with only a short number, such as a bus number, is kept if the sign also
@@ -146,7 +146,7 @@ def tamil_lines(blocks: Sequence[Block], on_bus: bool = False) -> list[Line]:
                 lines.append(Line(" ".join(words), block.box))
     if not on_bus and not any(TAMIL_WORD.search(line.text) for line in lines):
         return []
-    return lines[:MOST_LINES]
+    return lines[:most]
 
 
 def tamil_words(text: str) -> list[str]:

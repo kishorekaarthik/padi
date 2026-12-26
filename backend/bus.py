@@ -9,11 +9,13 @@ import re
 from collections.abc import Sequence
 from dataclasses import replace
 
-from backend.sarvam.document_reader import Block, Line, tamil_lines
+from backend.sarvam.document_reader import MOST_LINES, Block, Line, tamil_lines
 
 # போக்குவரத்துக் கழகம், in one word or two. Document AI sometimes misreads its first letters, so
 # only the rest has to match. If it were missed, Padi would read the company's town.
 COMPANY = re.compile(r"\S*குவரத்து(?:க்)?\s*கழகம்")
+# What Document AI writes about a photo of a bus. Not a bus stand or a street with buses
+DESCRIBED = re.compile(r"பேருந்தின்\s*முன்பு?|front\s+(?:view\s+)?of\s+(?:a|the)\s+(?:[a-z/]+\s+){0,3}bus(?!\s*(?:stand|station|stop))(?![a-z])", re.IGNORECASE)
 # Words that can stand on a line of their own above the rest of the company's name
 COMPANY_WORDS = {"தமிழ்நாடு", "அரசு", "மாநகர்", "மாநகரப்", "விரைவு", "விரைவுப்"}
 NUMBER_PLATE = re.compile(r"\b[A-Z]{2}[\s-]*\d{1,2}[\s-]*[A-Z]{1,3}[\s-]*\d{1,4}\b")  # TN 32 N 5006
@@ -22,16 +24,16 @@ SPLIT_ROUTE = re.compile(r"(?<![\w\-./])(\d{1,3})[-/]([A-Z])(?![\w\-/])")  # 310
 
 def is_bus_front(blocks: Sequence[Block]) -> bool:
     """Also counts text tagged as a picture. If that is wrong, Padi only says one line too many."""
-    return any(COMPANY.search(block.text) for block in blocks)
+    return any(COMPANY.search(block.text) or (block.picture and DESCRIBED.search(block.text)) for block in blocks)
 
 
-def board_lines(blocks: Sequence[Block]) -> list[Line]:
+def board_lines(blocks: Sequence[Block], most: int = MOST_LINES) -> list[Line]:
     """What Padi reads aloud on a bus: the boards and the route number, not the company's name."""
     cleaned = [
         replace(block, text=SPLIT_ROUTE.sub(r"\1\2", NUMBER_PLATE.sub(" ", block.text)))
         for block in blocks
     ]
-    lines = tamil_lines(cleaned, on_bus=True)
+    lines = tamil_lines(cleaned, on_bus=True, most=most)
     company = _company_lines([line.text for line in lines])
     return [line for number, line in enumerate(lines) if number not in company]
 

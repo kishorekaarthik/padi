@@ -108,6 +108,8 @@ export type Sign = {
   picture: Box | null;
   /** The front of a bus. After reading it, Padi says to ask the conductor. */
   bus: boolean;
+  /** There is more on the sign than what Padi can read. */
+  partial: boolean;
   /** Whether to show the "what does this sign mean?" button. A setting on the server. */
   can_explain: boolean;
 };
@@ -148,7 +150,7 @@ export async function getPracticeWords(letters: string[]): Promise<string[]> {
 }
 
 type GuideLine =
-  | "ai_voice" | "no_cards" | "take_photo" | "in_the_frame" | "camera_blocked" | "hear_only" | "looking" | "no_words" | "not_sure" | "ask_conductor" | "sign_says" | "ask_meaning" | "danger" | "offer"
+  | "ai_voice" | "no_cards" | "take_photo" | "in_the_frame" | "camera_blocked" | "hear_only" | "looking" | "no_words" | "not_sure" | "some_missing" | "ask_conductor" | "unread_bus" | "sign_says" | "ask_meaning" | "danger" | "offer"
   | "you_know" | "show_word" | "correct" | "seen_before" | "welcome_back" | "read_well" | "no_lesson" | "goodbye_buttons" | "offline" | "other" | "limit_today" | "limit_hour";
 
 /** What Padi says on the photo screens. */

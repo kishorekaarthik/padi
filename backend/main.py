@@ -4,6 +4,7 @@ import logging
 import re
 from collections.abc import Iterable
 from dataclasses import asdict
+from functools import partial
 from pathlib import Path
 from typing import Annotated
 
@@ -28,6 +29,7 @@ from backend.sarvam.document_reader import (
     tamil_words,
     unread_picture,
 )
+from backend.sarvam.image_reader import copy_text
 from backend.sarvam.errors import LimitReached, NoAnswer, SarvamError
 from backend.sarvam.speech_to_text import transcribe
 from backend.sarvam.text_to_speech import NORMAL_PACE, SLOWEST_PACE, speak
@@ -36,6 +38,7 @@ from backend.settings import is_live, limit
 from backend.sign_meaning import find_meaning, meanings_are_on, needs_care
 from backend.splitter import split_word
 from backend.spoken_lines import ALL_LINES, COULD_NOT_HEAR, ENGLISH, LIMIT_HOUR, LIMIT_TODAY, MIC_BLOCKED, NO_INTERNET, OTHER_ERROR
+from backend.two_readers import agree, read_both, two_readers_are_on
 from backend.visitors import KnowTheVisitor
 from backend.word_checks import MOST_TO_CHECK, LessonWord, choose_words, in_new_order
 
@@ -130,7 +133,10 @@ async def photo_words(request: Request) -> dict[str, object]:
     kind = next((name for start, name in PHOTO_TYPES.items() if photo.startswith(start)), None)
     if kind is None:
         raise HTTPException(415, "Only JPG and PNG photos can be read.")
-    return about_sign(await run_in_threadpool(read_photo, photo, f"sign.{kind}", f"image/{kind}"))
+    ours = partial(read_photo, photo, f"sign.{kind}", f"image/{kind}")
+    if not two_readers_are_on():
+        return about_sign(await run_in_threadpool(ours))
+    return about_sign(*await run_in_threadpool(read_both, ours, partial(copy_text, photo, f"image/{kind}")))
 
 
 @app.get("/api/sample-sign")
@@ -149,8 +155,11 @@ def later_sign() -> dict[str, object]:
     return {**about_sign(LATER_BLOCKS), "can_explain": False, "chosen": []}
 
 
-def about_sign(blocks: list[Block]) -> dict[str, object]:
+def about_sign(blocks: list[Block], copied: str | None = None) -> dict[str, object]:
     """Everything the browser needs to know about a sign.
+
+    copied is what the second reader saw. Then only the words that both saw are read and used.
+    None means that there was no second reader, so Document AI's text is used as it is.
 
     words is each word once. lines is the whole sign, with the part of the photo each
     line is in, and say is how Padi reads it aloud. danger means that say starts with a
@@ -159,22 +168,31 @@ def about_sign(blocks: list[Block]) -> dict[str, object]:
     words too, even though Padi doesn't read those out. danger also counts text that Document AI
     tagged as a picture, which is never read out because it may be invented. picture is where
     such a picture is, if there is nothing to read and no warning. bus means that Padi tells the
-    learner to ask the conductor, and that the bus company's name is left out. can_explain is the
-    SIGN_MEANINGS setting, but never on a bus, where only the conductor knows.
+    learner to ask the conductor, and that the bus company's name is left out. partial means that
+    there is more on the sign than what is read. can_explain is the SIGN_MEANINGS setting, but never
+    on a bus, where only the conductor knows, or for only a part of a sign.
     """
-    bus = is_bus_front(blocks)
-    lines = board_lines(blocks) if bus else tamil_lines(blocks)
+    bus = is_bus_front([*blocks, Block(copied or "", None)])
+    agreed = agree(blocks, copied, bus) if copied is not None else None
+    if agreed:
+        lines = [] if agreed.no_word else agreed.lines
+    else:
+        lines = board_lines(blocks) if bus else tamil_lines(blocks)
+    read = "\n".join(line.text for line in lines)
     text = "\n".join(block.text for block in blocks if not block.picture)
-    warning = photo_warning(text, "\n".join(block.text for block in blocks if block.picture))
+    warning = photo_warning(text, "\n".join(block.text for block in blocks if block.picture), copied or "")
+    # A second look could miss the "not" that one reader saw, so then there is none.
+    look_again = not (warning or lines or (agreed and agreed.no_word))
     return {
-        "words": [] if warning else tamil_words("\n".join(line.text for line in lines) if bus else text),
+        "words": [] if warning else tamil_words(read if bus or agreed else text),
         "lines": [asdict(line) for line in lines],
         "say": as_json(lesson.read_sign([line.text for line in lines], warning)),
         "danger": warning is not None,
-        "careful": needs_care(text),
-        "picture": None if warning or lines else unread_picture([block for block in blocks if block.picture]),
+        "careful": needs_care(f"{text}\n{copied or ''}"),
+        "picture": unread_picture([block for block in blocks if block.picture]) if look_again else None,
         "bus": bus,
-        "can_explain": meanings_are_on() and not bus,
+        "partial": bool(lines and agreed and agreed.missing),
+        "can_explain": meanings_are_on() and not bus and not (agreed and agreed.missing),
     }
 
 

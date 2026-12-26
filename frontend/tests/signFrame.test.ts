@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Box, Sign } from "../src/api.ts";
-import { readTwice, secondLook, signFrame, withDoubt } from "../src/signFrame.ts";
+import { readTwice, secondLook, signFrame, withCare, withDoubt } from "../src/signFrame.ts";
 
 const near = (box: Box, expected: Box) =>
   box.forEach((side, number) => assert.ok(Math.abs(side - expected[number]) < 0.001, `${box} is not ${expected}`));
@@ -22,7 +22,7 @@ test("the second look is at the picture, or at its middle if it is nearly the wh
 });
 
 const sign = (more: Partial<Sign>): Sign =>
-  ({ words: [], lines: [], say: [], danger: false, careful: false, bus: false, can_explain: false, picture: null, ...more });
+  ({ words: [], lines: [], say: [], danger: false, careful: false, bus: false, partial: false, can_explain: false, picture: null, ...more });
 const picture = sign({ picture: [0, 0, 1, 1] });
 const readable = sign({ lines: [{ text: "சேலம்", box: null }] });
 
@@ -80,4 +80,19 @@ test("Padi says that she isn't sure before she reads, but after a warning", () =
   assert.deepEqual(withDoubt([warning, first], [notSure]), [warning, notSure, first]);
   const conductor = line("கேட்டுக்கோங்க", null); // on a bus, this stays last
   assert.deepEqual(withDoubt([warning, first, conductor], [notSure]), [warning, notSure, first, conductor]);
+});
+
+test("after the lines she says that some are missing, then what to do at a bus", () => {
+  const line = (text: string, part: number | null) => ({ text, part, slow: false, pause_after: 0, at_button: false, english: null });
+  const [warning, first, missing, conductor] = [line("ஆபத்து", null), line("ஒன்று", 0), line("தெரியல", null), line("கேட்டுக்கோங்க", null)];
+  const heard = (more: Partial<Sign>) => withCare(sign({ lines: readable.lines, say: [warning, first], ...more }), [missing], [conductor]);
+  assert.deepEqual(heard({}), [warning, first]);
+  assert.deepEqual(heard({ partial: true }), [warning, first, missing]);
+  assert.deepEqual(heard({ partial: true, bus: true }), [warning, first, missing, conductor]);
+  assert.deepEqual(heard({ lines: [], say: [warning], partial: true, bus: true }), [warning]); // nothing was read
+});
+
+test("a bus that neither look could read is still a bus", async () => {
+  const { found } = await look(picture, sign({ bus: true }));
+  assert.deepEqual([found.bus, found.lines], [true, []]);
 });

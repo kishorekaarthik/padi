@@ -125,15 +125,17 @@ def _without_background_wires(description: str) -> str:
     return "".join(kept)
 
 
-def photo_warning(on_sign: str, in_pictures: str) -> str | None:
+def photo_warning(on_sign: str, in_pictures: str, copied: str = "") -> str | None:
     """The warning for a photo. in_pictures is text that Document AI tagged as a picture.
 
     That text may be invented, but it is often the sign itself, so a danger word in it counts
     too. It can also describe the street around the sign, so it never gives the softer line.
+    copied is what the second reader saw. A danger word that only one of them saw is enough.
     """
     if danger_line(_without_background_wires(in_pictures)):
         return lines.DANGER
-    return danger_line(on_sign)
+    found = {danger_line(on_sign), danger_line(copied)}
+    return next((line for line in (lines.DANGER, lines.DANGER_PLACE) if line in found), None)
 
 
 def is_danger(text: str) -> bool:
