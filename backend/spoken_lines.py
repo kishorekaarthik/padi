@@ -22,7 +22,8 @@ OTHER_ERROR = "ஏதோ சரியா வேலை செய்யல, மற
 TAKE_PHOTO = "போர்ட படம் எடுக்க இந்த பட்டன அழுத்துங்க"
 NO_CARDS = "ஆதார் கார்டு, பேங்க் பேப்பர் எல்லாம் படம் எடுக்காதீங்க"
 LOOKING = "கொஞ்சம் இருங்க, போர்ட பாக்குறேன்"
-NO_WORDS = "எழுத்து சரியா தெரியல, கிட்ட போய் இன்னொரு படம் எடுங்க"
+# Never ask anyone to go closer here. The sign Padi could not read may be a danger sign.
+NO_WORDS = "எழுத்து சரியா தெரியல. ஆபத்தான இடமா இருந்தா கிட்ட போகாதீங்க, பக்கத்துல யாரையாவது கேளுங்க"
 SIGN_SAYS = "இதுல இப்படி எழுதியிருக்கு"
 OFFER = "இப்போ நீங்களே படிச்சு பாக்கலாமா?"
 NO_LESSON = "பரவாயில்ல, அடுத்த தடவை பாக்கலாம்"
@@ -67,7 +68,7 @@ ENGLISH = {
     TAKE_PHOTO: "Press this button to take a photo of a sign.",
     NO_CARDS: "Please don't photograph Aadhaar cards or bank papers.",
     LOOKING: "One moment, I'm looking at the sign.",
-    NO_WORDS: "I can't make out the letters. Go closer and take another photo.",
+    NO_WORDS: "I can't make out the letters. If this could be a dangerous place, don't go near. Ask someone nearby.",
     SIGN_SAYS: "This is what it says.",
     OFFER: "Shall we try reading it yourself now?",
     NO_LESSON: "No problem, we'll see next time.",

@@ -100,7 +100,7 @@ export type Sign = {
   lines: { text: string; box: Box | null }[];
   /** How Padi reads the sign aloud. */
   say: Speech[];
-  /** Padi warns right after reading the sign (it is the last part of say), with no lesson. */
+  /** say starts with a warning, and there is no lesson. lines can be empty. */
   danger: boolean;
   /** The sign has a word about medicine, money or the law, so it must not be explained. */
   careful: boolean;

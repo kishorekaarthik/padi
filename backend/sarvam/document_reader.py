@@ -25,8 +25,9 @@ FAILED = {"failed", "rejected"}
 
 # Pictures come back as ![a description](a link), which is not text on the sign.
 PICTURE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
-# For these blocks, Document AI writes its own description, even in Tamil. Reading one
-# aloud would tell the learner something that isn't on the sign.
+# For these blocks, Document AI may write its own description, even in Tamil. Reading one
+# aloud could tell the learner something that isn't on the sign, so Padi never does. But it
+# often tags a whole photo of a sign like this, so the text is still checked for danger.
 DESCRIBED = {"image", "photograph", "chart", "diagram", "signature"}
 # Tables come back as HTML. Each row becomes one line.
 ROW_END = re.compile(r"</tr>|<br\s*/?>", re.IGNORECASE)
@@ -51,6 +52,7 @@ class Block:
 
     text: str
     box: Box | None  # where it is in the photo, if Document AI says
+    picture: bool = False  # tagged as a picture, so the text may be invented
 
 
 @dataclass(frozen=True)
@@ -60,7 +62,7 @@ class Line:
 
 
 def read_photo(photo: bytes, filename: str, content_type: str) -> list[Block]:
-    """Return the text found in a JPG or PNG photo, and where it is."""
+    """Return all text found in a JPG or PNG photo, and where it is. Some may be invented."""
     client = get_client()
     # The same key on a retry stops Sarvam from starting, and charging for, two jobs.
     job_key = str(uuid.uuid4())
@@ -88,9 +90,8 @@ def read_photo(photo: bytes, filename: str, content_type: str) -> list[Block]:
         for block in sorted(page.blocks or [], key=lambda one: one.reading_order or 0)
     ]
     return [
-        Block(block.text or "", _box(block.bbox_norm))
+        Block(block.text or "", _box(block.bbox_norm), (block.layout_tag or "").lower() in DESCRIBED)
         for block in blocks
-        if (block.layout_tag or "").lower() not in DESCRIBED
     ]
 
 
@@ -112,10 +113,12 @@ def tamil_lines(blocks: list[Block]) -> list[Line]:
     """The lines Padi reads aloud: Tamil words, with any short numbers beside them.
 
     A line with only a short number, such as a bus number, is kept if the sign also
-    has Tamil. Phone numbers, English and Markdown marks are dropped.
+    has Tamil. Phone numbers, English, Markdown marks and picture blocks are dropped.
     """
     lines: list[Line] = []
     for block in blocks:
+        if block.picture:
+            continue
         for row in LONG_NUMBER.sub(" ", _clean(block.text)).split("\n"):
             words: list[str] = []
             for word in READ_ALOUD.findall(row):

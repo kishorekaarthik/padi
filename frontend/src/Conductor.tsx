@@ -29,6 +29,7 @@ function angleTo(drawing: SVGSVGElement, atButton: boolean, button: string): num
   const target = atButton
     ? document.querySelector(button)
     : document.querySelector(".lit") ??
+    document.querySelector(".warning") ??
     document.querySelector(".board-face");
   const toScreen = drawing.getScreenCTM();
   if (!target || !toScreen) return 0;

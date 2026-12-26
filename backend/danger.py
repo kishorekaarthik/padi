@@ -70,5 +70,16 @@ def danger_line(text: str) -> str | None:
     return lines.DANGER
 
 
+def photo_warning(on_sign: str, in_pictures: str) -> str | None:
+    """The warning for a photo. in_pictures is text that Document AI tagged as a picture.
+
+    That text may be invented, but it is often the sign itself, so a danger word in it counts
+    too. It can also describe the street around the sign, so it never gives the softer line.
+    """
+    if danger_line(in_pictures):
+        return lines.DANGER
+    return danger_line(on_sign)
+
+
 def is_danger(text: str) -> bool:
     return danger_line(text) is not None

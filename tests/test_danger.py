@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from backend import main, sign_meaning
 from backend import spoken_lines as lines
-from backend.danger import danger_line, is_danger
+from backend.danger import danger_line, is_danger, photo_warning
 from backend.sarvam.document_reader import Block
 from backend.sarvam.word_suggester import load_word_list
 from backend.sign_meaning import Kind, find_meaning
@@ -107,7 +107,7 @@ def test_a_danger_sign_gives_no_words_for_a_lesson(monkeypatch: pytest.MonkeyPat
 
 
 def test_an_english_danger_sign_still_gives_the_warning(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Without this, Padi would find no Tamil and ask the learner to go closer.
+    # Without this, Padi would find no Tamil and say she can't read it.
     body = read(monkeypatch, "DANGER 440 VOLTS")
     assert (body["lines"], [speech["text"] for speech in body["say"]]) == ([], [lines.DANGER])
 
@@ -126,3 +126,38 @@ def test_danger_never_reaches_a_model(monkeypatch: pytest.MonkeyPatch) -> None:
     # It also wins over the "ask someone" line.
     meaning = find_meaning(["விஷம்", "மருந்து"], careful=True)
     assert (meaning.kind, meaning.say[0].text) == (Kind.DANGER, lines.DANGER)
+
+
+# What Document AI really sent back on 26 Dec for sharp photos of drawn danger signs. It tagged
+# each whole photo as a picture, so Padi threw the text away and asked the learner to go closer.
+TAGGED_AS_PICTURE = [
+    'This image contains a red rectangular sign with white text in Tamil. The text on the sign reads "அபாயம் 11000 '
+    'வோல்ட் தொடாதீர்," which translates to "Danger 11000 Volts, Do Not Touch."',
+    "எச்சரிக்கை\nஆழமான பகுதி\nகுளிக்காதீர்",
+    "மின்சாரம்\nஉயிருக்கு ஆபத்து",
+]
+
+
+@pytest.mark.parametrize("text", TAGGED_AS_PICTURE)
+def test_danger_words_in_a_picture_block_give_the_warning(monkeypatch: pytest.MonkeyPatch, text: str) -> None:
+    monkeypatch.setattr(main, "read_photo", lambda *_: [Block(text, None, picture=True)])
+    body = api.post("/api/photo", content=JPEG).json()
+    # The text may be invented, so only the warning is said, and it is never the softer one.
+    assert (body["danger"], body["lines"], body["words"]) == (True, [], [])
+    assert [speech["text"] for speech in body["say"]] == [lines.DANGER]
+
+
+def test_a_picture_block_can_make_the_warning_stronger_but_never_weaker() -> None:
+    assert photo_warning("ஆபத்தான வளைவு", "") == lines.DANGER_PLACE
+    assert photo_warning("ஆபத்தான வளைவு", "மின்சாரம்") == lines.DANGER
+    assert photo_warning("தொடாதீர்", "a street with a road") == lines.DANGER
+    assert photo_warning("சேலம்", "a street with buses") is None
+
+
+def test_padi_never_asks_anyone_to_go_closer() -> None:
+    closer = ("கிட்ட போய்", "கிட்ட போங்க", "பக்கத்துல போ", "closer")
+    for line, english in lines.ENGLISH.items():
+        assert not any(word in line or word in english for word in closer), line
+    assert "கிட்ட போகாதீங்க" in lines.NO_WORDS
+    guide = api.get("/api/photo-guide").json()["no_words"]
+    assert [(speech["text"], speech["at_button"]) for speech in guide] == [(lines.NO_WORDS, False)]

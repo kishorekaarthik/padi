@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getMeaning, getPhotoGuide, limitKind, problemKind, readPhoto, type Attempt, type ChosenWord, type LessonWord, type LimitKind, type PhotoGuide, type Sign } from "./api";
 import { CameraStep } from "./CameraStep";
 import { AboutButton } from "./About";
 import { AskAkka } from "./AskAkka";
 import { Conductor, type Pose } from "./Conductor";
+import { cameraPulses, warningsIn } from "./danger";
 import { today } from "./day";
 import { DemoButton, DemoNote } from "./Demo";
 import { isFirstTime, markHeard, sayAgain } from "./firstTime";
-import { AgainIcon, CameraIcon, MicIcon, NoIcon, NoInternetIcon, NoPhotoIcon, PictureIcon, SpeakerIcon, StepsMark, TickIcon, WaitIcon } from "./icons";
+import { AgainIcon, CameraIcon, MicIcon, NoIcon, NoInternetIcon, NoPhotoIcon, PictureIcon, SpeakerIcon, StepsMark, TickIcon, WaitIcon, WarningPicture } from "./icons";
 import { Lesson } from "./Lesson";
 import "./lesson.css";
 import "./learner.css";
@@ -112,11 +113,13 @@ export function Learner() {
   }, []);
 
   const waiting = ["start", "camera", "looking", "retry", "welcome", "offer", "after"].includes(stage) && !lesson && !aboutOpen;
+  const warnings = useMemo(() => (sign?.danger ? warningsIn(sign.say) : NOTHING), [sign]);
   let reminder = guide?.take_photo ?? NOTHING;
   if ((stage === "offer" || stage === "welcome") && guide) reminder = guide.offer;
   if (stage === "looking" && guide) reminder = guide.looking; // a slow answer from Document AI
   if (stage === "retry" && guide) reminder = trouble === "offline" ? guide.offline : guide.other;
   if (limit && guide) reminder = guide[LIMIT_LINE[limit]];
+  if (warnings.length > 0) reminder = warnings; // never "take a photo", beside a danger
   useReminder(waiting, saying === null, reminder, setSaying);
   useScreenOn(stage, saying, signTurn.turn);
 
@@ -283,7 +286,7 @@ export function Learner() {
     const steps = readingSteps(found.say, turns.map((turn) => turn.text));
     const sounds = steps.map((step) => step.speech);
     void prepareSounds(sounds, () => undefined).catch(() => undefined);
-    // For a danger sign, she only reads it and warns again. No model is asked.
+    // For a danger sign, she only warns and reads it again. No model is asked.
     if (found.can_explain) meaning.current = found.danger ? Promise.resolve(found.say) : prepareMeaning(found);
     const cut = await cutOut(taken, around(found.lines.map((line) => line.box))).catch(() => taken);
     await looking;
@@ -475,6 +478,7 @@ export function Learner() {
   if (turn && recorder.phase !== "idle") pose = "listening";
   if (turn && saying?.text === guide?.correct[0]?.text) pose = "happy";
   if (stage === "looking") pose = "listening";
+  if (sign?.danger && pose === "button") pose = "speaking"; // at the warning, not the camera
   const showingAsk = saying !== null && saying.text === guide?.ask_meaning[0]?.text;
 
   return (
@@ -502,8 +506,8 @@ export function Learner() {
         )}
         {photo && (
           <div className="sign-view">
-            <PhotoPreview photo={closeUp ?? photo} />
-            {sign && <SignLines lines={sign.lines.map((line) => line.text)} lit={saying?.part ?? null} turn={turn} />}
+            {sign?.danger ? <WarningPicture /> : <PhotoPreview photo={closeUp ?? photo} />}
+            {sign && sign.lines.length > 0 && <SignLines lines={sign.lines.map((line) => line.text)} lit={saying?.part ?? null} turn={turn} />}
           </div>
         )}
         <Conductor pose={pose} speaking={saying !== null} litPart={turn?.line ?? saying?.part} button={showingAsk ? ".ask-akka" : undefined} />
@@ -557,7 +561,7 @@ export function Learner() {
             </>
           )}
           {(stage === "start" || stage === "after") && (
-            <button className={limit ? "main-button" : "main-button pulse"} aria-label="Take a photo" onClick={() => void openCamera()}><CameraIcon /></button>
+            <button className={cameraPulses(sign?.danger ?? false, limit !== null) ? "main-button pulse" : "main-button"} aria-label="Take a photo" onClick={() => void openCamera()}><CameraIcon /></button>
           )}
           {stage === "retry" && photo && (
             <button className="main-button pulse" onClick={() => void readIt(photo)}><AgainIcon /></button>

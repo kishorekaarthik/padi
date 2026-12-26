@@ -66,6 +66,15 @@ export const WaitIcon = () => (
   </Icon>
 );
 
+/** A large warning triangle, for danger signs. */
+export const WarningPicture = () => (
+  <svg className="warning" viewBox="0 0 200 180" role="img" aria-label="Danger">
+    <path className="edge" d="M100 18L184 162H16Z" />
+    <path className="mark" d="M100 66v46" />
+    <circle cx="100" cy="137" r="9" />
+  </svg>
+);
+
 export const CameraIcon = () => (
   <Icon label="">
     <path className="line" d="M12 32h18l8-13h24l8 13h18v50H12Z" />
