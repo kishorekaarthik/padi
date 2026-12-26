@@ -1,9 +1,23 @@
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import { saveClips } from "./dev/saveClips.ts";
 
+/** A stylesheet in the head would keep the screen blank, so it goes below the opening picture. */
+const pictureFirst: Plugin = {
+  name: "picture-first",
+  apply: "build",
+  transformIndexHtml: {
+    order: "post",
+    handler(html, { path }) {
+      if (path !== "/index.html") return html;
+      const styles = html.match(/\s*<link rel="stylesheet"[^>]*>/g) ?? [];
+      return styles.reduce((page, link) => page.replace(link, ""), html).replace("</body>", `${styles.join("")}\n  </body>`);
+    },
+  },
+};
+
 export default defineConfig({
-  plugins: [react(), saveClips()],
+  plugins: [react(), saveClips(), pictureFirst],
   // Two pages: Padi herself, and /about/ in English for visitors.
   build: { rolldownOptions: { input: ["index.html", "about/index.html"] } },
   server: {

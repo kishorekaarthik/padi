@@ -28,12 +28,13 @@ import { loadLaterSign, loadSampleSign, type SampleSign } from "./sampleSign";
 import { chooseForLesson, dropPictures, FEWEST_WORDS, practiceWords, prepareSignLesson, type SignLesson } from "./signLesson";
 import { readTwice, withCare, withDoubt } from "./signFrame";
 import { markTried } from "./sound";
+import { SignLines } from "./SignLines";
 import { SoundWave } from "./SoundWave";
 import { hush, prepareSounds, say, type Speech } from "./speech";
 import { mayPress, micLook } from "./theirTurn";
 import { useReminder } from "./useReminder";
 import { useScreenOn } from "./screenOn";
-import { useSignTurn, type SignTurn } from "./useSignTurn";
+import { useSignTurn } from "./useSignTurn";
 import { useWordRecorder } from "./useWordRecorder";
 import { pointAt } from "./wayOut";
 
@@ -543,7 +544,7 @@ export function Learner() {
         {shownPhoto && (
           <div className="sign-view">
             {sign?.danger ? <WarningPicture /> : <PhotoPreview photo={shownPhoto} />}
-            {sign && sign.lines.length > 0 && <SignLines lines={sign.lines.map((line) => line.text)} lit={saying?.part ?? null} turn={turn} />}
+            {sign && sign.lines.length > 0 && <SignLines lines={sign.lines.map((line) => line.text)} lit={saying?.part ?? null} turn={turn} danger={sign.danger} />}
           </div>
         )}
         <Conductor pose={pose} speaking={saying !== null} litPart={turn?.line ?? saying?.part} button={button} />
@@ -632,34 +633,3 @@ export function Learner() {
 
 const NOTHING: Speech[] = [];
 const LIMIT_LINE = { limitToday: "limit_today", limitHour: "limit_hour" } as const;
-
-/** The Tamil on the sign, line by line. The line Padi is reading is lit, or the learner's word. */
-function SignLines({ lines, lit, turn }: { lines: string[]; lit: number | null; turn: SignTurn | null }) {
-  const list = useRef<HTMLOListElement>(null);
-  const now = turn?.line ?? lit;
-  useEffect(() => {
-    if (now !== null) list.current?.children[now]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [now]);
-  return (
-    <ol className="sign-lines" lang="ta" ref={list}>
-      {lines.map((line, number) => (
-        <li key={number} className={!turn && lit === number ? "lit" : ""}>
-          {turn?.line === number ? <TheirWord line={line} word={turn.word} /> : line}
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-/** The line with the learner's word lit. The rest of the line stays as it is. */
-function TheirWord({ line, word }: { line: string; word: string }) {
-  const words = line.split(" ");
-  const place = words.indexOf(word);
-  return (
-    <>
-      {words.slice(0, place).map((one) => `${one} `)}
-      <span className="lit">{word}</span>
-      {words.slice(place + 1).map((one) => ` ${one}`)}
-    </>
-  );
-}

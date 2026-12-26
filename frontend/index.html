@@ -4,9 +4,30 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Padi</title>
+    <style>
+      /* Shown at once, before Padi's own code and styles arrive. React then takes its place. */
+      .opening { height: 100vh; display: grid; place-items: center; background: #eaf4f0; }
+      .opening svg { width: min(70vw, 16rem); }
+      .opening .step { fill: #ffc98a; animation: climb 1.5s infinite; }
+      .opening .step + .step { animation-delay: 0.25s; }
+      .opening .step + .step + .step { animation-delay: 0.5s; }
+      @media (prefers-reduced-motion: reduce) { .opening .step { animation: none; } }
+      @keyframes climb { 0%, 70%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="opening">
+        <svg viewBox="0 0 200 150" role="img" aria-label="Padi">
+          <path fill="#9aa8a5" d="M44 90h10v60H44zM146 90h10v60h-10z" />
+          <rect width="200" height="104" rx="14" fill="#0f5c4a" />
+          <rect x="6" y="6" width="188" height="92" rx="9" fill="none" stroke="#fff" stroke-width="2" />
+          <path class="step" d="M58 62h26v18H58z" />
+          <path class="step" d="M87 43h26v37H87z" />
+          <path class="step" d="M116 24h26v56h-26z" />
+        </svg>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

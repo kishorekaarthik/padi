@@ -319,8 +319,11 @@ body:has(.lesson) {
 .finger { animation: finger 1.6s ease-in-out infinite; }
 .ripple { animation: ripple 1.6s ease-out infinite; }
 
-.goodbye { display: flex; justify-content: center; gap: 1.75rem; }
-.lesson .goodbye .main-button { width: 8.5rem; height: 8.5rem; }
+/* The end: one big button. After the sample lesson, that is the demo. */
+.goodbye { display: flex; align-items: center; justify-content: center; gap: 1.75rem; }
+.lesson .goodbye .main-button { flex: none; width: 8.5rem; height: 8.5rem; }
+.lesson .goodbye .other-sign, .lesson .goodbye:has(.try-demo) .main-button { width: 4rem; height: 4rem; }
+.goodbye:has(.try-demo) { gap: 1.1rem; }
 .lesson .goodbye .other-sign { color: var(--board); background: #e4f0ec; box-shadow: none; }
 
 /* A small picture of what went wrong. Padi says it too. */

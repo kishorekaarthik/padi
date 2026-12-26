@@ -55,7 +55,7 @@ type Props = {
   lastWords?: Speech[];
   /** For the sample sign: a small English note about what to try. */
   showTips?: boolean;
-  /** For the sample lesson: the demo of a later day, under the goodbye buttons. */
+  /** For the sample lesson: the demo of a later day. It is then the main button at the end. */
   afterwards?: ReactNode;
   recorder: WordRecorder;
   /** Another way to go on if the mic can't be used, and what Padi says about it. */
@@ -251,6 +251,8 @@ export function Lesson({ plan, pictures, also, lastWords, showTips, afterwards, 
   const ended = status === "ending" || status === "finished";
   const talking = status === "talking" || status === "ending";
   const litPart = saying?.part ?? null;
+  const demo = !limit && afterwards;
+  const theirTurn = status === "ready" && !holding; // the same as on a sign: it pulses while they can press it
   const pose = poseFor(status, holding, last, saying, anyRead);
 
   return (
@@ -298,9 +300,10 @@ export function Lesson({ plan, pictures, also, lastWords, showTips, afterwards, 
         )}
         {status === "finished" && (
           <div className="goodbye">
-            <button className="main-button" onClick={() => void start()}>
+            <button className={demo ? "main-button" : "main-button pulse"} aria-label="Again" onClick={() => void start()}>
               <AgainIcon />
             </button>
+            {demo}
             <button
               className="main-button other-sign"
               aria-label="Finish and take another photo"
@@ -310,7 +313,6 @@ export function Lesson({ plan, pictures, also, lastWords, showTips, afterwards, 
             </button>
           </div>
         )}
-        {status === "finished" && !limit && afterwards}
         {status !== "setup" && status !== "finished" && (
           <div className="controls">
             {recorder.phase === "recording" && recorder.microphone.current && (
@@ -324,7 +326,7 @@ export function Lesson({ plan, pictures, also, lastWords, showTips, afterwards, 
               <SpeakerIcon />
             </button>
             <RecordButton
-              status={`${holding ? recorder.phase : talking ? "talking" : status} ${pose === "button" ? "pulse" : ""}`}
+              status={`${holding ? recorder.phase : talking ? "talking" : status} ${theirTurn || pose === "button" ? "pulse" : ""}`}
               disabled={talking || status === "checking"}
               onPress={() => void press()}
               onRelease={() => void release()}
