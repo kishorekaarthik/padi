@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from backend import main, sign_meaning
 from backend import spoken_lines as lines
+from backend.spoken_lines_en import LINES as ENGLISH
 from backend.danger import danger_line, is_danger, photo_warning
 from backend.sarvam.document_reader import Block
 from backend.sarvam.word_suggester import load_word_list
@@ -173,7 +174,7 @@ def test_a_picture_block_can_make_the_warning_stronger_but_never_weaker() -> Non
 
 def test_padi_never_asks_anyone_to_go_closer() -> None:
     closer = ("கிட்ட போய்", "கிட்ட போங்க", "பக்கத்துல போ", "closer")
-    for line, english in lines.ENGLISH.items():
+    for line, english in ENGLISH.items():
         assert not any(word in line or word in english for word in closer), line
     assert "கிட்ட போகாதீங்க" in lines.NO_WORDS
     guide = api.get("/api/photo-guide").json()["no_words"]

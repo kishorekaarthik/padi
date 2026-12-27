@@ -1,6 +1,7 @@
 /** Plays what Padi says, one piece after another. */
 import { useSyncExternalStore } from "react";
 import { Problem, problemFrom, reportStall } from "./api";
+import { soundAddress, tamilInstead } from "./helpLanguage";
 
 export type Speech = {
   text: string;
@@ -37,9 +38,6 @@ const sounds = new Map<string, string>();
 const loading = new Map<string, Promise<void>>(); // so no sound is asked for twice
 const AT_ONCE = 3; // enough to be quick without hitting Sarvam's limits
 const FROZEN_MS = 3000; // go on if a sound stops moving for this long
-
-const address = ({ text, slow }: Speech) =>
-  `/api/speech?${new URLSearchParams({ text, slow: String(slow) })}`;
 
 const wait = (seconds: number) =>
   new Promise((resolve) => setTimeout(resolve, seconds * 1000));
@@ -99,7 +97,20 @@ export function hush(): void {
   skipRest?.();
 }
 
+/** If the English sound is missing, broken or stuck, the Tamil one is played. Padi is never silent. */
 async function playOne(speech: Speech): Promise<void> {
+  const address = soundAddress(speech);
+  const tamil = tamilInstead(address);
+  const before = cutOffs;
+  try {
+    await playSound(speech, address);
+  } catch (error) {
+    if (!tamil || cutOffs !== before) throw error;
+    await playSound(speech, tamil);
+  }
+}
+
+async function playSound(speech: Speech, address: string): Promise<void> {
   let watch = 0;
   const finished = new Promise<void>((resolve, reject) => {
     skipRest = resolve;
@@ -114,7 +125,7 @@ async function playOne(speech: Speech): Promise<void> {
       if (player.paused && !player.ended) resolve();
     };
     player.onerror = fail;
-    const url = sounds.get(address(speech)) ?? address(speech);
+    const url = sounds.get(address) ?? address;
     player.src = url;
     readLoudness(url).catch(() => undefined); // only her mouth needs it
     player.play().then(() => (unlocked = true), fail);
@@ -129,7 +140,8 @@ async function playOne(speech: Speech): Promise<void> {
       } else if (Date.now() - lastMoved > FROZEN_MS) {
         console.warn("Sound froze:", speech.text, { slow: speech.slow, at: lastTime, ready: player.readyState });
         reportStall(speech.text, speech.slow, lastTime);
-        resolve();
+        if (lastTime === 0 && tamilInstead(address)) fail(); // it never started, so say it in Tamil
+        else resolve();
       }
     }, 500);
   });
@@ -165,15 +177,26 @@ export async function say(
   }
 }
 
+async function fetchSound(url: string): Promise<string> {
+  const response = await fetch(url).catch(() => {
+    throw new Problem("offline");
+  });
+  if (!response.ok) throw problemFrom(response.status, (await response.json().catch(() => null))?.detail);
+  return URL.createObjectURL(await response.blob());
+}
+
 function load(url: string): Promise<void> {
+  if (sounds.has(url)) return Promise.resolve();
   const started = loading.get(url);
   if (started) return started;
   const work = (async () => {
-    const response = await fetch(url).catch(() => {
-      throw new Problem("offline");
-    });
-    if (!response.ok) throw problemFrom(response.status, (await response.json().catch(() => null))?.detail);
-    sounds.set(url, URL.createObjectURL(await response.blob()));
+    const tamil = tamilInstead(url);
+    try {
+      sounds.set(url, await fetchSound(url));
+    } catch (error) {
+      if (!tamil) throw error;
+      await load(tamil); // playOne() finds it if the English sound doesn't play
+    }
   })().finally(() => loading.delete(url));
   loading.set(url, work);
   return work;
@@ -187,13 +210,14 @@ export async function prepareSounds(
   speeches: Speech[],
   onProgress: (ready: number, all: number) => void,
 ): Promise<void> {
-  const all = [...new Set(speeches.map(address))];
+  const all = [...new Set(speeches.map((speech) => soundAddress(speech)))];
+  const isReady = (url: string) => sounds.has(url) || sounds.has(tamilInstead(url) ?? url);
   const missing = all.filter((url) => !sounds.has(url));
   onProgress(all.length - missing.length, all.length);
   async function work() {
     for (let url = missing.shift(); url; url = missing.shift()) {
       await load(url);
-      onProgress(all.filter((one) => sounds.has(one)).length, all.length);
+      onProgress(all.filter(isReady).length, all.length);
     }
   }
   await Promise.all(Array.from({ length: AT_ONCE }, work));

@@ -1,4 +1,7 @@
-"""Every line Padi can say. Edit the wording here and nowhere else.
+"""Every line Padi can say, in Tamil. Edit the Tamil wording here and nowhere else.
+
+The same lines in English are in spoken_lines_en.py. The rest of the code only uses the Tamil
+ones, so the language of the help can never change what happens in a lesson.
 
 A language model never writes or changes these while the app runs. The one spoken
 sentence that isn't here is the meaning of a sign, which 105B writes (sign_meaning.py).
@@ -67,57 +70,6 @@ SUMMARY = {
 }
 END_SOME_READ = "இன்னைக்கு நல்லா படிச்சீங்க, நாளைக்கு பாக்கலாம்"
 END_NONE_READ = "இன்னைக்கு முயற்சி பண்ணீங்க, அதுவே பெரிய விஷயம். நாளைக்கு பாக்கலாம்"
-
-# What each line means, for the subtitles on wide screens. Written by hand, never spoken.
-ENGLISH = {
-    AI_VOICE: "My voice is a computer voice, not a real person.",
-    START: "Come, let's read a little today.",
-    SHOW_WORD: "Read what this says.",
-    CORRECT: "Super, you read it right!",
-    FIRST_MISS: "That was a little off, no problem. Read it once more.",
-    SLOW_HELP: "I'll say it slowly. Listen.",
-    THEIR_TURN: "Now you say it.",
-    THIRD_MISS: "No problem, we'll look at this one next time.",
-    COULD_NOT_HEAR: "I couldn't hear you well. Please say it a little louder.",
-    TOO_NOISY: "It's very noisy. Hold the phone close to your mouth and say it.",
-    MIC_BUTTON: "Hold this button and read.",
-    DEMO: "First I'll read it and show you. Watch.",
-    NO_INTERNET: "There's no internet. Wait a little and press again.",
-    OTHER_ERROR: "Something isn't working right. Please press again.",
-    TAKE_PHOTO: "Press this button to take a photo of a sign.",
-    NO_CARDS: "Please don't photograph Aadhaar cards or bank papers.",
-    MIC_BLOCKED: "The mic isn't working, so I can't hear you read. Ask someone to turn the mic on.",
-    HEAR_ONLY: "Or, to just hear the sign, press this speaker button.",
-    CAMERA_BLOCKED: "The camera won't open, so we can't take a photo. Ask someone to turn the camera on.",
-    FROM_PHONE: "Or press this button to choose a photo that is already on the phone.",
-    IN_THE_FRAME: "Fit the sign inside that frame and take the photo.",
-    LOOKING: "One moment, I'm looking at the sign.",
-    NO_WORDS: "I can't make out the letters. If this could be a dangerous place, don't go near. Ask someone nearby.",
-    NOT_SURE: "This is how it looks to me. Please ask someone if it's right.",
-    CANNOT_READ: "I can't make out the letters.",
-    SOME_MISSING: "I couldn't make out some of the letters. Please ask someone.",
-    ASK_CONDUCTOR: "Before you get on, please check once with the conductor.",
-    SIGN_SAYS: "This is what it says.",
-    OFFER: "Shall we try reading it yourself now?",
-    NO_LESSON: "No problem, we'll see next time.",
-    ONLY_A_NAME: "This is the name of a town or a shop.",
-    ASK_SOMEONE: "Please ask someone to make sure about this.",
-    DANGER: "This is dangerous. Don't touch it, don't go near.",
-    DANGER_PLACE: "This is a dangerous place. Be careful.",
-    ASK_MEANING: "To ask what this means, press the picture of akka.",
-    GOODBYE_BUTTONS: "Press the orange button to read again, or the camera button for another sign.",
-    YOU_KNOW_THIS: "You know this word. Press the button and read it yourself.",
-    SEEN_BEFORE: "We've seen this sign before, haven't we?",
-    WELCOME_BACK: "Happy you came back! Let's look at the old word first.",
-    LIMIT_TODAY: "That's enough for today. Let's meet again tomorrow.",
-    LIMIT_HOUR: "Take a little rest. Let's meet again in an hour.",
-    **{
-        SUMMARY[count]: f"You read {number} on your own today."
-        for count, number in enumerate(("one word", "two words", "three words", "four words", "five words"), start=1)
-    },
-    END_SOME_READ: "You read well today. See you tomorrow.",
-    END_NONE_READ: "You tried today, and that's a big thing. See you tomorrow.",
-}
 
 ALL_LINES = frozenset(
     {

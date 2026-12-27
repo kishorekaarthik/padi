@@ -19,6 +19,7 @@ from backend.audio_length import webm_seconds
 from backend.checker import Verdict, check
 from backend.bus import board_lines, is_bus_front
 from backend.danger import photo_warning
+from backend.help_voice import saved_help
 from backend.sample import LATER_BLOCKS, SAMPLE_BLOCKS, SAMPLE_WORDS
 from backend.sarvam.document_reader import (
     LONGEST_LINE,
@@ -37,7 +38,8 @@ from backend.sarvam.word_suggester import MOST_LETTERS, suggest_words
 from backend.settings import is_live, limit
 from backend.sign_meaning import find_meaning, meanings_are_on, needs_care
 from backend.splitter import split_word
-from backend.spoken_lines import ALL_LINES, COULD_NOT_HEAR, ENGLISH, LIMIT_HOUR, LIMIT_TODAY, MIC_BLOCKED, NO_INTERNET, OTHER_ERROR
+from backend.spoken_lines import ALL_LINES, COULD_NOT_HEAR, LIMIT_HOUR, LIMIT_TODAY, MIC_BLOCKED, NO_INTERNET, OTHER_ERROR
+from backend.spoken_lines_en import LINES as ENGLISH
 from backend.two_readers import agree, read_both, two_readers_are_on
 from backend.visitors import KnowTheVisitor
 from backend.word_checks import MOST_TO_CHECK, LessonWord, choose_words, in_new_order
@@ -352,9 +354,22 @@ def sound_stalled(
 
 
 @app.get("/api/speech")
-def speech(text: Annotated[str, Query(max_length=200)], slow: bool = False) -> Response:
-    """Audio for one of Padi's lines, one short Tamil word, or one line of a sign."""
+def speech(
+    text: Annotated[str, Query(max_length=200)],
+    slow: bool = False,
+    help_in: Annotated[str, Query(max_length=8)] = "ta",
+) -> Response:
+    """Audio for one of Padi's lines, one short Tamil word, or one line of a sign.
+
+    text is always the Tamil one. help_in only changes the sound of Padi's own lines. If there is
+    no such sound, the Tamil one is played, and not kept, so a repaired one is used next time.
+    """
     keep = check_padi_says(text)
+    if help_in != "ta" and text in ALL_LINES:
+        ready = saved_help(text, help_in)
+        if ready:
+            return Response(ready, media_type="audio/mpeg", headers={"Cache-Control": "max-age=86400"})
+        return Response(speak(text), media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
     audio = speak(text, SLOWEST_PACE if slow else NORMAL_PACE, keep)
     return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "max-age=86400" if keep else "no-store"})
 

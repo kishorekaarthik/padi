@@ -32,10 +32,11 @@ def file_name(text: str, pace: float = NORMAL_PACE) -> str:
     return f"{hashlib.sha256(key.encode()).hexdigest()}.mp3"
 
 
-def speak(text: str, pace: float = NORMAL_PACE, keep: bool = True) -> bytes:
+def speak(text: str, pace: float = NORMAL_PACE, keep: bool = True, language: str = LANGUAGE) -> bytes:
     """Return MP3 audio of the text. The same text, voice and pace is made once.
 
     keep is False for lines from someone's photo, so they are never saved here.
+    language is only for Padi's own lines in another language (help_voice.py).
     """
     name = file_name(text, pace)
     cached = CACHE_FOLDER / name
@@ -49,7 +50,7 @@ def speak(text: str, pace: float = NORMAL_PACE, keep: bool = True) -> bytes:
         "Bulbul",
         lambda: client.text_to_speech.convert(
             text=text,
-            language_code=LANGUAGE,
+            language_code=language,
             model=os.getenv("TTS_MODEL") or DEFAULT_MODEL,
             speaker=os.getenv("TTS_SPEAKER") or DEFAULT_SPEAKER,
             pace=pace,

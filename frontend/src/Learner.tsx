@@ -9,6 +9,8 @@ import { today } from "./day";
 import { DemoButton, DemoNote } from "./Demo";
 import { isFirstTime, markHeard, sayAgain } from "./firstTime";
 import { AgainIcon, CameraIcon, MicIcon, NoIcon, NoInternetIcon, NoPhotoIcon, PictureIcon, SpeakerIcon, StepsMark, TickIcon, WaitIcon, WarningPicture } from "./icons";
+import { chooseHelp, helpLanguage, type HelpLanguage } from "./helpLanguage";
+import { HelpSwitch } from "./HelpSwitch";
 import { Lesson } from "./Lesson";
 import "./lesson.css";
 import "./learner.css";
@@ -77,6 +79,7 @@ export function Learner() {
   const [sample, setSample] = useState<SampleSign | null>(null); // the drawn sign, once it is ready
   const [later, setLater] = useState<SampleSign | null>(null); // the drawn sign for the demo
   const [source, setSource] = useState<Source>("photo");
+  const [help, setHelp] = useState(helpLanguage);
   const guideComing = useRef<Promise<PhotoGuide> | null>(null);
   const words = useRef<ChosenWord[]>([]);
   const coming = useRef<Promise<SignLesson> | null>(null);
@@ -147,6 +150,16 @@ export function Learner() {
       greeted.current = true;
       await speakLine("offer");
     }
+  }
+
+  /** Padi says at once what to do on this screen, in the language they chose. */
+  function changeHelp(language: HelpLanguage) {
+    chooseHelp(language);
+    setHelp(language);
+    hush();
+    setSaying(null);
+    void speak(reminder);
+    void loadGuide().catch(() => undefined); // the rest of her lines, before they are needed
   }
 
   /** Saves in this browser what they learned from a real sign. */
@@ -531,6 +544,7 @@ export function Learner() {
           <StepsMark />
         </span>
         <Marigolds count={learnedWords(source === "demo" ? progressFor("demo") : progress).length} />
+        {(stage === "start" || stage === "welcome") && <HelpSwitch language={help} onChange={changeHelp} />}
         {stage === "start" && <AboutLink />}
       </header>
       <div className="scene">

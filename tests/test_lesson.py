@@ -3,6 +3,7 @@
 from fastapi.testclient import TestClient
 
 from backend import spoken_lines as lines
+from backend.spoken_lines_en import LINES as ENGLISH
 from backend.checker import Verdict
 from backend.lesson import (
     Outcome,
@@ -133,8 +134,8 @@ def test_everything_padi_might_say_is_loaded_early() -> None:
 
 
 def test_every_line_has_an_english_subtitle() -> None:
-    assert set(lines.ENGLISH) == lines.ALL_LINES
-    assert all(text.isascii() for text in lines.ENGLISH.values())
+    assert set(ENGLISH) == lines.ALL_LINES
+    assert all(text.isascii() for text in ENGLISH.values())
 
 
 def test_a_blocked_mic_or_camera_is_explained_with_another_way_to_go_on() -> None:

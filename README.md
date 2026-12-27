@@ -25,7 +25,7 @@ Nothing from the sample lesson or the demo is saved.
 
 ## How it works
 
-The learner uses Padi alone. No button needs to be read, and Padi says aloud what to do next. If the phone blocks the mic or the camera, she explains that in Tamil too, and offers another way to go on.
+The learner uses Padi alone. No button needs to be read, and Padi says aloud what to do next. If the phone blocks the mic or the camera, she explains that too, and offers another way to go on.
 
 1. **Take a photo of a sign.** A frame on the camera screen shows where the sign should be, and only that part is sent. Document AI and gemma4 both read it, and Padi keeps the Tamil words that both saw. See "Two readers for each photo" below. It works best when the sign fills the frame. Otherwise Document AI often takes the whole photo for a picture (see "When Padi can't read a sign").
 2. **Hear it.** Bulbul reads the whole sign aloud, and each line lights up. On a bus, she then says to ask the conductor. See "On the front of a bus" below.
@@ -37,6 +37,8 @@ The learner uses Padi alone. No button needs to be read, and Padi says aloud wha
 **No Tamil sign near you?** Tap "Try a sample sign" on the first screen. Padi reads our own drawn sign (சேலம், கடலூர், மதுரை) and gives the same lesson. All its sounds are built in, so only your recordings use credits.
 
 On a wide screen, an English panel explains Padi, and her own lines get English subtitles. Words from a sign show their sound, such as சேலம் (Selam), but only after the learner has tried them. On a phone, a small "About" link on the first screen opens the [/about](https://padi-tamil.onrender.com/about/) page.
+
+**Help in Tamil or English.** The small switch on the first screen, அ or A, changes the language of Padi's own lines, danger warnings included. Tamil is the default, and the choice is remembered in the browser. The signs, the lesson words, the slow parts and the reading check are always in Tamil. Padi teaches Tamil reading only.
 
 ## Padi reads less as you learn
 
@@ -59,6 +61,12 @@ The first version needed a helper to check the words before each lesson. I chang
 ### Who is Padi for?
 
 Adults who speak Tamil and know some letters, but read slowly. They use it alone, so Padi says each step aloud. She doesn't teach reading from zero. No slow reader has tried her yet.
+
+### Can Padi help me in English?
+
+Yes. Tap the small switch on the first screen: அ is Tamil and A is English. Padi then says what to do, and her danger warnings, in English. She remembers your choice.
+
+Only her help changes. The signs, the words you practise and the reading check stay in Tamil. If an English sound is missing, she says that line in Tamil.
 
 ### How is it different from Google Lens or ChatGPT?
 
@@ -135,7 +143,7 @@ Padi runs on a free plan. The server goes to sleep after 15 quiet minutes, and t
 
 ### What if the mic or camera is blocked?
 
-Padi says so in Tamil, shows a crossed-out picture and offers another way. Without a camera, you can choose a photo from the phone. Without a mic, you can still hear the sign.
+Padi says so aloud, shows a crossed-out picture and offers another way. Without a camera, you can choose a photo from the phone. Without a mic, you can still hear the sign.
 
 To turn it on again, tap the icon beside the web address, allow the camera or microphone, and reload the page.
 
@@ -156,7 +164,7 @@ Document AI is made for documents. When a sign is only a part of the photo, it o
 1. **All text is checked for danger words, also in a description.** If there is one, she warns at once.
 2. **Without a warning, she looks once more.** The browser cuts out the picture, or its middle if it is nearly the whole photo, makes it larger and sends it again. This costs about another 0.5 credits. She doesn't do this if the two readers disagreed about a word like "not".
    If she can read something now, she first says that this is only how it looks to her, and to ask someone if it's right. No lesson is offered from those words.
-3. **If that fails too, she never reads the description aloud on its own.** She says that she can't make out the letters, not to go near if it could be a dangerous place, and to ask someone nearby.
+3. **If that fails too, she never reads the description aloud on its own.** She says that she can't read the letters, not to go near if it could be a dangerous place, and to ask someone nearby.
 
 ## Two readers for each photo
 
@@ -314,7 +322,7 @@ On Render's free plan, the app sleeps after 15 quiet minutes, and the next visit
 
 ### Limits that protect the credits
 
-Every paid Sarvam call is counted before it is made (`backend/credits.py`). When a limit would be passed, the call isn't made. Padi says so kindly in Tamil, and a short English note shows on the screen.
+Every paid Sarvam call is counted before it is made (`backend/credits.py`). When a limit would be passed, the call isn't made. Padi says so kindly, and a short English note shows on the screen.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -330,6 +338,8 @@ One photo lesson used about 1.1 credits on 25 December: 3 words, with 2 tries ea
 People on the same mobile network can share one address, so they can also share the hourly limit.
 
 Padi's own lines and the sample lesson's sounds are in `backend/voice`, spoken by Bulbul. They cost nothing, so she can still speak when a limit is reached. After changing a line or a sample word, run `scripts/save_padi_voice.py`.
+
+Her Tamil lines are in `backend/spoken_lines.py`, and the English ones in `backend/spoken_lines_en.py`. The browser always asks for a line by its Tamil text and only adds the language of the sound (`backend/help_voice.py`), so the language can't change what happens in a lesson. If an English sound is missing, the server sends the Tamil one, and the browser does the same if a sound doesn't load or play. The one spoken sentence without an English version is the meaning of a sign, which is off by default.
 
 ## Test results
 

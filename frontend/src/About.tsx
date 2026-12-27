@@ -16,7 +16,8 @@ export function About() {
       </p>
       <h2>Who it's for</h2>
       <p>
-        Adults who speak Tamil but read it slowly. They use it alone, so Padi says aloud what to do next. In Tamil,
+        Adults who speak Tamil but read it slowly. They use it alone, so Padi says aloud what to do next, in Tamil or
+        English (the அ / A switch). The reading is always Tamil. In Tamil,
         padi means both "read" and "step".
       </p>
       <h2>Things to try</h2>
