@@ -48,7 +48,6 @@ def test_words_and_slow_parts_are_always_in_tamil() -> None:
 
 def test_tamil_words_in_an_english_line_are_written_in_tamil_for_bulbul() -> None:
     assert "ஆதார்" in to_speak(lines.NO_CARDS, "en")
-    assert "அக்கா" in to_speak(lines.ASK_MEANING, "en")
 
 
 def test_danger_is_first_and_clear_in_english() -> None:

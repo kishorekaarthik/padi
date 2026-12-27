@@ -45,11 +45,11 @@ LINES = {
     tamil.ASK_SOMEONE: "Please ask someone to make sure about this.",
     tamil.DANGER: "This is dangerous. Don't touch it, don't go near.",
     tamil.DANGER_PLACE: "This is a dangerous place. Be careful.",
-    tamil.ASK_MEANING: "To ask what this means, press the picture of akka.",
+    tamil.ASK_MEANING: "To ask what this means, press the picture with the question mark.",
     tamil.GOODBYE_BUTTONS: "Press the orange button to read again, or the camera button for another sign.",
     tamil.YOU_KNOW_THIS: "You know this word. Hold the button and read it yourself.",
     tamil.SEEN_BEFORE: "We've seen this sign before, haven't we?",
-    tamil.WELCOME_BACK: "Happy you came back! Let's look at the old word first.",
+    tamil.WELCOME_BACK: "Happy you came back! Let's look at your old words first.",
     tamil.LIMIT_TODAY: "That's enough for today. Let's meet again tomorrow.",
     tamil.LIMIT_HOUR: "Take a little rest. Let's meet again in an hour.",
     **{
@@ -61,4 +61,4 @@ LINES = {
 }
 
 # Tamil words inside a line. Bulbul only says them properly if they are written in Tamil.
-SPOKEN_AS = {"Aadhaar": "ஆதார்", "akka": "அக்கா"}
+SPOKEN_AS = {"Aadhaar": "ஆதார்"}
