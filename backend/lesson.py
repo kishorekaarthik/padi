@@ -12,6 +12,7 @@ from backend.checker import Verdict
 from backend.splitter import split_word
 
 MOST_MISSES = 2
+TOO_NOISY_AFTER = 2  # not heard, in a row
 MOST_NOT_HEARD = 3  # in a row
 MOST_WORDS = 5  # in one lesson
 PAUSE_BETWEEN_WORDS = 0.6  # seconds, when the words are read out at the end
@@ -151,7 +152,7 @@ def slow_help(word: str) -> tuple[Speech, ...]:
 
 def everything_for(words: Sequence[str]) -> tuple[Speech, ...]:
     """All the audio a lesson could need, each piece once, so it is ready beforehand."""
-    after_a_try = (lines.CORRECT, lines.FIRST_MISS, lines.COULD_NOT_HEAR, lines.THIRD_MISS)
+    after_a_try = (lines.CORRECT, lines.FIRST_MISS, lines.COULD_NOT_HEAR, lines.TOO_NOISY, lines.THIRD_MISS)
     summaries = (lines.SUMMARY[count] for count in range(1, len(words) + 1))
     errors = (lines.NO_INTERNET, lines.OTHER_ERROR, lines.MIC_BLOCKED, lines.LIMIT_TODAY, lines.LIMIT_HOUR)
     single_lines = (*after_a_try, *summaries, lines.END_SOME_READ, lines.END_NONE_READ, *errors)
@@ -173,7 +174,8 @@ def take_turn(word: str, verdict: Verdict, before: Progress) -> Turn:
         now = Progress(before.misses, before.not_heard + 1)
         if now.not_heard >= MOST_NOT_HEARD:
             return Turn(now, Outcome.CHECK_MIC, (Speech(lines.THIRD_MISS),))
-        return Turn(now, Outcome.TRY_AGAIN, (Speech(lines.COULD_NOT_HEAR),))
+        line = lines.TOO_NOISY if now.not_heard >= TOO_NOISY_AFTER else lines.COULD_NOT_HEAR
+        return Turn(now, Outcome.TRY_AGAIN, (Speech(line),))
 
     # Padi heard something, so the "in a row" count starts again.
     if verdict is Verdict.CORRECT:

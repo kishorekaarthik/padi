@@ -104,3 +104,21 @@ def test_the_heard_form_counts_for_that_word_only(monkeypatch: pytest.MonkeyPatc
     assert attempt(word="விருத்தாசலம்", also="விருத்தாச்சலம்")["outcome"] == "read"
     assert attempt(word="விருத்தாசலம்")["outcome"] == "try again"
     assert attempt(word="சேலம்")["outcome"] == "try again"
+
+
+def test_other_peoples_words_never_count_and_are_not_sent_back(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The browser counts a try only if heard has text, so a learned word is safe too."""
+    monkeypatch.setattr(main, "transcribe", lambda *_: "படம் எப்படி இருக்குது")
+    result = attempt(misses=1, background=-8.5)
+    assert (result["heard"], result["outcome"], result["misses"], result["not_heard"]) == ("", "try again", 1, 1)
+    assert [speech["text"] for speech in result["say"]] == [lines.COULD_NOT_HEAR]
+    result = attempt(misses=1, not_heard=1, background=-8.5)
+    assert [speech["text"] for speech in result["say"]] == [lines.TOO_NOISY]
+    assert attempt(misses=1, not_heard=2, background=-8.5)["outcome"] == "check mic"
+
+
+def test_a_wrong_word_in_a_quiet_place_is_still_a_miss(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(main, "transcribe", lambda *_: "மதுரை")
+    result = attempt(background=-45)
+    assert (result["heard"], result["misses"]) == ("மதுரை", 1)
+    assert attempt()["misses"] == 1  # the browser couldn't measure the clip

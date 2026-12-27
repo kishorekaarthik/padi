@@ -51,7 +51,6 @@ def test_nothing_heard_is_not_a_miss(heard: str) -> None:
     [
         ("வில்லம்பூரம்", "விழுப்புரம்"),
         ("விருத்தாச்சலம்", "விருத்தாசலம்"),
-        ("சேலம் சேலம்", "சேலம்"),
         ("சேல", "சேலம்"),
         ("பலனி", "பழனி"),
     ],
@@ -63,3 +62,54 @@ def test_different_words_are_misses(heard: str, printed: str) -> None:
 def test_only_listed_spellings_are_accepted() -> None:
     assert check("கோயம்புத்தூர்", "கோயமுத்தூர்", ["கோயம்புத்தூர்"]) is Verdict.CORRECT
     assert check("கோயம்புத்தூர்", "கோயமுத்தூர்") is Verdict.MISS
+
+
+# What Saaras really wrote for our clips with voices mixed in, and how loud the background was.
+LOUD, QUIET = -8, -45
+
+
+@pytest.mark.parametrize(
+    ("heard", "printed"),
+    [
+        ("படம்", "கரூர்"),
+        ("அப்படியே", "தாம்பரம்"),
+        ("பயங்கரமா இருக்கு", "திருச்சி"),
+        ("கடலோரப் பகுதிகள்", "கடலூர்"),
+        ("அறியாமல் படகில் உள்ள காளிகளின்", "ஈரோடு"),
+    ],
+)
+def test_other_peoples_words_are_not_a_miss(heard: str, printed: str) -> None:
+    assert check(heard, printed, background_db=LOUD) is Verdict.NOT_HEARD
+
+
+@pytest.mark.parametrize("background", [LOUD, QUIET, None])
+@pytest.mark.parametrize(("heard", "printed"), [("சேரம்", "சேலம்"), ("கடலார்.", "கடலூர்"), ("கார்", "கரூர்")])
+def test_a_misreading_is_a_miss_in_any_place(heard: str, printed: str, background: float | None) -> None:
+    assert check(heard, printed, background_db=background) is Verdict.MISS
+
+
+@pytest.mark.parametrize("background", [QUIET, None])
+def test_one_clear_wrong_word_is_a_miss(background: float | None) -> None:
+    assert check("மதுரை", "சேலம்", background_db=background) is Verdict.MISS
+
+
+def test_several_wrong_words() -> None:
+    assert check("அது மதுரை", "சேலம்", background_db=QUIET) is Verdict.MISS  # nobody else was talking
+    assert check("அது மதுரை", "சேலம்", background_db=None) is Verdict.NOT_HEARD
+
+
+@pytest.mark.parametrize("background", [LOUD, QUIET, None])
+def test_the_right_word_is_right_in_any_place(background: float | None) -> None:
+    for heard in ("சேலம்", "சே லம்.", "சேலம், சேலம்."):
+        assert check(heard, "சேலம்", background_db=background) is Verdict.CORRECT
+
+
+@pytest.mark.parametrize("background", [LOUD, QUIET, None])
+@pytest.mark.parametrize("heard", ["மதுரை சேலம்", "சேரம், சேலம்", "படம் சேலம் எப்படி"])
+def test_the_right_word_among_others_is_neither_right_nor_a_miss(heard: str, background: float | None) -> None:
+    """It could be a second guess, or somebody telling them the answer."""
+    assert check(heard, "சேலம்", background_db=background) is Verdict.NOT_HEARD
+
+
+def test_the_other_accepted_form_works_in_a_loud_place() -> None:
+    assert check("விருத்தாச்சலம்", "விருத்தாசலம்", ["விருத்தாச்சலம்"], LOUD) is Verdict.CORRECT

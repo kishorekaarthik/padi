@@ -1,4 +1,5 @@
 /** Calls to Padi's backend. */
+import type { WordClip } from "./clip";
 import type { CheckedWord } from "./progress";
 import type { Speech } from "./speech";
 
@@ -185,7 +186,7 @@ const LONGEST_WAIT_MS = 8000;
  */
 export async function tryWord(
   word: string,
-  clip: Blob | null,
+  clip: WordClip | null,
   misses: number,
   notHeard: number,
   also: string | null = null,
@@ -196,6 +197,7 @@ export async function tryWord(
     not_heard: String(notHeard),
   });
   if (also) query.set("also", also);
+  if (clip && clip.backgroundDb !== null) query.set("background", clip.backgroundDb.toFixed(1));
   const stop = new AbortController();
   let timer = 0;
   const tooSlow = new Promise<never>((_, reject) => {
@@ -204,7 +206,7 @@ export async function tryWord(
       stop.abort();
     }, LONGEST_WAIT_MS);
   });
-  const options = clip ? send(clip) : { method: "POST" };
+  const options = clip ? send(clip.sound) : { method: "POST" };
   const answer = call<Attempt>(`/api/attempt?${query}`, { ...options, signal: stop.signal });
   return Promise.race([answer, tooSlow]).finally(() => clearTimeout(timer));
 }

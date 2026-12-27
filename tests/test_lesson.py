@@ -91,9 +91,10 @@ def test_only_the_mic_button_line_points_at_the_button() -> None:
 
 
 def test_not_heard_is_never_a_miss() -> None:
+    assert spoken(play(NOT_HEARD)) == [lines.COULD_NOT_HEAR]
     turn = play(NOT_HEARD, NOT_HEARD)
     assert turn.outcome is Outcome.TRY_AGAIN
-    assert spoken(turn) == [lines.COULD_NOT_HEAR]
+    assert spoken(turn) == [lines.TOO_NOISY]
     assert turn.progress == Progress(misses=0, not_heard=2)
 
 
@@ -106,6 +107,7 @@ def test_not_heard_three_times_moves_on_and_is_not_a_miss() -> None:
 
 def test_not_heard_count_is_only_for_tries_in_a_row() -> None:
     assert play(NOT_HEARD, NOT_HEARD, MISS, NOT_HEARD, NOT_HEARD).outcome is Outcome.TRY_AGAIN
+    assert spoken(play(NOT_HEARD, MISS, NOT_HEARD)) == [lines.COULD_NOT_HEAR]
 
 
 def test_misses_are_kept_when_padi_cannot_hear() -> None:
@@ -115,7 +117,7 @@ def test_misses_are_kept_when_padi_cannot_hear() -> None:
 def test_everything_padi_might_say_is_loaded_early() -> None:
     words = [WORD, "கடலூர்", "மதுரை"]
     loaded = {(s.text, s.slow) for s in everything_for(words)}
-    turns = [play(CORRECT), play(MISS), play(MISS, MISS), play(NOT_HEARD)]
+    turns = [play(CORRECT), play(MISS), play(MISS, MISS), play(NOT_HEARD), play(NOT_HEARD, NOT_HEARD)]
     turns.append(play(NOT_HEARD, NOT_HEARD, NOT_HEARD))
     assert {(s.text, s.slow) for turn in turns for s in turn.say} <= loaded
     others = [*opening(True), *next_word(), *reminder(), *ending([], False)]

@@ -13,6 +13,8 @@ SLOW_HELP = "நான் மெதுவா சொல்றேன், கேள
 THEIR_TURN = "இப்போ நீங்க சொல்லுங்க"
 THIRD_MISS = "பரவாயில்ல, இத அடுத்த தடவை பாக்கலாம்"
 COULD_NOT_HEAR = "சரியா கேக்கல, கொஞ்சம் சத்தமா சொல்லுங்க"
+# The second time in a row that Padi couldn't hear
+TOO_NOISY = "சத்தம் அதிகமா இருக்கு, ஃபோன வாய்கிட்ட வச்சு சொல்லுங்க"
 MIC_BUTTON = "இந்த பட்டன அழுத்திட்டு படிங்க"
 DEMO = "முதல்ல நான் படிச்சு காட்டுறேன், பாருங்க"
 NO_INTERNET = "இன்டர்நெட் இல்ல, கொஞ்ச நேரம் கழிச்சு மறுபடியும் அழுத்துங்க"
@@ -77,6 +79,7 @@ ENGLISH = {
     THEIR_TURN: "Now you say it.",
     THIRD_MISS: "No problem, we'll look at this one next time.",
     COULD_NOT_HEAR: "I couldn't hear you well. Please say it a little louder.",
+    TOO_NOISY: "It's very noisy. Hold the phone close to your mouth and say it.",
     MIC_BUTTON: "Hold this button and read.",
     DEMO: "First I'll read it and show you. Watch.",
     NO_INTERNET: "There's no internet. Wait a little and press again.",
@@ -127,6 +130,7 @@ ALL_LINES = frozenset(
         THEIR_TURN,
         THIRD_MISS,
         COULD_NOT_HEAR,
+        TOO_NOISY,
         MIC_BUTTON,
         DEMO,
         NO_INTERNET,

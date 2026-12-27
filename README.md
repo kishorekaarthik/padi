@@ -123,7 +123,7 @@ All 18 photos in our test got a warning, but they were 3 signs that we drew ours
 
 ### What doesn't work well yet?
 
-- **Background voices.** When we mixed in other people talking as loudly as the reader, all 20 correct words were marked wrong. With quieter voices, it was 5 of 20.
+- **Background voices.** When we mixed computer voices into our clips, Padi marked 60 of 80 correct words wrong. Now it is 6 of 80. For most of the others she says that she couldn't hear, so a loud place still gets in the way. The noise was mixed in, not recorded at a real place.
 - **Distant, blurry or small signs.** Padi often can't read them. In our two far away photos, she read nothing from one, and one wrong word from the other.
 - **Close sounds.** She can't reliably tell ல, ள and ழ apart, and can miss a small mistake.
 - **Only one speaker has tested her reading checks:** the developer. Older people and slow readers haven't.
@@ -343,9 +343,28 @@ Tested on one speaker (me), on 25 December 2026. I recorded 30 single words with
 
 What this does not show:
 
-- Older people, slow readers and noisy places are not tested yet.
+- Older people and slow readers are not tested yet. No clip was recorded in a real noisy place.
 - Saaras sometimes hears a small mistake as the correct place name. When I said மதிரை, it heard மதுரை.
 - Padi can't reliably tell ல, ள and ழ apart, so it does not claim to teach the difference. Words with these letters are still used, because most real signs have them.
+
+### What if people talk nearby?
+
+Tested on 26 and 27 December 2026 with the same 30 recordings. **The noise was mixed in, not recorded at a real place.** The voices were Bulbul, Padi's own computer voice, several at once. Saaras then writes down other words, such as படம் for கரூர். It never answered with nothing.
+
+| Voices mixed in | Correct words marked wrong, before | After | Mistakes caught, before | After |
+|---|---|---|---|---|
+| None | 1 of 20 | 1 of 20 | 7 of 10 | 7 of 10 |
+| Quieter than the reader (10 dB) | 5 of 20 | 3 of 20 | 9 of 10 | 8 of 10 |
+| A little quieter (5 dB), new voices | 15 of 20 | 3 of 20 | 9 of 10 | 3 of 10 |
+| As loud as the reader | 20 of 20 | 0 of 20 | 10 of 10 | 1 of 10 |
+| As loud as the reader, new voices | 20 of 20 | 0 of 20 | 10 of 10 | 0 of 10 |
+
+The browser measures how loud the background is, and Python decides. In a loud place, only a word close to the printed one counts as a mistake. Anything else is "couldn't hear": it never counts against the learner, and a learned word stays learned. After two of these in a row, Padi asks them to hold the phone close to their mouth.
+
+- Padi doesn't hear better in noise. She accepted 20 of the 80 correct words both before and after. She only stops blaming the learner.
+- In a loud place, most real mistakes now get "couldn't hear" too. As before, 2 of 40 were accepted as right.
+- If the right word comes with other words, it isn't accepted, because someone nearby may have said it. The same word said twice is accepted.
+- We chose the limits from the clips of 26 December. The rows with new voices were made afterwards, to check them.
 
 ### Can Padi spot a misspelt word?
 

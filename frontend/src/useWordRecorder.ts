@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Problem } from "./api";
 import { stopWhenQuiet } from "./autoStop";
-import { mayHoldAWord, measure } from "./clip";
+import { mayHoldAWord, measure, type WordClip } from "./clip";
 import { closeMicrophone, openMicrophone, startRecording, type Recording } from "./recorder";
 
 /** The microphone and one recording at a time, for any screen where a word is read aloud. */
@@ -47,15 +47,16 @@ export function useWordRecorder() {
   }
 
   /** Returns the clip, or null if it was too short or quiet to hold a word. */
-  async function release(): Promise<Blob | null> {
+  async function release(): Promise<WordClip | null> {
     const recording = current.current;
     current.current = null;
     cancelAutoStop.current?.();
     cancelAutoStop.current = null;
     setPhase("idle");
     if (!recording) return null;
-    const clip = await recording.stop();
-    return mayHoldAWord(clip, await measure(clip).catch(() => null)) ? clip : null;
+    const sound = await recording.stop();
+    const stats = await measure(sound).catch(() => null);
+    return mayHoldAWord(sound, stats) ? { sound, backgroundDb: stats?.backgroundDb ?? null } : null;
   }
 
   return { microphone, phase, open, press, release, isRecording: () => current.current !== null };

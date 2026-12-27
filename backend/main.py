@@ -294,6 +294,7 @@ async def attempt(
     misses: Annotated[int, Query(ge=0, lt=lesson.MOST_MISSES)] = 0,
     not_heard: Annotated[int, Query(ge=0, lt=lesson.MOST_NOT_HEARD)] = 0,
     also: Word | None = None,
+    background: Annotated[float | None, Query(ge=-200, le=0)] = None,
 ) -> dict[str, object]:
     """Check one try at a word and say what happens next.
 
@@ -301,7 +302,8 @@ async def attempt(
     An empty body means the browser found the clip too short or too quiet. That
     is "couldn't hear", and Saaras is not called. also is what Saaras
     hears when Bulbul says this word, if that is not the printed form. It comes from
-    choose_words, never from the learner's reading.
+    choose_words, never from the learner's reading. background is how loud the sound around
+    the word is, in dB (checker.py). Words that may be somebody else's are not sent back.
     """
     audio = await read_audio(request)
     before = lesson.Progress(misses, not_heard)
@@ -311,7 +313,9 @@ async def attempt(
         log.warning("%s", error)
         heard, turn = "", lesson.no_answer(before)
     else:
-        verdict = check(heard, word, [also] if also else []) if heard else Verdict.NOT_HEARD
+        verdict = check(heard, word, [also] if also else [], background)
+        if verdict is Verdict.NOT_HEARD:
+            heard = ""  # so the browser can't count it as a try
         turn = lesson.take_turn(word, verdict, before)
     return {
         "heard": heard,

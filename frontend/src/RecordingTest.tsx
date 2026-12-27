@@ -149,7 +149,7 @@ export function RecordingTest() {
               <small>
                 {attempt.stats
                   ? `${attempt.stats.seconds.toFixed(2)} s, loudest ${attempt.stats.peakDb.toFixed(0)} dB, ` +
-                    `average ${attempt.stats.averageDb.toFixed(0)} dB`
+                    `average ${attempt.stats.averageDb.toFixed(0)} dB, background ${attempt.stats.backgroundDb.toFixed(0)} dB`
                   : "Could not measure this clip"}
                 {`. Noise suppression ${onOff(attempt.options.noiseSuppression)}, `}
                 {`auto gain ${onOff(attempt.options.autoGainControl)}.`}
