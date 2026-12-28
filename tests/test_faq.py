@@ -33,6 +33,14 @@ def test_the_answers_are_the_same() -> None:
     assert answers == part(PAGE, "<h2>FAQ</h2>", '<p class="links">')
 
 
+def test_the_main_idea_is_the_same() -> None:
+    panel = (ROOT / "frontend" / "src" / "NeedHerLess.tsx").read_text(encoding="utf-8")
+    promise = part(PAGE, '<p class="promise">', "</p>")
+    assert promise in panel and promise in README.split("## ", 1)[0]
+    steps = part(PAGE, '<ol class="two-steps">', "</ol>")
+    assert steps == part(panel, '<ol className="two-steps">', "</ol>")
+
+
 def test_numbers_that_come_from_the_code() -> None:
     assert f"our own list of {len(load_word_list())} words" in README
     assert f"takes more than {WAIT_SECONDS:g} seconds" in README

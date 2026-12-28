@@ -58,11 +58,14 @@ type Stage =
   | "getting ready" // yes, but the sounds are still loading
   | "after"; // no lesson: hear the sign again, or take another photo
 
+/** Both are for the English panel on wide screens: its demo button, and when that can't be used. */
+type Props = { demoAsked: number; onLesson: (open: boolean) => void };
+
 /**
  * The whole visit for someone on their own: photo, hearing the sign, then a lesson.
  * No writing is needed to use it. The only words on screen are the ones on the sign.
  */
-export function Learner() {
+export function Learner({ demoAsked, onLesson }: Props) {
   const recorder = useWordRecorder();
   const signTurn = useSignTurn(recorder);
   const [progress, setProgress] = useState(loadProgress);
@@ -85,6 +88,7 @@ export function Learner() {
   const coming = useRef<Promise<SignLesson> | null>(null);
   const meaning = useRef<Promise<Speech[]> | null>(null); // what the sign means, if they ask
   const greeted = useRef(false);
+  const demoOpened = useRef(0); // the last press of the panel's demo button that was answered
   const visit = useRef(0); // goes up when the learner moves on, so older work stops
 
   /** Padi's lines for these screens. They are asked for once, or again if that failed. */
@@ -117,6 +121,18 @@ export function Learner() {
       hush();
     };
   }, []);
+
+  useEffect(() => onLesson(lesson !== null), [lesson]);
+
+  // The drawn signs may still be loading, so the demo opens once both are here.
+  useEffect(() => {
+    if (demoAsked === demoOpened.current) return;
+    if (!sample) loadSampleSign().then(setSample, () => undefined);
+    if (!later) loadLaterSign().then(setLater, () => undefined);
+    if (!sample || !later) return;
+    demoOpened.current = demoAsked;
+    void openDemo(later);
+  }, [demoAsked, sample !== null, later !== null]);
 
   const waiting = ["start", "camera", "looking", "retry", "welcome", "offer", "after"].includes(stage) && !lesson;
   const warnings = useMemo(() => (sign?.danger ? warningsIn(sign.say) : NOTHING), [sign]);
@@ -225,6 +241,15 @@ export function Learner() {
   function tryDemo(ready: SampleSign) {
     forget();
     void readIt(ready.picture, "demo", ready);
+  }
+
+  /** From the English panel, where it can be the first thing a visitor opens. */
+  async function openDemo(ready: SampleSign) {
+    const current = moveOn("looking");
+    forget();
+    setPhoto(ready.picture);
+    if (isFirstTime("aiVoice") && (await speakLine("ai_voice"))) markHeard("aiVoice");
+    if (current()) tryDemo(ready);
   }
 
   /** What Padi knows about the learner. For the sample sign, she acts as on the first day. */

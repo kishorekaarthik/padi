@@ -1,0 +1,32 @@
+/* The two steps at the top of the English panel and of the /about page. Side by side and still. */
+.need-less { color: #1f2a28; }
+.need-less .two-steps { margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; list-style: none; }
+.need-less li { padding: 0.6rem; display: grid; align-content: start; justify-items: center; gap: 0.5rem; border-radius: 1rem; font-size: 1rem; line-height: 1.3; text-align: center; text-wrap: balance; background: #ffffff; }
+.need-less strong { display: block; color: #0f5c4a; }
+.need-less .step-word { padding: 0.3rem 0.7rem; display: flex; align-items: center; gap: 0.4rem; border-radius: 0.8rem; color: #0f5c4a; background: #dcebe5; }
+.need-less .step-word.lit { color: #1f2a28; background: #ffc98a; }
+.need-less b { font: 700 1.7rem/1.4 "Baloo Thambi 2", "Noto Sans Tamil", sans-serif; }
+.need-less svg { flex: none; width: 1.5rem; height: 1.5rem; }
+.need-less .marigolds { flex: none; margin: 0; }
+.need-less .promise { margin: 0.7rem 0 0; font-size: 1.1rem; font-weight: 600; line-height: 1.35; text-wrap: balance; }
+.need-less .try-it { margin-top: 0.7rem; display: flex; align-items: center; gap: 0.9rem; }
+.need-less button { flex: none; min-height: 2.75rem; padding: 0 1.4rem; border: 0; border-radius: 1.4rem; font: 600 1rem system-ui, sans-serif; color: #ffffff; background: #0f5c4a; cursor: pointer; }
+.need-less button:disabled { color: #4a5a56; background: #c3d8cf; cursor: default; }
+.need-less button:focus-visible { outline: 3px solid #e8622c; outline-offset: 3px; }
+.need-less small { font-size: 0.85rem; line-height: 1.3; color: #4a5a56; }
+
+@media (max-width: 420px) {
+  .need-less li { padding: 0.6rem 0.3rem; }
+  .need-less .step-word { padding: 0.3rem 0.5rem; gap: 0.25rem; }
+  .need-less b { font-size: 1.35rem; }
+  .need-less svg { width: 1.2rem; height: 1.2rem; }
+}
+
+/* In the panel, the steps take turns in one place, 3 seconds each. */
+@media (prefers-reduced-motion: no-preference) {
+  .page .two-steps { grid-template-columns: 1fr; }
+  .page .two-steps li { grid-area: 1 / 1; grid-template-columns: 13rem 1fr; align-items: center; text-align: left; animation: first-step 6s infinite; }
+  .page .two-steps li + li { animation-name: second-step; }
+}
+@keyframes first-step { 0%, 45% { opacity: 1; } 50%, 95% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes second-step { 0%, 45% { opacity: 0; } 50%, 95% { opacity: 1; } 100% { opacity: 0; } }

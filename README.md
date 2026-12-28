@@ -1,5 +1,7 @@
 # Padi (படி)
 
+**Most apps want you to need them more. Padi wants you to need her less.**
+
 [![CI](https://github.com/kishorekaarthik/padi/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kishorekaarthik/padi/actions/workflows/ci.yml)
 
 **Try it: https://padi-tamil.onrender.com** (after a quiet time, the first visit can take about a minute)
