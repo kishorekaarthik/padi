@@ -30,7 +30,15 @@ def test_the_steps_are_the_same() -> None:
 def test_the_answers_are_the_same() -> None:
     answers = part(README, "\n## FAQ\n", "The same answers are on the website")
     assert answers.count("?") >= 13
-    assert answers == part(PAGE, "<h2>FAQ</h2>", '<p class="links">')
+    assert answers == part(PAGE, "<h2>FAQ</h2>", "<h2>")
+
+
+def test_the_other_shared_parts_are_the_same() -> None:
+    for title in ("Why not just use Google Lens?", "Which Sarvam products are used, and for what?"):
+        text = part(README, f"\n## {title}\n", "\n## ")
+        assert text and text == part(PAGE, f"<h2>{title}</h2>", "<h2>")
+    status = part(README, "\n## Status\n", "While developing,")
+    assert status and status == part(PAGE, "<h2>Status</h2>", '<p class="links">')
 
 
 def test_the_main_idea_is_the_same() -> None:

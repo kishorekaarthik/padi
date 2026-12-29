@@ -6,13 +6,21 @@
 
 **Try it: https://padi-tamil.onrender.com** (after a quiet time, the first visit can take about a minute)
 
-Padi means both "read" and "step" in Tamil. It is a voice first web app for adults who speak Tamil but read it slowly. They practise with words from signs in their own life, such as bus boards and shop names.
+Watch the demo (1 min 41 s): https://youtu.be/qAD19U7x9DY
 
-Built for the Sarvam Year End Hackathon, December 2026.
+Padi means both "read" and "step" in Tamil. It is a voice first web app for adults who speak Tamil but read it slowly. They practise with words from signs in their own life, such as bus boards and shop names.
 
 ![The sample lesson on a wide screen. Padi celebrates the word Kadalur with a garland on the board. English notes for visitors are on the left.](docs/screenshot.png)
 
 *The sample lesson, after a word was read right. The sign is our own drawing.*
+
+Built for the Sarvam Year End Hackathon, December 2026.
+
+Track: Learn a New Skill. The New Year resolution: read the signs around you, one word at a time.
+
+## Why not just use Google Lens?
+
+Lens reads the sign for you today, and again tomorrow. Padi helps you read it yourself. When you know a word, she stops reading it. If you only need a sign read once, Lens is a good choice. Padi is for people who want to stop needing help.
 
 ## Try it in 2 minutes
 
@@ -24,6 +32,15 @@ Built for the Sarvam Year End Hackathon, December 2026.
 6. She reads Tiruchi (திருச்சி) herself, then goes quiet at the two words you know. Read one of them, and stay silent at the other. After 10 quiet seconds, she reads it for you.
 
 Nothing from the sample lesson or the demo is saved.
+
+## Which Sarvam products are used, and for what?
+
+- **Document AI** (sarvam-vision-v1) reads the sign.
+- **Token Factory** (gemma4, an open model) reads it too, as a second reader.
+- **Saaras** (saaras:v4) turns your reading into text.
+- **Bulbul** (bulbul:v4-flash) is Padi's voice.
+- **Sarvam 105B** picks practice words.
+- **Prism** (sarvam-prism, Decisions API) checks if a word from the photo looks spelt right before it is used in a lesson.
 
 ## How it works
 
@@ -72,9 +89,9 @@ Only her help changes. The signs, the words you practise and the reading check s
 
 ### How is it different from Google Lens or ChatGPT?
 
-Those are general tools. They can read a photo for you. Padi is made so that you need her less: she reads the sign, lets you practise its words aloud, and goes quiet at the words you know.
+Lens reads the sign for you today, and again tomorrow. Padi helps you read it yourself. When you know a word, she stops reading it. If you only need a sign read once, Lens is a good choice. Padi is for people who want to stop needing help.
 
-We haven't tested them side by side, so we don't say that Padi reads signs better.
+ChatGPT can read a photo for you too. We haven't tested them side by side, so we don't say that Padi reads signs better.
 
 ### How does it adapt to each learner, and how can I see that quickly?
 
@@ -102,15 +119,6 @@ Code first finds up to 20 words with your hard letters in our own list of 213 wo
 
 105B only gets those words and up to 6 hard letters. It doesn't get your photo, your voice or your progress. The hard letters are a guess, from words that were misread.
 
-### Which Sarvam products are used, and for what?
-
-- **Document AI** (sarvam-vision-v1) reads the sign.
-- **Token Factory** (gemma4, an open model) reads it too, as a second reader.
-- **Saaras** (saaras:v4) turns your reading into text.
-- **Bulbul** (bulbul:v4-flash) is Padi's voice.
-- **Sarvam 105B** picks practice words.
-- **Prism** (sarvam-prism, Decisions API) checks if a word from the photo looks spelt right before it is used in a lesson.
-
 ### Who decides if a reading is right?
 
 Plain Python code. Saaras writes down what it heard, and the code compares that with the word on the sign. A language model never decides.
@@ -129,14 +137,14 @@ These are sent to Sarvam: photos, recordings, the text of the sign, and your har
 
 **No.** Padi can miss a danger sign. If she gives no warning, that doesn't mean the place is safe.
 
-All 18 photos in our test got a warning, but they were 3 signs that we drew ourselves, in 6 versions each. No real danger sign has been tested. She also gives false warnings: 2 of 6 photos of an ordinary bus stand got one.
+All 18 photos in our test got a warning, but they were 3 signs that we drew ourselves, in 6 versions each. On 28 December, photos of two danger signs shown on a phone screen both got a warning too. No danger sign has been tested on the street. She also gives false warnings: 2 of 6 photos of an ordinary bus stand got one.
 
 ### What doesn't work well yet?
 
 - **Background voices.** When we mixed computer voices into our clips, Padi marked 60 of 80 correct words wrong. Now it is 6 of 80. For most of the others she says that she couldn't hear, so a loud place still gets in the way. The noise was mixed in, not recorded at a real place.
 - **Distant, blurry or small signs.** Padi often can't read them. In our two far away photos, she read nothing from one, and one wrong word from the other.
 - **Close sounds.** She can't reliably tell ல, ள and ழ apart, and can miss a small mistake.
-- **Only one speaker has tested her reading checks:** the developer. Older people and slow readers haven't.
+- **The accuracy numbers come from one speaker:** the developer. They don't include older people or slow readers.
 - **Real phones.** The camera and the mic were each tried on one phone, but not the whole flow.
 
 ### Why is the first load slow?
@@ -153,7 +161,9 @@ The same answers are on the website, at [/about](https://padi-tamil.onrender.com
 
 ## Status
 
-Work in progress. The steps above work in a laptop browser at phone size, for signs that Document AI can read. The camera has been tried on a real phone (Redmi 8A Dual), but this full flow has not yet, and nobody who reads slowly has tried it.
+Working and live. The steps above work in a laptop browser at phone size, for signs that Document AI can read. The camera has been tried on a real phone (Redmi 8A Dual), but this full flow has not yet, and nobody who reads slowly has tried it.
+
+Three people tried Padi this week. They found it useful and the steps clear. The one question they had was why they shouldn't just use Google Lens, so the answer is now near the top. They asked not to be named or recorded, so this is only an informal test.
 
 "Padi reads less as you learn" was tested in a laptop browser with pretend days. One run used real Sarvam calls, one real sign photo and a computer voice as the learner. No real person has used it over several days yet.
 
@@ -248,7 +258,7 @@ Tested on 26 December 2026 with 3 danger signs that we drew ourselves, each in 6
 | Danger photos with a warning | 5 of 18 | 18 of 18 |
 | Photos of an ordinary bus stand with a false warning | 0 of 6 | 2 of 6 |
 
-- The word list was improved after we saw these 3 signs, so expect worse on others. No real danger sign has been photographed yet.
+- The word list was improved after we saw these 3 signs, so expect worse on others. On 28 December 2026, photos of two danger signs shown on a phone screen both got a warning too. They weren't tested on the street.
 - The false warnings come from Document AI's descriptions of the street. One mentioned electric wires, and one a railway track that isn't there. Padi ignores wires only if they are described as background and nothing else means danger. That brought false warnings down from 4 to 2. When unsure, she still warns.
 
 ## What does this sign mean? (off by default)
